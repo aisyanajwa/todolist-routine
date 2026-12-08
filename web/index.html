@@ -1100,7 +1100,7 @@ function applyFbg(){const f=S.fbg||{type:'preset',i:0},el=$('#fhero');if(!el)ret
     el.style.backgroundImage=`linear-gradient(rgba(0,0,0,${(d*.8).toFixed(3)}),rgba(0,0,0,${Math.min(.95,d*1.2).toFixed(3)})),url("${f.img}")`;
     el.style.backgroundPosition=`center, ${f.px??50}% ${f.py??50}%`;
     const size=()=>{const w=el.offsetWidth,h=el.offsetHeight;if(!w||!fbgDim||fbgDim.src!==f.img){el.style.backgroundSize='cover';return}const k=Math.max(w/fbgDim.w,h/fbgDim.h)*z;el.style.backgroundSize=`cover, ${Math.round(fbgDim.w*k)}px ${Math.round(fbgDim.h*k)}px`};
-    if(!fbgDim||fbgDim.src!==f.img){const im=new Image();im.onload=()=>{fbgDim={src:f.img,w:im.naturalWidth,h:im.naturalHeight};size()};im.src=f.img}size();return}
+    if(!fbgDim||fbgDim.src!==f.img){const im=new Image();im.onload=()=>{fbgDim={src:f.img,w:im.naturalWidth,h:im.naturalHeight};size()};im.onerror=()=>{el.style.backgroundImage='';el.style.backgroundSize='';el.style.backgroundPosition=''};im.src=f.img}size();return}
   el.style.backgroundPosition='';el.style.backgroundSize='';
   {const c=f.type==='custom'?[f.c1,f.c2]:FBG[f.i||0].slice(1);el.style.backgroundImage=`linear-gradient(${f.type==='custom'?(f.a??160):160}deg,${c[0]},${c[1]})`}}
 function heroDrag(on){const el=$('#fhero');el.classList.toggle('bgedit',on);if(!on||el.dataset.dragOk)return;el.dataset.dragOk=1;
@@ -1121,6 +1121,17 @@ function bgAdjust(){const f=S.fbg;if(!f||f.type!=='photo')return;scrim2.classLis
   ids.forEach(([id,k])=>{const r=$('#'+id);r.oninput=()=>{S.fbg[k]=+r.value;applyFbg()};r.onchange=()=>save()});
   $('#bgReset').onclick=()=>{ids.forEach(([id,k,v])=>{S.fbg[k]=v;$('#'+id).value=v});save();applyFbg()};
   $('#bgAdjOk').onclick=()=>{save();heroDrag(false);SH2.close();setTimeout(()=>scrim2.classList.remove('clear'),250)}}
+/* decode a picked photo into a small JPEG; checks the result is not blank (some phones fail silently) */
+async function photoToJpeg(file){const MAX=1400;
+  const toCanvas=(src,w,h)=>{const k=Math.min(1,MAX/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const g=c.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);return c};
+  const blank=c=>{try{const g=c.getContext('2d'),d=g.getImageData(0,0,c.width,c.height).data;let same=0,n=0;for(let i=0;i<d.length;i+=4*Math.max(1,Math.floor(d.length/4/400))){n++;if(d[i]===128&&d[i+1]===128&&d[i+2]===128)same++}return same>n*0.98}catch(e){return false}};
+  // 1) createImageBitmap (handles rotation and big photos well)
+  try{if(window.createImageBitmap){const bm=await createImageBitmap(file,{imageOrientation:'from-image'});const c=toCanvas(bm,bm.width,bm.height);bm.close&&bm.close();if(!blank(c))return c.toDataURL('image/jpeg',0.8)}}catch(e){}
+  // 2) classic <img> via FileReader
+  try{const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
+    const im=new Image();im.src=url;await (im.decode?im.decode():new Promise((res,rej)=>{im.onload=res;im.onerror=rej}));
+    const c=toCanvas(im,im.naturalWidth,im.naturalHeight);if(!blank(c))return c.toDataURL('image/jpeg',0.8)}catch(e){}
+  return null}
 function bgSheet(){const f=S.fbg||(S.fbg={type:'preset',i:0});const cu={c1:f.c1||'#7048e8',c2:f.c2||'#f06595',a:f.a??160};
   openSheet(`<h3>Timer background</h3>
   <div class="k2" style="margin-top:0">Gradients</div><div class="bgp" id="bgPre">${FBG.map(([n,a,b],i)=>`<button data-i="${i}" class="${f.type==='preset'&&(f.i||0)===i?'on':''}" style="background-image:linear-gradient(160deg,${a},${b})">${n}</button>`).join('')}</div>
@@ -1132,12 +1143,12 @@ function bgSheet(){const f=S.fbg||(S.fbg={type:'preset',i:0});const cu={c1:f.c1|
   ['bgC1','bgC2','bgA'].forEach(id=>$('#'+id).oninput=prev);
   $('#bgUse').onclick=()=>{S.fbg={type:'custom',c1:$('#bgC1').value,c2:$('#bgC2').value,a:+$('#bgA').value};save();applyFbg();sheet.querySelectorAll('#bgPre button').forEach(b=>b.classList.remove('on'))};
   $('#bgPre').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;S.fbg={type:'preset',i:+b.dataset.i};save();applyFbg();sheet.querySelectorAll('#bgPre button').forEach(x=>x.classList.toggle('on',x===b))};
-  $('#bgFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);const im=new Image();
-    im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
-      const data=c.toDataURL('image/jpeg',0.8);const old=S.fbg;S.fbg={type:'photo',img:data};save();
-      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){S.fbg=old;save();$('#bgErr').textContent='That photo is too big to save. Try a smaller one.';return}
-      applyFbg();bgSheet()};
-    im.onerror=()=>{$('#bgErr').textContent='Could not read that image.'};im.src=url};
+  $('#bgFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;$('#bgErr').textContent='Loading photo…';
+    const data=await photoToJpeg(file);
+    if(!data){$('#bgErr').textContent='Could not read that photo. Try another one, or a screenshot of it.';return}
+    const old=S.fbg;S.fbg={type:'photo',img:data,dim:30,px:50,py:50,zoom:100};fbgDim=null;
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){S.fbg=old;$('#bgErr').textContent='That photo is too big to save. Try a smaller one.';return}
+    save();applyFbg();bgSheet()};
   const adj=$('#bgAdj');if(adj)adj.onclick=()=>{closeSheet();setTimeout(bgAdjust,220)};
   const rm=$('#bgRm');if(rm)rm.onclick=()=>{S.fbg={type:'preset',i:0};save();applyFbg();bgSheet()};
   $('#bgOk').onclick=()=>{applyFbg();closeSheet()}}
