@@ -33,11 +33,12 @@ Still under development, project for my personal use. If you want to try you can
 - Two-way sync with Google Calendar
 - Add tasks or events from the calendar. Tap a slot, or hold and drag to pick the time
 
-## Working on
+## Coming soon
 
+- **Today**: one page with everything for today: routines, tasks, events and focus
 - **Progress**: see what you did each day (routines, tasks, focus time) and how it changes over time
-- **Account**: Better login logout interface
-- **Desktop**: Fix desktop interface
+- **Account**: a clearer sign in and sign out screen
+- **Desktop**: a better layout for laptop and desktop screens
 
 ## Built with
 
