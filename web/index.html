@@ -965,7 +965,7 @@ function renderTodo(){
     const G=V==='timeline'?[['Overdue',list.filter(x=>x.date&&x.date<t),1],['Today',list.filter(x=>x.date===t)],['Upcoming',list.filter(x=>x.date>t)],['No date',list.filter(x=>!x.date)]]
       :[['High',list.filter(x=>x.prio==='asap')],['Medium',list.filter(x=>x.prio==='soon')],['Low',list.filter(x=>x.prio==='chill')],['No priority',list.filter(x=>!PRIO[x.prio])]];
     const srt=V==='timeline'?(a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'99').localeCompare(b.time||'99')||prank(a.prio)-prank(b.prio):tSort;
-    h=G.filter(g=>g[1].length||(V==='timeline'&&g[0]==='Today')).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.length}</span></div>${arr.length?arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join(''):'<p class="sub" style="margin:0 2px 8px">Nothing due today.</p>'}`).join('')||'<div class="empty">All clear here.</div>';
+    h=G.filter(g=>g[1].length).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.length}</span></div>${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}`).join('')||'<div class="empty">All clear here.</div>';
   }
   const done=S.todos.filter(x=>x.done&&!x.hideTodo&&(V==='sections'||S.filter==='all'||x.cat===S.filter));
   if(done.length)h+=`<details class="donebox"><summary>Completed (${done.length})</summary>${done.map(x=>taskRow(x,true)).join('')}<button class="lk" id="clrDone" style="margin:6px 2px">Clear completed</button></details>`;
@@ -1296,7 +1296,7 @@ function onSession(s){if(!s){sbUser=null;sbState=sb?'signedout':'off';renderSync
   else if(gHasRt()&&!gReady())gPullSoon();
   if(!sbStarted){sbStarted=true;sbFirstSync()}renderSync();renderGStatus()}
 async function sbFetch(){const {data,error}=await sb.from('rutinku_state').select('data,updated_at').eq('user_id',sbUser.id).maybeSingle();if(error)throw error;return data}
-function applyRemote(d){const m=migrate(JSON.parse(JSON.stringify(d)));if(!m)return;sbApplying=true;S=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}applyUI();applyFbg();setTab(S.tab);sbApplying=false}
+function applyRemote(d){const m=migrate(JSON.parse(JSON.stringify(d)));if(!m)return;m.filter=S.filter||'all';sbApplying=true;S=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}applyUI();applyFbg();setTab(S.tab);sbApplying=false}
 async function sbFirstSync(){try{const row=await sbFetch();const mark='rutinku-sync-'+sbUser.id;
     if(!row){await sbPush();try{localStorage.setItem(mark,'1')}catch(e){}return}
     const known=localStorage.getItem(mark)==='1';const rs=row.data?.savedAt||0,ls=S.savedAt||0;
@@ -1365,6 +1365,7 @@ let calAnchor=null,calJump=true,cgxT=null;
 function calPerVp(g){const c=g.querySelector('.col');if(!c)return 1;const snap=g.style.scrollSnapType;g.style.scrollSnapType='none';const sl=g.scrollLeft,a=c.getBoundingClientRect().left;g.scrollLeft=sl+40;let moved=a-c.getBoundingClientRect().left,d=40;if(Math.abs(moved)<1){g.scrollLeft=sl-40;moved=c.getBoundingClientRect().left-a}g.scrollLeft=sl;g.style.scrollSnapType=snap;return Math.abs(moved)>=1?d/moved:1}
 function calBase(g){const tl=g.querySelector('.tl'),gr=g.getBoundingClientRect();return gr.left+(tl?tl.getBoundingClientRect().width:0)}
 function calFirstCol(g){const cols=g.querySelectorAll('.col'),b=calBase(g);let best=0,bd=1e9;cols.forEach((c,i)=>{const d=Math.abs(c.getBoundingClientRect().left-b);if(d<bd){bd=d;best=i}});return best}
+function calFloatCol(g){const cols=g.querySelectorAll('.col'),b=calBase(g);if(!cols.length)return 0;const w=cols[0].getBoundingClientRect().width||1;return (b-cols[0].getBoundingClientRect().left)/w}
 function calColOff(g,i){const c=g.querySelectorAll('.col')[i];return c?Math.abs(c.getBoundingClientRect().left-calBase(g)):0}
 function calGoCol(g,i,smooth){const c=g.querySelectorAll('.col')[i];if(!c)return;const pv=g._pv||calPerVp(g);const left=g.scrollLeft+(c.getBoundingClientRect().left-calBase(g))*pv;if(smooth)g.scrollTo({left,behavior:'smooth'});else{const sn=g.style.scrollSnapType;g.style.scrollSnapType='none';g.scrollLeft=left;void g.offsetWidth;g.style.scrollSnapType=sn}}
 function renderGrid(v,sel){const n=v==='day'?1:v==='3day'?3:7,body=$('#calBody'),t=today(),D=63;
@@ -1395,7 +1396,16 @@ function renderGrid(v,sel){const n=v==='day'?1:v==='3day'?3:7,body=$('#calBody')
   else{calGoCol(g,idx,false);g.scrollTop=prevTop}
   if(calNow){const nl=g.querySelector('.nowl');if(nl){const gr=g.getBoundingClientRect();g.scrollTop=Math.max(0,g.scrollTop+(nl.getBoundingClientRect().top-(gr.top+gr.height/3))*pv)}}
   calNow=false;calJump=false;
-  let touching=false;const coarse=matchMedia('(pointer:coarse)').matches;g.addEventListener('touchstart',()=>{touching=true;calTouchAt=Date.now()},{passive:true});g.addEventListener('touchend',()=>{touching=false;calTouchAt=Date.now()},{passive:true});
+  let touching=false;const coarse=matchMedia('(pointer:coarse)').matches;
+  if(coarse){g.style.scrollSnapType='none';g.style.touchAction='pan-y';let d=null;
+    g.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;d={x:e.clientX,sl:g.scrollLeft,lx:e.clientX,lt:performance.now(),v:0,on:false}});
+    g.addEventListener('pointermove',e=>{if(!d||document.body.classList.contains('csel-on'))return;const dx=e.clientX-d.x;if(!d.on){if(Math.abs(dx)<8)return;d.on=true;d.x=e.clientX;d.sl=g.scrollLeft}
+      g.scrollLeft=d.sl-(e.clientX-d.x)*(g._pv||1);const now=performance.now(),dt=Math.max(8,now-d.lt);d.v=d.v*0.4+((e.clientX-d.lx)/dt)*0.6;d.lx=e.clientX;d.lt=now});
+    const up=()=>{if(!d)return;const dd=d;d=null;if(!dd.on||document.body.classList.contains('csel-on'))return;
+      const c=g.querySelector('.col'),w=c?c.getBoundingClientRect().width:100,f=calFloatCol(g);let target=Math.round(f-dd.v*220/w);
+      const now=calFirstCol(g);target=Math.max(now-n,Math.min(now+n,target));calGoCol(g,Math.max(0,target),true)};
+    g.addEventListener('pointerup',up);g.addEventListener('pointercancel',()=>{d=null})}
+g.addEventListener('touchstart',()=>{touching=true;calTouchAt=Date.now()},{passive:true});g.addEventListener('touchend',()=>{touching=false;calTouchAt=Date.now()},{passive:true});
   g.addEventListener('scroll',()=>{calScrollAt=Date.now();clearTimeout(cgxT);cgxT=setTimeout(()=>{if(touching)return;const i2=calFirstCol(g);if(!calTouchAt&&!coarse&&calColOff(g,i2)>4){calGoCol(g,i2,true);return}const first=addDays(R0,i2);if(first!==S.calSel){S.calSel=first;save();setCalTitle();renderPick()}if(i2<7||i2>D-n-7){renderCal();gPullSoon()}},140)},{passive:true});
 }
 function setCalTitle(){const d=pd(S.calSel||today());$('#calTitle').textContent=`${(innerWidth<600?MON:MONL)[d.getMonth()]} ${d.getFullYear()}`}
@@ -1549,6 +1559,8 @@ function syncBarColor(){try{const c=getComputedStyle(document.body).backgroundCo
 
 /* shrink the page title into a small sticky bar after scrolling */
 addEventListener('scroll',()=>{const y=scrollY,on=document.body.classList.contains('hdmini');if(!on&&y>64)document.body.classList.add('hdmini');else if(on&&y<8)document.body.classList.remove('hdmini')},{passive:true});
+/* to-do filter resets to All when the app is opened again or after 5 minutes away */
+S.filter='all';let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5*60e3&&S.filter!=='all'){S.filter='all';if(S.tab==='todo')renderTodo()}});
 /* to-do more menu */
 const applyLite=()=>{document.body.classList.toggle('lite',!!S.lite);const b=document.getElementById('tmLite');if(b)b.textContent=S.lite?'Show details':'Hide details'};
 $('#todoMore').onclick=e=>{e.stopPropagation();const m=$('#todoMenu');m.hidden=!m.hidden};
