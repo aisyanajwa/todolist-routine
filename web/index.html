@@ -573,6 +573,20 @@ button:active{transform:scale(.97)}
   #fab svg{width:28px;height:28px}
   #fab:active{transform:scale(.94)}
 }
+
+.opt.rec{border:2px solid var(--y);background:color-mix(in srgb,var(--y) 16%,var(--card));position:relative}
+.opt .rtag{display:inline-block;font-size:11px;font-weight:700;background:var(--y);color:var(--ony);border-radius:999px;padding:1px 8px;margin-bottom:4px}
+.opt.rec{display:block}
+.yb.danger-b{background:var(--r);color:#fff}
+
+.mth{width:40px;height:40px;border-radius:8px;overflow:hidden;flex:none;background:var(--line);display:grid;place-items:center;color:var(--mut);font-size:16px}
+.mth img{width:100%;height:100%;object-fit:cover;display:block}
+.mrow{gap:10px}
+.mn b{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#musicName{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:55%}
+#musicName span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mth.sm{width:28px;height:28px;border-radius:6px}
+.mth.xs{width:20px;height:20px;border-radius:5px;display:inline-grid;vertical-align:middle;margin-right:6px}
 </style>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog"></div></div>
 <div class="scrim" id="scrim2"><div class="sheet" id="sheet2" role="dialog"></div></div>
@@ -865,7 +879,7 @@ function drawPlayer(){if(!P)return;drawProg();const s=P.steps[P.i];
   $('#pDur').textContent=s.ms?fsec(Math.round(s.ms/1000)):'No limit';{const on=!!s.auto;const b=$('#pAuto');b.textContent=on?'On':'Off';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!s.ms;b.title=s.ms?'Tap to switch auto-next for this step':'No time limit on this step'}
   const nx=P.steps[P.i+1];$('#pNext').textContent=nx?`Next: ${nx.name}`:'This is the last step';
   $('#pPause').innerHTML=P.paused?IC.resume:IC.pause;$('#pPause').setAttribute('aria-label',P.paused?'Resume':'Pause');
-  $('#pTools').innerHTML=`<div class="tog"><button id="pVoice" class="${P.mute?'':'on'}">Voice</button><button id="pHalf" class="${P.r.voiceHalf?'on':''}">At halftime</button><button id="p30" class="${P.r.voice30?'on':''}">30 sec left</button><button id="pSnd" class="${P.showSnd||SND.cur?'on':''}">≋ ${SND.cur?SNDL[SND.cur]:'Sounds'}</button><button id="pMus" class="${P.showMusic?'on':''}" title="${(P.r.music||S.music)?'Show or hide the music player':'Choose music for this routine'}">♪ ${esc((P.r.music||S.music)?mName(P.r.music||S.music):'Add music')}</button></div>`;
+  $('#pTools').innerHTML=`<div class="tog"><button id="pVoice" class="${P.mute?'':'on'}">Voice</button><button id="pHalf" class="${P.r.voiceHalf?'on':''}">At halftime</button><button id="p30" class="${P.r.voice30?'on':''}">30 sec left</button><button id="pSnd" class="${P.showSnd||SND.cur?'on':''}">≋ ${SND.cur?SNDL[SND.cur]:'Sounds'}</button><button id="pMus" class="${P.showMusic?'on':''}" title="${(P.r.music||S.music)?'Show or hide the music player':'Choose music for this routine'}">${(P.r.music||S.music)&&mThumb(P.r.music||S.music)?mthumbHtml(P.r.music||S.music,'mth xs'):'♪ '}${esc((P.r.music||S.music)?mName(P.r.music||S.music):'Add music')}</button></div>`;
   const live=()=>S.routines.find(x=>x.id===P.r.id);
   $('#pSnd').onclick=()=>{P.showSnd=!P.showSnd;drawPlayer()};$('#pSound').innerHTML=P.showSnd?soundRow():'';
   $('#pVoice').onclick=()=>{P.mute=!P.mute;if(P.mute)try{speechSynthesis.cancel()}catch(e){}drawPlayer()};
@@ -874,7 +888,7 @@ function drawPlayer(){if(!P)return;drawProg();const s=P.steps[P.i];
   const live2=()=>S.routines.find(x=>x.id===P.r.id);const setPM=u=>{P.r.music=u;const r=live2();if(r){r.music=u;save()}P.showMusic=!!u;$('#pMusic').dataset.k='x';drawPlayer()};
   $('#pMus').onclick=()=>{const m=P.r.music||S.music;if(!/^https:\/\//.test(m)){musicPicker('',setPM);return}P.showMusic=!P.showMusic;drawPlayer()};
   const mu=P.r.music||S.music,box=$('#pMusic'),key=P.showMusic?mu:'';
-  if(box.dataset.k!==key){box.dataset.k=key;const em=P.showMusic&&embedUrl(mu);box.innerHTML=P.showMusic?(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="Music"></iframe>`:'')+`<p class="note" style="text-align:center"><a href="${esc(mu)}" target="_blank" rel="noopener">Open in new tab</a> · <button class="lk" id="pmChange">Change link</button></p>`:'';
+  if(box.dataset.k!==key){box.dataset.k=key;const em=P.showMusic&&embedUrl(mu);box.innerHTML=P.showMusic?(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="Music"></iframe>`:'')+(isMix(mu)?mixNote:'')+`<p class="note" style="text-align:center"><a href="${esc(mu)}" target="_blank" rel="noopener">Open in new tab</a> · <button class="lk" id="pmChange">Change link</button></p>`:'';
     const ch=$('#pmChange');if(ch)ch.onclick=()=>musicPicker(mu,u=>{P.r.music=u;const r=S.routines.find(x=>x.id===P.r.id);if(r){r.music=u;save()}P.showMusic=!!u;box.dataset.k='x';drawPlayer()})}
   tickPlayer()}
 function tickPlayer(){if(!P||P.over)return;const s=P.steps[P.i],el=stepEl();
@@ -1100,18 +1114,31 @@ function embedUrl(u){try{const x=new URL(u);
     const sh=x.pathname.match(/^\/(shorts|live|embed)\/([\w-]+)/),vid=v||(sh&&sh[2]),q='playsinline=1&rel=0';
     if(vid)return{src:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?${q}${list&&!/^RD/.test(list)?'&list='+encodeURIComponent(list):''}`,h:220};
     if(list&&!/^RD/.test(list))return{src:`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(list)}&${q}`,h:220}}}catch(e){}return null}
+const isMix=u=>{try{return /^RD/.test(new URL(u).searchParams.get('list')||'')}catch(e){return false}};
+const mixNote='<p class="note" style="text-align:center;margin:8px 0 0">This is a YouTube Mix, which can\'t play inside the app. Tap <b>Open in new tab</b> to play the full mix, or use your own playlist.</p>';
 const mKind=u=>{try{const x=new URL(u);if(/spotify/.test(x.hostname)){const m=x.pathname.match(/\/(playlist|album|track|show|episode)\//);return 'Spotify '+(m?m[1]:'link')}if(/youtu/.test(x.hostname))return x.searchParams.get('list')?'YouTube playlist':'YouTube video'}catch(e){}return 'Link'};
+const mItem=u=>(S.musicLib||[]).find(x=>x.url===u);
+const mThumb=u=>mItem(u)?.thumb||'';
+const ytId=u=>{try{const x=new URL(u);if(x.hostname.includes('youtu.be'))return x.pathname.slice(1);return x.searchParams.get('v')||(x.pathname.match(/^\/(shorts|live|embed)\/([\w-]+)/)||[])[2]||''}catch(e){return''}};
+async function musicMeta(u){const tries=[/spotify\.com/.test(u)?'https://open.spotify.com/oembed?url='+encodeURIComponent(u):'https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u),'https://noembed.com/embed?url='+encodeURIComponent(u)];
+  for(const t of tries){try{const r=await fetch(t);if(!r.ok)continue;const j=await r.json();if(j.error)continue;if(j.title||j.thumbnail_url)return{title:j.title||'',thumb:j.thumbnail_url||''}}catch(e){}}
+  const id=ytId(u);return id?{title:'',thumb:`https://i.ytimg.com/vi/${id}/mqdefault.jpg`}:null}
+async function fillMeta(m,force){if(!m||(m.metaTried&&!force))return;m.metaTried=true;const r=await musicMeta(m.url);if(!r)return;
+  if(r.thumb)m.thumb=r.thumb;if(r.title&&(m.auto!==false&&(m.auto||!m.name||m.name===mKind(m.url))))m.name=r.title;save();
+  document.querySelectorAll('.mrow[data-u]').forEach(row=>{if(row.dataset.u!==m.url)return;const th=row.querySelector('.mth');if(th&&m.thumb)th.innerHTML=`<img src="${esc(m.thumb)}" alt="" loading="lazy">`;const b=row.querySelector('.mn b');if(b)b.textContent=m.name||mKind(m.url)});
+  try{renderMusic(true)}catch(e){}if(typeof P!=='undefined'&&P){try{drawPlayer()}catch(e){}}}
+const mthumbHtml=(u,cls='mth')=>{const t=mThumb(u);return `<span class="${cls}">${t?`<img src="${esc(t)}" alt="" loading="lazy">`:'♪'}</span>`};
 const mName=u=>(S.musicLib||[]).find(x=>x.url===u)?.name||mKind(u);
-function addMusic(url,name){url=url.trim();if(!/^https:\/\//.test(url))return false;const old=(S.musicLib||[]).find(x=>x.url===url);S.musicLib=(S.musicLib||[]).filter(x=>x.url!==url);S.musicLib.unshift({url,name:(name||'').trim()||old?.name||mKind(url)});S.musicLib=S.musicLib.slice(0,30);save();return true}
-function musicPicker(cur,cb){const draw=()=>{const L=S.musicLib||[];SH2.open(`<h3>Music</h3>${L.length?`<div class="pick">${L.map((m,i)=>`<label class="mrow"><input type="radio" name="mp" data-i="${i}" ${m.url===cur?'checked':''}><span class="mn"><b>${esc(m.name||mKind(m.url))}</b>${m.name&&m.name!==mKind(m.url)?`<small>${esc(mKind(m.url))}</small>`:''}</span><button class="xb" data-del="${i}" aria-label="Remove">×</button></label>`).join('')}</div>`:'<p class="sub">No saved music yet.</p>'}
-    <div class="k2">Add a link</div><input id="mpUrl" placeholder="Spotify or YouTube link (playlists work too)" ${L.length?'':'data-focus'}><input id="mpName" placeholder="Name (optional), e.g. Lo-fi study" style="margin-top:8px">
+function addMusic(url,name){url=url.trim();if(!/^https:\/\//.test(url))return false;const old=(S.musicLib||[]).find(x=>x.url===url);S.musicLib=(S.musicLib||[]).filter(x=>x.url!==url);const typed=(name||'').trim();const m={url,name:typed||old?.name||mKind(url),auto:typed?false:(old?old.auto!==false:true),thumb:old?.thumb||''};S.musicLib.unshift(m);S.musicLib=S.musicLib.slice(0,30);save();if(!m.thumb||m.auto)fillMeta(m,true);return true}
+function musicPicker(cur,cb){(S.musicLib||[]).forEach(m=>fillMeta(m));const draw=()=>{const L=S.musicLib||[];SH2.open(`<h3>Music</h3>${L.length?`<div class="pick">${L.map((m,i)=>`<label class="mrow" data-u="${esc(m.url)}"><input type="radio" name="mp" data-i="${i}" ${m.url===cur?'checked':''}>${mthumbHtml(m.url)}<span class="mn"><b>${esc(m.name||mKind(m.url))}</b>${m.name&&m.name!==mKind(m.url)?`<small>${esc(mKind(m.url))}</small>`:''}</span><button class="xb" data-del="${i}" aria-label="Remove">×</button></label>`).join('')}</div>`:'<p class="sub">No saved music yet.</p>'}
+    <div class="k2">Add a link</div><input id="mpUrl" placeholder="Spotify or YouTube link" ${L.length?'':'data-focus'}><p class="note" id="mpHint" style="margin:6px 2px 0">Songs and your own YouTube playlists play here. YouTube Mix playlists can't, so open those in YouTube instead.</p><input id="mpName" placeholder="Name (optional, uses the title if empty)" style="margin-top:8px">
     <div class="act">${cur?'<button class="ghost danger" id="mpOff">No music</button>':''}<span class="grow"></span><button class="ghost" id="mpNo">Cancel</button><button class="yb" id="mpAdd">Add and play</button></div>`);
     const pk=sheet2.querySelector('.pick');if(pk){pk.onchange=e=>{const i=e.target.dataset.i;if(i===undefined)return;cb(L[+i].url);SH2.close()};pk.onclick=e=>{const d=e.target.closest('[data-del]');if(d){e.preventDefault();L.splice(+d.dataset.del,1);save();draw()}}}
     $('#mpNo').onclick=()=>SH2.close();const off=$('#mpOff');if(off)off.onclick=()=>{cb('');SH2.close()};
     $('#mpAdd').onclick=()=>{const u=$('#mpUrl').value.trim();if(!addMusic(u,$('#mpName').value)){$('#mpUrl').focus();return}cb(u);SH2.close()}};draw()}
-function renderMusic(){const u=S.music||'';const box=$('#musicBox');$('#musicName').textContent=u?mName(u):'';$('#musicPick').textContent=u?'Change':'Choose';if(box.dataset.u===u&&box.dataset.done)return;box.dataset.u=u;box.dataset.done=1;
+function renderMusic(metaOnly){const u=S.music||'';const box=$('#musicBox');$('#musicName').innerHTML=u?`${mthumbHtml(u,'mth sm')}<span>${esc(mName(u))}</span>`:'';if(metaOnly)return;$('#musicPick').textContent=u?'Change':'Choose';if(box.dataset.u===u&&box.dataset.done)return;box.dataset.u=u;box.dataset.done=1;
   if(!/^https:\/\//.test(u)){box.innerHTML='<p class="note" style="margin-top:4px">Pick a saved playlist or add a new link.</p>';return}
-  const em=embedUrl(u);box.innerHTML=(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" title="Music player"></iframe>`:'')+`<p class="note"><a href="${esc(u)}" target="_blank" rel="noopener">Open in a new tab</a> if the player doesn't show up.</p>`}
+  const em=embedUrl(u);box.innerHTML=(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" title="Music player"></iframe>`:'')+(isMix(u)?mixNote.replace('Open in new tab','Open in a new tab'):'')+`<p class="note"><a href="${esc(u)}" target="_blank" rel="noopener">Open in a new tab</a> if the player doesn't show up.</p>`}
 $('#musicPick').onclick=()=>musicPicker(S.music,u=>{S.music=u;save();renderMusic()});
 
 /* ---------- Google Calendar ---------- */
@@ -1205,9 +1232,10 @@ function applyRemote(d){const m=migrate(JSON.parse(JSON.stringify(d)));if(!m)ret
 async function sbFirstSync(){try{const row=await sbFetch();const mark='rutinku-sync-'+sbUser.id;
     if(!row){await sbPush();try{localStorage.setItem(mark,'1')}catch(e){}return}
     const known=localStorage.getItem(mark)==='1';const rs=row.data?.savedAt||0,ls=S.savedAt||0;
-    if(!known&&ls>0){openSheet(`<h3>Which data should we keep?</h3><p class="sub" style="margin:-4px 0 12px">This device has data, and your account already has data in the cloud.</p><button class="opt" id="sbUseCloud">Use the cloud data<br><span class="sub">Recommended on a new device</span></button><button class="opt" id="sbUseLocal">Keep this device's data<br><span class="sub">Replaces what is in the cloud</span></button>`);
+    if(!known&&ls>0){const when=t=>{if(!t)return'unknown';const d=new Date(t);return (ymd(d)===today()?'today':dLabel(ymd(d)))+' '+hhmm(t)},locNew=ls>rs;openSheet(`<h3>Which data should we keep?</h3><p class="sub" style="margin:-4px 0 12px">This device has data, and your account already has data in the cloud.</p><button class="opt ${locNew?'':'rec'}" id="sbUseCloud">${locNew?'':'<span class="rtag">Recommended</span>'}Use the cloud data<br><span class="sub">Your account data · last changed ${when(rs)}</span></button><button class="opt ${locNew?'rec':''}" id="sbUseLocal">${locNew?'<span class="rtag">Newer</span>':''}Keep this device's data<br><span class="sub">Last changed ${when(ls)} · replaces the cloud data</span></button>`);
       $('#sbUseCloud').onclick=()=>{applyRemote(row.data);try{localStorage.setItem(mark,'1')}catch(e){}closeSheet()};
-      $('#sbUseLocal').onclick=async()=>{try{localStorage.setItem(mark,'1')}catch(e){}closeSheet();await sbPush()};return}
+      $('#sbUseLocal').onclick=()=>{SH2.open(`<h3>Overwrite cloud data?</h3><p class="sub" style="margin:-4px 0 14px">Your account data in the cloud will be replaced with this device's data. This can't be undone.</p><div class="act"><button class="ghost grow" id="owNo">Cancel</button><button class="yb grow danger-b" id="owYes" style="justify-content:center">Yes, overwrite</button></div>`);
+        $('#owNo').onclick=()=>SH2.close();$('#owYes').onclick=async()=>{SH2.close();try{localStorage.setItem(mark,'1')}catch(e){}closeSheet();await sbPush()}};return}
     try{localStorage.setItem(mark,'1')}catch(e){}
     if(rs>ls)applyRemote(row.data);else if(ls>rs)await sbPush();else{sbLast=Date.now();renderSync()}}
   catch(e){sbErr=e.message||String(e);renderSync()}}
@@ -1417,6 +1445,7 @@ $('#todoMore').onclick=e=>{e.stopPropagation();const m=$('#todoMenu');m.hidden=!
 document.addEventListener('click',e=>{if(!e.target.closest('#todoMenu,#todoMore'))$('#todoMenu').hidden=true});
 $('#todoMenu').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;$('#todoMenu').hidden=true;if(b.dataset.tm==='sec')sectionMenu(null);else{S.lite=!S.lite;save();applyLite()}};
 applyLite();
+setTimeout(()=>(S.musicLib||[]).forEach(m=>fillMeta(m)),1500);
 applyUI();applyFbg();setTab(S.tab);sbInit();
 }
 </script>
