@@ -899,7 +899,7 @@ $('#pClose').onclick=closePlayer;$('#pFinBtn').onclick=closePlayer;
 
 /* ---------- to-do ---------- */
 const tSort=(a,b)=>prank(a.prio)-prank(b.prio)||(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99').localeCompare(b.time||'99');
-function taskRow(x,showSec){const t=today(),c=cat(x.cat),late=x.date&&x.date<t&&!x.done,p=PRIO[x.prio];
+function taskRow(x,showSec,noPrio){const t=today(),c=cat(x.cat),late=x.date&&x.date<t&&!x.done,p=noPrio?null:PRIO[x.prio];
   return `<div class="task ${x.done?'done':''}" data-id="${x.id}"><button class="ck ${x.done?'on':''}" data-ck="${x.id}" aria-label="Mark done">${x.done?IC.check:''}</button><button class="tb" data-ed="${x.id}"><div class="tt">${esc(x.title)}</div><div class="tm">${p?`<span class="pr" style="color:${p.c}">${p.l}</span>`:''}${showSec?`<span><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>`:''}${x.date?`<span class="${late?'late':x.date===t?'tod':''}">${dLabel(x.date)}${x.time?' '+esc(x.time):''}</span>`:''}${x.dur?`<span>${short(x.dur*60000)}</span>`:''}${x.gid?'<span>· Google</span>':''}</div></button></div>`}
 function renderTodo(){
   const t=today(),V=S.todoView;
@@ -920,7 +920,7 @@ function renderTodo(){
     const G=V==='timeline'?[['Overdue',list.filter(x=>x.date&&x.date<t),1],['Today',list.filter(x=>x.date===t)],['Upcoming',list.filter(x=>x.date>t)],['No date',list.filter(x=>!x.date)]]
       :[['ASAP',list.filter(x=>x.prio==='asap')],['Soon',list.filter(x=>x.prio==='soon')],['Chill',list.filter(x=>x.prio==='chill')],['No priority',list.filter(x=>!PRIO[x.prio])]];
     const srt=V==='timeline'?(a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'99').localeCompare(b.time||'99')||prank(a.prio)-prank(b.prio):tSort;
-    h=G.filter(g=>g[1].length).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.length}</span></div>${arr.sort(srt).map(x=>taskRow(x,true)).join('')}`).join('')||'<div class="empty">All clear here.</div>';
+    h=G.filter(g=>g[1].length).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.length}</span></div>${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}`).join('')||'<div class="empty">All clear here.</div>';
   }
   const done=S.todos.filter(x=>x.done&&!x.hideTodo&&(V==='sections'||S.filter==='all'||x.cat===S.filter));
   if(done.length)h+=`<details class="donebox"><summary>Completed (${done.length})</summary>${done.map(x=>taskRow(x,true)).join('')}<button class="lk" id="clrDone" style="margin:6px 2px">Clear completed</button></details>`;
@@ -958,7 +958,7 @@ function editTodo(id,preset){const x=S.todos.find(y=>y.id===id);const d=x?{...x}
   <div class="two"><label class="fld">Due date<input id="tDate" type="date" value="${esc(d.date)}"></label><label class="fld">Time (optional)<input id="tTime" type="time" value="${esc(d.time)}"></label></div>
   <label class="fld">Duration on calendar (min)<input id="tDur" type="number" min="0" step="15" value="${d.dur||''}" placeholder="30"></label>
   <div class="setc" style="margin-top:4px"><label class="srx"><span>Show in To-do list<small>Turn off to keep it on the calendar only</small></span><input type="checkbox" class="swi" id="tShow" ${d.hideTodo?'':'checked'}></label></div>
-  ${gReady()?'<p class="note" style="margin-top:0">Tasks with a date are synced to Google Calendar.</p>':''}
+  ${gCan()?'<p class="note" style="margin-top:0">Tasks with a date are synced to Google Calendar.</p>':''}
   <div class="act">${x?'<button class="ghost danger" id="tDel">Delete</button>':''}<span class="grow"></span><button class="ghost" id="tNoDate">No date</button><button class="yb" id="tSave">Save</button></div>`);
   const grab=()=>{d.title=$('#tTitle').value;d.date=$('#tDate').value;d.time=$('#tTime').value;d.dur=+$('#tDur').value||0;d.hideTodo=!$('#tShow').checked};
   $('#tCat').onchange=e=>{if(e.target.value==='__new'){grab();sectionMenu(null,c=>{d.cat=c.id;draw()});e.target.value=d.cat}else d.cat=e.target.value};
@@ -1117,6 +1117,18 @@ $('#musicPick').onclick=()=>musicPicker(S.music,u=>{S.music=u;save();renderMusic
 /* ---------- Google Calendar ---------- */
 let gToken=null,gExp=0,gClient=null,gEvents=[],gLast=0,gErr='',gBusy=false;
 const gReady=()=>!!gToken&&Date.now()<gExp;
+/* auto-renew Google access via Supabase Edge Function "google-token" */
+const gRtKey=()=>'rutinku-grt-'+(sbUser?.id||'');
+const gHasRt=()=>{try{return !!sbUser&&localStorage.getItem(gRtKey())==='1'}catch(e){return false}};
+const gCan=()=>gReady()||gHasRt();
+let gRenewing=null;
+async function gEnsure(){if(gReady())return true;if(!sb||!gHasRt())return false;
+  if(!gRenewing)gRenewing=(async()=>{try{const {data,error}=await sb.functions.invoke('google-token',{body:{action:'refresh'}});
+      if(error||!data?.access_token){let reauth=false;try{const b=await error?.context?.json?.();reauth=b?.error==='reauth'}catch(e){}if(reauth){try{localStorage.removeItem(gRtKey())}catch(e){}gErr='Google access expired, sign in again'}return false}
+      gToken=data.access_token;gExp=Date.now()+((+data.expires_in||3600)-120)*1000;try{localStorage.setItem('rutinku-gtok',JSON.stringify({t:gToken,e:gExp}))}catch(e){}return true}
+    catch(e){return false}finally{setTimeout(()=>gRenewing=null,0)}})();
+  return gRenewing}
+async function gStoreRt(rt){try{const {data,error}=await sb.functions.invoke('google-token',{body:{action:'store',refresh_token:rt}});if(!error&&data?.ok){localStorage.setItem(gRtKey(),'1');renderGStatus()}}catch(e){}}
 const GAPI='https://www.googleapis.com/calendar/v3/calendars/primary/events';
 function loadGis(){return new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load Google sign-in'));document.head.appendChild(s)})}
 async function gConnect(){gErr='';
@@ -1126,14 +1138,14 @@ async function gConnect(){gErr='';
   try{await loadGis();
     gClient=gClient||google.accounts.oauth2.initTokenClient({client_id:S.gClientId,scope:'https://www.googleapis.com/auth/calendar.events',callback:r=>{if(r.error){gErr=r.error;renderGStatus();return}gToken=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000-60000;gPull()}});
     gClient.requestAccessToken({prompt:''})}catch(e){gErr=e.message||'Sign-in failed';renderGStatus()}}
-async function gApi(method,url,body){if(!gReady())throw new Error('not connected');
+async function gApi(method,url,body,retried){if(!(await gEnsure()))throw new Error('not connected');
   const r=await fetch(url,{method,headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-  if(r.status===401){gToken=null;renderGStatus();throw new Error('Session expired, reconnect')}
+  if(r.status===401){gToken=null;gExp=0;if(!retried&&gHasRt()&&await gEnsure())return gApi(method,url,body,true);renderGStatus();throw new Error('Session expired, reconnect')}
   if(r.status===204||r.status===410)return null;if(!r.ok)throw new Error('Google error '+r.status);return r.json()}
 function visRange(){const v=S.calView,sel=S.calSel||today();
   if(v==='month'){const f=pd(sel);f.setDate(1);const s=monday(ymd(f));return[s,addDays(s,42)]}
   if(v==='list')return[sel,addDays(sel,14)];const a=calAnchor||addDays(sel,-21);return[a,addDays(a,63)]}
-async function gPull(){if(!gReady()){renderGStatus();return}gBusy=true;renderGStatus();
+async function gPull(){if(!(await gEnsure())){renderGStatus();return}gBusy=true;renderGStatus();
   const[a,b]=visRange();
   try{const q=`?singleEvents=true&orderBy=startTime&maxResults=500&timeMin=${encodeURIComponent(pd(a).toISOString())}&timeMax=${encodeURIComponent(pd(b).toISOString())}`;
     const j=await gApi('GET',GAPI+q);
@@ -1142,15 +1154,15 @@ async function gPull(){if(!gReady()){renderGStatus();return}gBusy=true;renderGSt
       return{gid:it.id,title:it.summary||'(no title)',date,allDay:all,start:st,end:en,link:it.htmlLink||'',endDate:all?it.end.date:''}});
     gLast=Date.now();gErr=''}catch(e){gErr=e.message}
   gBusy=false;if(S.tab==='calendar')renderCal();renderGStatus()}
-let gpT=null;const gPullSoon=()=>{if(!gReady())return;clearTimeout(gpT);gpT=setTimeout(gPull,400)};
+let gpT=null;const gPullSoon=()=>{if(!gCan())return;clearTimeout(gpT);gpT=setTimeout(gPull,400)};
 const evBody=e=>e.allDay?{summary:e.title,start:{date:e.date},end:{date:addDays(e.date,1)}}:{summary:e.title,start:{dateTime:`${e.date}T${e.start}:00`,timeZone:TZ},end:{dateTime:`${e.date}T${e.end}:00`,timeZone:TZ}};
-async function gPushEvent(e){if(!gReady())return;try{if(e.gid)await gApi('PATCH',`${GAPI}/${encodeURIComponent(e.gid)}`,evBody(e));else{const r=await gApi('POST',GAPI,evBody(e));e.gid=r.id;save()}gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
-async function gPushTask(t){if(!gReady()||!S.gSyncTasks)return;if(!t.date){if(t.gid){await gDelete(t.gid);t.gid='';save()}return}
+async function gPushEvent(e){if(!gCan())return;try{if(e.gid)await gApi('PATCH',`${GAPI}/${encodeURIComponent(e.gid)}`,evBody(e));else{const r=await gApi('POST',GAPI,evBody(e));e.gid=r.id;save()}gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
+async function gPushTask(t){if(!gCan()||!S.gSyncTasks)return;if(!t.date){if(t.gid){await gDelete(t.gid);t.gid='';save()}return}
   const st=t.time||'',dur=t.dur||30;const body=st?{summary:(t.done?'Done: ':'')+t.title,description:'MyRoutine task · '+cat(t.cat).name,start:{dateTime:`${t.date}T${st}:00`,timeZone:TZ},end:{dateTime:`${t.date}T${fromMin(Math.min(1439,toMin(st)+dur))}:00`,timeZone:TZ}}
     :{summary:(t.done?'Done: ':'')+t.title,description:'MyRoutine task · '+cat(t.cat).name,start:{date:t.date},end:{date:addDays(t.date,1)}};
   try{if(t.gid)await gApi('PATCH',`${GAPI}/${encodeURIComponent(t.gid)}`,body);else{const r=await gApi('POST',GAPI,body);t.gid=r.id;save()}gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
-async function gDelete(gid){if(!gReady()||!gid)return;try{await gApi('DELETE',`${GAPI}/${encodeURIComponent(gid)}`);gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
-function renderGStatus(){const el=$('#gStatus');if(!el)return;const on=gReady();el.classList.toggle('on',on);
+async function gDelete(gid){if(!gCan()||!gid)return;try{await gApi('DELETE',`${GAPI}/${encodeURIComponent(gid)}`);gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
+function renderGStatus(){const el=$('#gStatus');if(!el)return;const on=gCan();el.classList.toggle('on',on);
   el.innerHTML=`<span class="dotc"></span><span>${on?(gBusy?'Google syncing…':'Google synced'+(gLast?' '+hhmm(gLast):'')):'Google not connected'}</span>${gErr?`<span class="danger">· ${esc(gErr)}</span>`:''}${on?'<button class="lk" id="gRef">Refresh</button>':'<button class="lk" id="gCon">Connect</button>'}`;
   const a=$('#gRef'),b=$('#gCon');if(a)a.onclick=gPull;if(b)b.onclick=gConnect}
 function gSettings(){const fileMode=location.protocol==='file:';
@@ -1184,7 +1196,9 @@ async function sbInit(){if(!CFG.url||!CFG.key){sbState='off';renderSync();return
   catch(e){sbState='error';sbErr=e.message;renderSync()}}
 function onSession(s){if(!s){sbUser=null;sbState=sb?'signedout':'off';renderSync();return}
   sbUser=s.user;sbState='on';
+  if(s.provider_refresh_token)gStoreRt(s.provider_refresh_token);
   if(s.provider_token){gToken=s.provider_token;gExp=Date.now()+55*60000;try{localStorage.setItem('rutinku-gtok',JSON.stringify({t:gToken,e:gExp}))}catch(e){}gPull()}
+  else if(gHasRt()&&!gReady())gPullSoon();
   if(!sbStarted){sbStarted=true;sbFirstSync()}renderSync();renderGStatus()}
 async function sbFetch(){const {data,error}=await sb.from('rutinku_state').select('data,updated_at').eq('user_id',sbUser.id).maybeSingle();if(error)throw error;return data}
 function applyRemote(d){const m=migrate(JSON.parse(JSON.stringify(d)));if(!m)return;sbApplying=true;S=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}applyUI();applyFbg();setTab(S.tab);sbApplying=false}
@@ -1332,7 +1346,7 @@ function editEvent(ev,g,preset){
   <div class="two"><label class="fld">Date<input id="eDate" type="date" value="${esc(d.date)}"></label><label class="sw" style="align-self:end;min-height:44px">All day<input type="checkbox" id="eAll" ${d.allDay?'checked':''}></label></div>
   <div class="two" id="eTimes" style="${d.allDay?'display:none':''}"><label class="fld">Start<input id="eStart" type="time" value="${esc(d.start)}"></label><label class="fld">End<input id="eEnd" type="time" value="${esc(d.end)}"></label></div>
   ${g?'':`<div class="fld">Colour<div style="display:flex;gap:8px;flex-wrap:wrap">${PAL.map(c=>`<button data-c="${c}" aria-label="Colour ${c}" style="width:36px;height:36px;border-radius:10px;background:${c};outline:${c===d.color?'3px solid var(--ink)':'0'};outline-offset:2px"></button>`).join('')}</div></div>`}
-  ${!g&&!gReady()?'<p class="note" style="margin-top:0">Connect Google Calendar to sync this event.</p>':''}
+  ${!g&&!gCan()?'<p class="note" style="margin-top:0">Connect Google Calendar to sync this event.</p>':''}
   <div class="act">${ev||g?'<button class="ghost danger" id="eDel">Delete</button>':''}${g&&g.link&&/^https:\/\//.test(g.link)?`<a class="ghost" href="${esc(g.link)}" target="_blank" rel="noopener">Open in Google</a>`:''}<span class="grow"></span><button class="ghost" id="eNo">Cancel</button><button class="yb" id="eOk">Save</button></div>`);
   $('#eAll').onchange=e=>{$('#eTimes').style.display=e.target.checked?'none':''};
   sheet.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{d.color=b.dataset.c;sheet.querySelectorAll('[data-c]').forEach(x=>x.style.outline=x===b?'3px solid var(--ink)':'0')});

@@ -2,7 +2,7 @@
 
 Routines, to-do, focus timer and calendar in one app. Built this for my AuDHD brain.
 
-Still under development, for personal use only. If you want to try you can email your Gmail address to najwa2484@gmail.com and I'll add you as a tester (login only works for added accounts).
+Still under development, project for personal use. If you want to try you can email your Gmail address to najwa2484@gmail.com and I'll add you as a tester (login only works for added accounts).
 
 ## Features
 
