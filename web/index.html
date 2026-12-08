@@ -603,7 +603,7 @@ const MONL=['January','February','March','April','May','June','July','August','S
 const dLabel=s=>{const t=today();if(s===t)return'Today';if(s===addDays(t,1))return'Tomorrow';if(s===addDays(t,-1))return'Yesterday';const d=pd(s);return `${DAYS[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}`};
 const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Jakarta'}catch(e){return'Asia/Jakarta'}})();
 const PAL=['#3b74f0','#2fa37a','#e0703a','#a26bd9','#d6477a','#1c9fb5','#c9a000','#6b7280'];
-const PRIO={asap:{l:'ASAP',c:'#e0493a',r:0},soon:{l:'Soon',c:'#d99500',r:1},chill:{l:'Chill',c:'#2fa37a',r:2}};
+const PRIO={asap:{l:'High',c:'#e0493a',r:0},soon:{l:'Medium',c:'#d99500',r:1},chill:{l:'Low',c:'#2fa37a',r:2}};
 const prank=p=>PRIO[p]?.r??3;
 const IC={auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l5 5-5 5M13 7l5 5-5 5"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M8 5v14M16 5v14"/></svg>',resume:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>',check:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',more:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/></svg>',grip:'<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/></svg>'};
 const LIB0=[['Drink a glass of water',60],['Stretching',300],['Make the bed',120],['Shower',900],['Brush teeth',180],['Skincare',300],['Journal',600],['Meditate',300],['Plan the day',300],['Read',1200],['Check calendar',120],['Pray',600]];
@@ -918,7 +918,7 @@ function renderTodo(){
   }else{
     const list=open.filter(x=>S.filter==='all'||x.cat===S.filter);
     const G=V==='timeline'?[['Overdue',list.filter(x=>x.date&&x.date<t),1],['Today',list.filter(x=>x.date===t)],['Upcoming',list.filter(x=>x.date>t)],['No date',list.filter(x=>!x.date)]]
-      :[['ASAP',list.filter(x=>x.prio==='asap')],['Soon',list.filter(x=>x.prio==='soon')],['Chill',list.filter(x=>x.prio==='chill')],['No priority',list.filter(x=>!PRIO[x.prio])]];
+      :[['High',list.filter(x=>x.prio==='asap')],['Medium',list.filter(x=>x.prio==='soon')],['Low',list.filter(x=>x.prio==='chill')],['No priority',list.filter(x=>!PRIO[x.prio])]];
     const srt=V==='timeline'?(a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'99').localeCompare(b.time||'99')||prank(a.prio)-prank(b.prio):tSort;
     h=G.filter(g=>g[1].length).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.length}</span></div>${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}`).join('')||'<div class="empty">All clear here.</div>';
   }
@@ -954,7 +954,7 @@ function sectionMenu(id,after){const s=S.cats.find(x=>x.id===id);const isNew=!s;
 function editTodo(id,preset){const x=S.todos.find(y=>y.id===id);const d=x?{...x}:{id:nid(),title:'',cat:S.todoView!=='sections'&&S.filter!=='all'?S.filter:S.cats[0]?.id||'',prio:'',date:'',time:'',dur:0,done:false,doneAt:'',gid:'',...(preset||{})};
   const draw=()=>{openSheet(`<h3>${x?'Edit task':'New task'}</h3><label class="fld">Title<input id="tTitle" value="${esc(d.title)}" placeholder="e.g. Revise chapter 4" ${x?'':'data-focus'}></label>
   <label class="fld">Section<select id="tCat">${S.cats.map(c=>`<option value="${c.id}" ${c.id===d.cat?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="__new">+ New section…</option></select></label>
-  <div class="fld">Priority<div class="tog" id="tPrio">${[['','None'],['chill','Chill'],['soon','Soon'],['asap','ASAP']].map(([k,l])=>`<button data-p="${k}" class="${d.prio===k?'on':''}">${l}</button>`).join('')}</div></div>
+  <div class="fld">Priority<div class="tog" id="tPrio">${[['','None'],['chill','Low'],['soon','Medium'],['asap','High']].map(([k,l])=>`<button data-p="${k}" class="${d.prio===k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="two"><label class="fld">Due date<input id="tDate" type="date" value="${esc(d.date)}"></label><label class="fld">Time (optional)<input id="tTime" type="time" value="${esc(d.time)}"></label></div>
   <label class="fld">Duration on calendar (min)<input id="tDur" type="number" min="0" step="15" value="${d.dur||''}" placeholder="30"></label>
   <div class="setc" style="margin-top:4px"><label class="srx"><span>Show in To-do list<small>Turn off to keep it on the calendar only</small></span><input type="checkbox" class="swi" id="tShow" ${d.hideTodo?'':'checked'}></label></div>
