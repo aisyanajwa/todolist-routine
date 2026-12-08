@@ -1,0 +1,48 @@
+/* ---------- today ---------- */
+const DAYL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const todayRoutineRow=r=>routineCard(r);
+function todayEventRow(i){const time=i.allDay?'':`${fromMin(i.start)}`;
+  return `<button class="trow tev" data-open="${i.k}|${esc(i.id)}" style="--c:${esc(i.color)}"><div class="tb2"><b>${esc(i.title)}</b><small>${i.k==='g'?'Google Calendar':'Event'}${i.allDay?' · all day':` · ${fromMin(i.start)}–${fromMin(Math.min(1439,i.end))}`}</small></div></button>`}
+function todayRow(i){if(i.k==='task'){const x=S.todos.find(y=>y.id===i.id);return x?taskRow(x,true,false,{inToday:true,noTime:i._g}):''}if(i.k==='rt'){const r=S.routines.find(y=>y.id===i.id);return r&&!r.archived?routineCard(r,{noTime:i._g}):''}return todayEventRow(i)}
+const IC_GO='<svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M9 6l6 6-6 6"/></svg>';
+function todayFocusCards(list){const r=F().run,by=new Map();list.forEach(f=>{if(!by.has(f.s.id))by.set(f.s.id,{s:f.s,items:[]});by.get(f.s.id).items.push(f.i)});
+  return [...by.values()].map(({s,items})=>{const shut=!!S.tdfcol?.[s.id];return `<div class="subj ${r&&r.sid===s.id&&!r.iid&&r.phase!=='break'?'srun':''}" data-sid="${s.id}"><div class="shead"><button class="sbtn" data-go="${s.id}|" aria-label="Start ${esc(s.name)}"><span class="sicon" style="background:${esc(s.color)}"></span><h3>${esc(s.name)}</h3></button><span class="st" data-st="${s.id}">${hms(subjTotal(s.id))}</span><button class="tg ${shut?'shut':''}" data-fcol="${s.id}" aria-label="${shut?'Show subtasks':'Hide subtasks'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="edb gof" data-gofocus aria-label="Open in Focus">Open<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M7 17L17 7M9 7h8v8"/></svg></button></div>${shut?'':`<ul class="items">${items.map(i=>focusItemLi(s,i,r,true)).join('')}</ul>`}</div>`}).join('')}
+function renderToday(){const t=today(),L=$('#todayList');if(!L)return;const d=pd(t),V=S.todayView||'time';
+  document.querySelectorAll('#tdView button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));
+  const items=itemsOn(t).filter(i=>i.k!=='fx');
+  const overdue=S.todos.filter(x=>!x.done&&x.date&&x.date<t).sort((a,b)=>a.date.localeCompare(b.date));
+  const flex=S.routines.filter(r=>!r.time&&routineOn(r,t));
+  const focus=[];S.subjects.forEach(s=>s.items.forEach(i=>{if(!i.hidden&&i.state!=='done'&&i.due&&i.due<=t)focus.push({s,i})}));
+  const openToday=items.filter(i=>i.k==='task'&&!i.done).length;
+  $('#tdSub').textContent=`${DAYL[d.getDay()]}, ${d.getDate()} ${MONL[d.getMonth()]}${openToday?` · ${openToday} to do`:''}`;
+  const grp=(n,c,body,over)=>c?`<div class="grp ${over?'over':''}"><h2>${n}</h2><span class="c">${c}</span></div>${body}`:'';
+  let h=grp('Overdue',overdue.length,overdue.map(x=>taskRow(x,true)).join(''),1);
+  if(V==='time'){const timed=items.filter(i=>!i.allDay).sort((a,b)=>a.start-b.start),any=items.filter(i=>i.allDay);
+    const gut=i=>{i._g=true;const c=todayRow(i);return c?`<div class="tline"><span class="tgut">${fromMin(i.start)}</span><div class="tcard">${c}</div></div>`:''};
+    [['Morning',timed.filter(i=>i.start<720)],['Afternoon',timed.filter(i=>i.start>=720&&i.start<1080)],['Evening',timed.filter(i=>i.start>=1080)]].forEach(([n,arr])=>{h+=grp(n,arr.length,arr.map(gut).join(''))});
+    h+=grp('Anytime',any.length+flex.length+focus.length,any.map(todayRow).join('')+flex.map(todayRoutineRow).join('')+todayFocusCards(focus))}
+  else{const byT=(a,b)=>(a.allDay?-1:a.start)-(b.allDay?-1:b.start);
+    const rts=[...items.filter(i=>i.k==='rt').sort(byT).map(i=>S.routines.find(r=>r.id===i.id)).filter(Boolean),...flex];
+    const tasks=items.filter(i=>i.k==='task').sort(byT),evs=items.filter(i=>i.k==='ev'||i.k==='g').sort(byT);
+    h+=grp('Routines',rts.length,rts.map(todayRoutineRow).join(''))+grp('To-do',tasks.length,tasks.map(todayRow).join(''))+grp('Focus',focus.length,todayFocusCards(focus))+grp('Events',evs.length,evs.map(todayRow).join(''))}
+  L.innerHTML=h||'<div class="empty">Nothing planned for today. Tap + to add something.</div>'}
+$('#tdView').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.todayView=b.dataset.v;save();renderToday()};
+$('#todayList').addEventListener('click',e=>{
+  const rc=e.target.closest('[data-rcol]');if(rc){S.rcol=S.rcol||{};S.rcol[rc.dataset.rcol]=!S.rcol[rc.dataset.rcol];save();renderToday();return}
+  const sc=e.target.closest('[data-sck]');if(sc){toggleStep(sc);return}
+  const sh=e.target.closest('[data-short]');if(sh){const r=S.routines.find(x=>x.id===sh.dataset.short);if(r.short?.length)startRoutine(r.id,true);else editShort(r.id);return}
+  const pl=e.target.closest('[data-play]');if(pl){e.stopPropagation();startRoutine(pl.dataset.play);return}
+  const fc=e.target.closest('[data-fcol]');if(fc){S.tdfcol=S.tdfcol||{};S.tdfcol[fc.dataset.fcol]=!S.tdfcol[fc.dataset.fcol];save();renderToday();return}
+  const gf=e.target.closest('[data-gofocus]');if(gf){scrollTo(0,0);setTab('focus');save();return}
+  const fgo=e.target.closest('[data-go]');if(fgo){const[sid,iid]=fgo.dataset.go.split('|');startItem(sid,iid);renderToday();return}
+  const im=e.target.closest('[data-imore]');if(im){const[sid,iid]=im.dataset.imore.split('|');itemMenu(sid,iid);return}
+  const c=e.target.closest('[data-ck]');if(c){const x=S.todos.find(y=>y.id===c.dataset.ck);if(!x)return;x.done=!x.done;x.doneAt=x.done?today():'';if(x.done)chime(990);save();gPushTask(x);render();return}
+  const ed=e.target.closest('[data-ed]');if(ed){editTodo(ed.dataset.ed);return}
+  const o=e.target.closest('[data-open]');if(o){const[k,id]=o.dataset.open.split('|');openItem(k,id);return}
+  const ro=e.target.closest('[data-ropen]');if(ro)routineDetail(ro.dataset.ropen)});
+$('#addToday').onclick=()=>{const h=new Date().getHours();newItem(today(),fromMin(Math.min(23,h+1)*60))};
+
+/* ---------- account avatar (replaces the settings gear) ---------- */
+function renderAvatars(){const u=sbUser,md=u?.user_metadata||{},pic=md.avatar_url||md.picture||'',nm=md.full_name||md.name||u?.email||'';
+  const inner=pic?`<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">`:u?`<span class="avi">${esc((nm||'?').trim()[0].toUpperCase())}</span>`:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4.1-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
+  document.querySelectorAll('[data-account]').forEach(b=>{b.innerHTML=inner;b.setAttribute('aria-label',u?'Account':'Sign in')})}

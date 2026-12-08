@@ -1,0 +1,127 @@
+/* ---------- Google Calendar ---------- */
+let gToken=null,gExp=0,gClient=null,gEvents=[],gLast=0,gErr='',gBusy=false;
+const gReady=()=>!!gToken&&Date.now()<gExp;
+/* auto-renew Google access via Supabase Edge Function "google-token" */
+const gRtKey=()=>'rutinku-grt-'+(sbUser?.id||'');
+const gHasRt=()=>{try{return !!sbUser&&localStorage.getItem(gRtKey())==='1'}catch(e){return false}};
+const gCan=()=>gReady()||gHasRt();
+let gRenewing=null;
+async function gEnsure(){if(gReady())return true;if(!sb||!gHasRt())return false;
+  if(!gRenewing)gRenewing=(async()=>{try{const {data,error}=await sb.functions.invoke('google-token',{body:{action:'refresh'}});
+      if(error||!data?.access_token){let reauth=false;try{const b=await error?.context?.json?.();reauth=b?.error==='reauth'}catch(e){}if(reauth){try{localStorage.removeItem(gRtKey())}catch(e){}gErr='Google access expired, sign in again'}return false}
+      gToken=data.access_token;gExp=Date.now()+((+data.expires_in||3600)-120)*1000;try{localStorage.setItem('rutinku-gtok',JSON.stringify({t:gToken,e:gExp}))}catch(e){}return true}
+    catch(e){return false}finally{setTimeout(()=>gRenewing=null,0)}})();
+  return gRenewing}
+async function gStoreRt(rt){try{const {data,error}=await sb.functions.invoke('google-token',{body:{action:'store',refresh_token:rt}});if(!error&&data?.ok){localStorage.setItem(gRtKey(),'1');renderGStatus()}}catch(e){}}
+const GAPI='https://www.googleapis.com/calendar/v3/calendars/primary/events';
+function loadGis(){return new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load Google sign-in'));document.head.appendChild(s)})}
+async function gConnect(){gErr='';
+  if(location.protocol==='file:'){gErr='Google sign-in needs a web address (Vercel or localhost).';renderGStatus();gSettings();return}
+  if(sb){sbSignIn();return}
+  if(!S.gClientId){gSettings();return}
+  try{await loadGis();
+    gClient=gClient||google.accounts.oauth2.initTokenClient({client_id:S.gClientId,scope:'https://www.googleapis.com/auth/calendar.events',callback:r=>{if(r.error){gErr=r.error;renderGStatus();return}gToken=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000-60000;gPull()}});
+    gClient.requestAccessToken({prompt:''})}catch(e){gErr=e.message||'Sign-in failed';renderGStatus()}}
+async function gApi(method,url,body,retried){if(!(await gEnsure()))throw new Error('not connected');
+  const r=await fetch(url,{method,headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){gToken=null;gExp=0;if(!retried&&gHasRt()&&await gEnsure())return gApi(method,url,body,true);renderGStatus();throw new Error('Session expired, reconnect')}
+  if(r.status===204||r.status===410)return null;if(!r.ok)throw new Error('Google error '+r.status);return r.json()}
+function visRange(){const v=S.calView,sel=S.calSel||today();
+  if(v==='month'){const f=pd(sel);f.setDate(1);const s=monday(ymd(f));return[s,addDays(s,42)]}
+  if(v==='list')return[sel,addDays(sel,14)];const a=calAnchor||addDays(sel,-21);return[a,addDays(a,63)]}
+async function gPull(){if(!(await gEnsure())){renderGStatus();return}gBusy=true;renderGStatus();
+  const[a,b]=visRange();
+  try{const q=`?singleEvents=true&orderBy=startTime&maxResults=500&timeMin=${encodeURIComponent(pd(a).toISOString())}&timeMax=${encodeURIComponent(pd(b).toISOString())}`;
+    const j=await gApi('GET',GAPI+q);
+    gEvents=(j.items||[]).filter(it=>it.status!=='cancelled').map(it=>{const all=!!it.start.date;let date,st=0,en=0;
+      if(all){date=it.start.date}else{const s=new Date(it.start.dateTime),e=new Date(it.end.dateTime);date=ymd(s);st=s.getHours()*60+s.getMinutes();en=ymd(e)===date?e.getHours()*60+e.getMinutes():1440;if(en<=st)en=st+15}
+      return{gid:it.id,title:it.summary||'(no title)',date,allDay:all,start:st,end:en,link:it.htmlLink||'',endDate:all?it.end.date:''}});
+    gLast=Date.now();gErr=''}catch(e){gErr=e.message}
+  gBusy=false;if(S.tab==='calendar'){const later=()=>{if(Date.now()-calScrollAt<900||document.querySelector('.csel')){setTimeout(later,500);return}renderCal()};later()}renderGStatus()}
+let gpT=null;const gPullSoon=()=>{if(!gCan())return;clearTimeout(gpT);gpT=setTimeout(gPull,400)};
+const evBody=e=>e.allDay?{summary:e.title,start:{date:e.date},end:{date:addDays(e.date,1)}}:{summary:e.title,start:{dateTime:`${e.date}T${e.start}:00`,timeZone:TZ},end:{dateTime:`${e.date}T${e.end}:00`,timeZone:TZ}};
+async function gPushEvent(e){if(!gCan())return;try{if(e.gid)await gApi('PATCH',`${GAPI}/${encodeURIComponent(e.gid)}`,evBody(e));else{const r=await gApi('POST',GAPI,evBody(e));e.gid=r.id;save()}gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
+async function gPushTask(t){if(!gCan()||!S.gSyncTasks)return;if(!t.date){if(t.gid){await gDelete(t.gid);t.gid='';save()}return}
+  const st=t.time||'',dur=t.dur||30;const body=st?{summary:(t.done?'Done: ':'')+t.title,description:'MyRoutine task · '+cat(t.cat).name,start:{dateTime:`${t.date}T${st}:00`,timeZone:TZ},end:{dateTime:`${t.date}T${fromMin(Math.min(1439,toMin(st)+dur))}:00`,timeZone:TZ}}
+    :{summary:(t.done?'Done: ':'')+t.title,description:'MyRoutine task · '+cat(t.cat).name,start:{date:t.date},end:{date:addDays(t.date,1)}};
+  try{if(t.gid)await gApi('PATCH',`${GAPI}/${encodeURIComponent(t.gid)}`,body);else{const r=await gApi('POST',GAPI,body);t.gid=r.id;save()}gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
+async function gDelete(gid){if(!gCan()||!gid)return;try{await gApi('DELETE',`${GAPI}/${encodeURIComponent(gid)}`);gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
+function renderGStatus(){const el=$('#gStatus');if(!el)return;const on=gCan();el.classList.toggle('on',on);
+  el.innerHTML=`<span class="dotc"></span><span>${on?(gBusy?'Google syncing…':'Google synced'+(gLast?' '+hhmm(gLast):'')):'Google not connected'}</span>${gErr?`<span class="danger">· ${esc(gErr)}</span>`:''}${on?'<button class="lk" id="gRef">Refresh</button>':'<button class="lk" id="gCon">Connect</button>'}`;
+  const a=$('#gRef'),b=$('#gCon');if(a)a.onclick=gPull;if(b)b.onclick=gConnect}
+function gSettings(){const fileMode=location.protocol==='file:';
+  openSheet(`<h3>Google Calendar sync</h3>
+  ${fileMode?'<p class="sub danger" style="margin:-4px 0 10px">You opened this as a file. Google sign-in only works from http://localhost, so start a local server first (step 5).</p>':''}
+  <label class="fld">OAuth Client ID<input id="gcid" value="${esc(S.gClientId)}" placeholder="1234-abc.apps.googleusercontent.com"></label>
+  <label class="sw" style="font-size:15px">Also sync tasks that have a date<input type="checkbox" id="gst" ${S.gSyncTasks?'checked':''}></label>
+  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;min-height:40px">How to get a Client ID (free, once)</summary>
+  <ol class="howto"><li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a>, create a project, then enable <b>Google Calendar API</b>.</li>
+  <li><b>OAuth consent screen</b>: choose External, fill the app name, and add your own Gmail under <b>Test users</b>.</li>
+  <li><b>Credentials → Create credentials → OAuth client ID → Web application</b>.</li>
+  <li>Under <b>Authorized JavaScript origins</b> add <code>http://localhost:5500</code> and <code>http://127.0.0.1:5500</code>. Copy the Client ID into the box above.</li>
+  <li>In the MyRoutine folder, run <code>python -m http.server 5500</code> (or VS Code "Live Server"), then open <code>http://localhost:5500/Rutinku.html</code>.</li>
+  <li>Data in the browser is stored per address: before switching, use "Download backup" here and "Restore" on the localhost page.</li></ol></details>
+  <div class="act"><span class="grow"></span><button class="ghost" id="gNo">Close</button><button class="yb" id="gOk">Save and connect</button></div>`);
+  $('#gNo').onclick=closeSheet;
+  $('#gOk').onclick=()=>{const v=$('#gcid').value.trim();if(v!==S.gClientId){S.gClientId=v;gClient=null}S.gSyncTasks=$('#gst').checked;save();closeSheet();if(v)gConnect()}}
+
+
+/* ---------- Supabase: login + cloud sync ---------- */
+const CFG_KEY='rutinku-cfg',CFG_DEFAULT={url:'https://rigaggdlrqmlelmdwmzs.supabase.co',key:'sb_publishable_sKXcOfF50sE5qCPPIN3NEg_0VHvdX9C'};let CFG={...CFG_DEFAULT};try{const c=JSON.parse(localStorage.getItem(CFG_KEY));if(c&&c.url&&c.key)CFG=c}catch(e){}
+let sb=null,sbUser=null,sbState='off',sbErr='',sbBusy=false,sbDirty=false,sbT=null,sbLast=0,sbStarted=false,sbApplying=false;
+try{const gt=JSON.parse(localStorage.getItem('rutinku-gtok')||'null');if(gt&&gt.e>Date.now()){gToken=gt.t;gExp=gt.e}}catch(e){}
+function loadSb(){return new Promise((res,rej)=>{if(window.supabase?.createClient)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load Supabase. Check your internet.'));document.head.appendChild(s)})}
+async function sbInit(){if(!CFG.url||!CFG.key){sbState='off';renderSync();return}
+  if(location.protocol==='file:'){sbState='file';renderSync();return}
+  try{await loadSb();sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+    sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>onSession(s),0));
+    const {data:{session}}=await sb.auth.getSession();onSession(session);
+    if(/[?&](code|error)=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash)}
+  catch(e){sbState='error';sbErr=e.message;renderSync()}}
+function onSession(s){if(!s){sbUser=null;sbState=sb?'signedout':'off';renderSync();return}
+  sbUser=s.user;sbState='on';
+  if(s.provider_refresh_token)gStoreRt(s.provider_refresh_token);
+  if(s.provider_token){gToken=s.provider_token;gExp=Date.now()+55*60000;try{localStorage.setItem('rutinku-gtok',JSON.stringify({t:gToken,e:gExp}))}catch(e){}gPull()}
+  else if(gHasRt()&&!gReady())gPullSoon();
+  if(!sbStarted){sbStarted=true;sbFirstSync()}renderSync();renderGStatus()}
+async function sbFetch(){const {data,error}=await sb.from('rutinku_state').select('data,updated_at').eq('user_id',sbUser.id).maybeSingle();if(error)throw error;return data}
+function applyRemote(d){const m=migrate(JSON.parse(JSON.stringify(d)));if(!m)return;m.filter=S.filter||'all';sbApplying=true;S=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}applyUI();applyFbg();setTab(S.tab);sbApplying=false}
+async function sbFirstSync(){try{const row=await sbFetch();const mark='rutinku-sync-'+sbUser.id;
+    if(!row){await sbPush();try{localStorage.setItem(mark,'1')}catch(e){}return}
+    const known=localStorage.getItem(mark)==='1';const rs=row.data?.savedAt||0,ls=S.savedAt||0;
+    if(!known&&ls>0){const when=t=>{if(!t)return'unknown';const d=new Date(t);return (ymd(d)===today()?'today':dLabel(ymd(d)))+' '+hhmm(t)},locNew=ls>rs;openSheet(`<h3>Which data should we keep?</h3><p class="sub" style="margin:-4px 0 12px">This device has data, and your account already has data in the cloud.</p><button class="opt ${locNew?'':'rec'}" id="sbUseCloud">${locNew?'':'<span class="rtag">Recommended</span>'}Use the cloud data<br><span class="sub">Your account data · last changed ${when(rs)}</span></button><button class="opt ${locNew?'rec':''}" id="sbUseLocal">${locNew?'<span class="rtag">Newer</span>':''}Keep this device's data<br><span class="sub">Last changed ${when(ls)} · replaces the cloud data</span></button>`);
+      $('#sbUseCloud').onclick=()=>{applyRemote(row.data);try{localStorage.setItem(mark,'1')}catch(e){}closeSheet()};
+      $('#sbUseLocal').onclick=()=>{SH2.open(`<h3>Overwrite cloud data?</h3><p class="sub" style="margin:-4px 0 14px">Your account data in the cloud will be replaced with this device's data. This can't be undone.</p><div class="act"><button class="ghost grow" id="owNo">Cancel</button><button class="yb grow danger-b" id="owYes" style="justify-content:center">Yes, overwrite</button></div>`);
+        $('#owNo').onclick=()=>SH2.close();$('#owYes').onclick=async()=>{SH2.close();try{localStorage.setItem(mark,'1')}catch(e){}closeSheet();await sbPush()}};return}
+    try{localStorage.setItem(mark,'1')}catch(e){}
+    if(rs>ls)applyRemote(row.data);else if(ls>rs)await sbPush();else{sbLast=Date.now();renderSync()}}
+  catch(e){sbErr=e.message||String(e);renderSync()}}
+async function sbPush(){if(!sb||!sbUser)return;if(sbBusy){sbDirty=true;return}sbBusy=true;renderSync();
+  const {error}=await sb.from('rutinku_state').upsert({user_id:sbUser.id,data:S,updated_at:new Date().toISOString()});
+  sbBusy=false;if(error){sbErr=error.message;sbDirty=true}else{sbErr='';sbLast=Date.now()}renderSync();
+  if(sbDirty&&!error){sbDirty=false;sbPush()}}
+function sbQueue(){if(sbApplying||!sbUser)return;clearTimeout(sbT);sbT=setTimeout(sbPush,1500)}
+async function sbPull(){if(!sbUser||sbBusy||sbT&&sbDirty)return;try{const row=await sbFetch();if(row&&(row.data?.savedAt||0)>(S.savedAt||0)&&!scrim.classList.contains('show')&&!P)applyRemote(row.data);sbLast=Date.now();renderSync()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbPull()});
+window.addEventListener('online',()=>{if(sbDirty||sbErr)sbPush()});
+setInterval(()=>{if(!document.hidden)sbPull()},60000);
+function sbSignIn(){if(!sb)return;sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,scopes:'https://www.googleapis.com/auth/calendar.events',queryParams:{access_type:'offline',prompt:'consent'}}})}
+async function sbSignOut(){const uid=sbUser?.id;clearTimeout(sbT);try{for(let i=0;i<20&&sbBusy;i++)await new Promise(r=>setTimeout(r,150));await sbPush()}catch(e){}
+  try{await sb.auth.signOut()}catch(e){}gToken=null;gExp=0;
+  try{localStorage.removeItem('rutinku-gtok');localStorage.removeItem(KEY);if(uid)localStorage.removeItem('rutinku-sync-'+uid)}catch(e){}
+  sbUser=null;sbStarted=false;sbState='signedout';
+  sbApplying=true;S=seed();sbApplying=false;try{closeSheet()}catch(e){}applyUI();applyFbg();setTab('routines');try{applyLite();renderSnd()}catch(e){}
+  renderSync();renderGStatus()}
+function renderSync(){try{renderAvatars()}catch(e){}const el=$('#syncBox');if(!el)return;let x='';
+  if(sbState==='off')x=`<p class="sub" style="margin:0 0 8px">Sign in once and your data stays the same on your phone and laptop.</p><input id="sbUrl" placeholder="Supabase Project URL (https://xxxx.supabase.co)" value="${esc(CFG.url||'')}"><input id="sbKey" placeholder="Supabase publishable key (sb_publishable_…)" value="${esc(CFG.key||'')}" style="margin-top:8px"><div class="act" style="margin-top:10px"><span class="grow"></span><button class="yb" id="sbSave">Save</button></div>`;
+  else if(sbState==='file')x=`<p class="sub" style="margin:0">Sign-in only works on the web version (your Vercel link), not on a file opened from the laptop.</p><button class="lk" id="sbEdit" style="margin-top:6px">Edit keys</button>`;
+  else if(sbState==='error')x=`<p class="sub danger" style="margin:0">${esc(sbErr)}</p><button class="lk" id="sbEdit" style="margin-top:6px">Edit keys</button>`;
+  else if(sbState==='signedout')x=`<p class="sub" style="margin:0 0 10px">Not signed in. Your data is only on this device.</p><div class="act" style="margin-top:0"><button class="yb" id="sbIn">Sign in with Google</button><span class="grow"></span><button class="lk" id="sbEdit">Edit keys</button></div>`;
+  else x=`<div class="srx" style="min-height:0;cursor:default"><span>${esc(sbUser?.email||'Signed in')}<small>${sbBusy?'Syncing…':sbErr?'Sync problem: '+esc(sbErr):sbLast?'Synced '+hhmm(sbLast):'Connected'}</small></span><button class="edb" id="sbNow">Sync now</button></div><div class="act" style="margin-top:6px"><span class="grow"></span><button class="lk danger" id="sbOut">Sign out</button></div>`;
+  el.innerHTML=x;
+  const sv=$('#sbSave');if(sv)sv.onclick=()=>{const u=$('#sbUrl').value.trim().replace(/\/+$/,''),k=$('#sbKey').value.trim();if(!/^https:\/\//.test(u)||k.length<20){$('#sbUrl').focus();return}CFG={url:u,key:k};try{localStorage.setItem(CFG_KEY,JSON.stringify(CFG))}catch(e){}sbState='loading';el.innerHTML='<p class="sub" style="margin:0">Connecting…</p>';sbInit()};
+  const ed=$('#sbEdit');if(ed)ed.onclick=()=>{sbState='off';renderSync()};
+  const si=$('#sbIn');if(si)si.onclick=sbSignIn;
+  const sn=$('#sbNow');if(sn)sn.onclick=async()=>{await sbPush();await sbPull()};
+  const so=$('#sbOut');if(so)so.onclick=sbSignOut}
+
