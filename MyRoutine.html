@@ -1375,8 +1375,8 @@ function renderGrid(v,sel){const n=v==='day'?1:v==='3day'?3:7,body=$('#calBody')
   const fit=()=>{const r=g.getBoundingClientRect(),nav=$('nav.tabs').getBoundingClientRect().height;g.style.height=Math.max(260,(innerHeight-nav-r.top)/z)+'px'};fit();
   const idx=Math.round((pd(v==='week'&&calJump?monday(sel):sel)-pd(R0))/864e5);
   g.scrollTop=calNow?Math.max(0,nowM/60*H-g.clientHeight/3):prevTop;calNow=false;g.scrollLeft=(keep&&R0===calAnchor&&old&&off>=7&&off<=D-n-7)?prevLeft:idx*dw;calJump=false;
-  let touching=false;g.addEventListener('touchstart',()=>{touching=true;calTouchAt=Date.now()},{passive:true});g.addEventListener('touchend',()=>{touching=false;calTouchAt=Date.now()},{passive:true});
-  g.addEventListener('scroll',()=>{calScrollAt=Date.now();clearTimeout(cgxT);cgxT=setTimeout(()=>{if(touching)return;const i2=Math.round(g.scrollLeft/dw);if(Date.now()-calTouchAt>1500&&Math.abs(g.scrollLeft-i2*dw)>2){g.scrollTo({left:i2*dw,behavior:'smooth'});return}const first=addDays(R0,i2);if(first!==S.calSel){S.calSel=first;save();setCalTitle();renderPick();gPullSoon()}if(i2<7||i2>D-n-7)renderCal()},140)},{passive:true});
+  let touching=false;const coarse=matchMedia('(pointer:coarse)').matches;g.addEventListener('touchstart',()=>{touching=true;calTouchAt=Date.now()},{passive:true});g.addEventListener('touchend',()=>{touching=false;calTouchAt=Date.now()},{passive:true});
+  g.addEventListener('scroll',()=>{calScrollAt=Date.now();clearTimeout(cgxT);cgxT=setTimeout(()=>{if(touching)return;const i2=Math.round(g.scrollLeft/dw);if(!calTouchAt&&!coarse&&Math.abs(g.scrollLeft-i2*dw)>4){g.scrollTo({left:i2*dw,behavior:'smooth'});return}const first=addDays(R0,i2);if(first!==S.calSel){S.calSel=first;save();setCalTitle();renderPick()}if(i2<7||i2>D-n-7){renderCal();gPullSoon()}},140)},{passive:true});
 }
 function setCalTitle(){const d=pd(S.calSel||today());$('#calTitle').textContent=`${(innerWidth<600?MON:MONL)[d.getMonth()]} ${d.getFullYear()}`}
 function renderMonth(sel){const f=pd(sel);f.setDate(1);const s=monday(ymd(f)),m=f.getMonth(),t=today();
@@ -1428,7 +1428,7 @@ $('#mPick').onclick=e=>{const dd=e.target.closest('[data-pday]'),pm=e.target.clo
     const g=$('#cgx');if(g){const r=g.getBoundingClientRect();if(e.clientY>r.bottom-40)g.scrollTop+=10;else if(e.clientY<r.top+60)g.scrollTop-=10}},{passive:false});
   const fin=e=>{if(!hs)return;clearTimeout(hs.t);const h=hs;hs=null;document.body.classList.remove('csel-on');if(!h.armed)return;
     const s=h._s??h.a,en=h._e??h.b;cbSup=true;setTimeout(()=>cbSup=false,80);
-    const day=h.col.dataset.day;newItem(day,fromMin(s),fromMin(Math.min(1439,en)));const clear=()=>{const el=h.col.querySelector('.csel');if(el)el.remove()};
+    const day=h.col.dataset.day;editEvent(null,null,{date:day,start:fromMin(s),end:fromMin(Math.min(1439,en)),fromDrag:true});const clear=()=>{const el=h.col.querySelector('.csel');if(el)el.remove()};
     const iv=setInterval(()=>{if(!$('#scrim').classList.contains('show')){clear();clearInterval(iv)}},300)};
   window.addEventListener('pointerup',fin);window.addEventListener('pointercancel',fin);
   cb.addEventListener('touchmove',e=>{if(hs&&hs.armed)e.preventDefault()},{passive:false});
@@ -1452,7 +1452,8 @@ function newItem(day,time,endT){const end=endT||fromMin(Math.min(1439,toMin(time
 $('#addCal').onclick=()=>{const t=today(),sel=S.calSel||t;const h=new Date().getHours();newItem(sel,fromMin(Math.min(23,h+1)*60))};
 function editEvent(ev,g,preset){
   const d=ev?{...ev}:g?{id:'',gid:g.gid,title:g.title,date:g.date,allDay:g.allDay,start:g.allDay?'09:00':fromMin(g.start),end:g.allDay?'10:00':fromMin(Math.min(1439,g.end)),color:'#7986cb'}:{id:nid(),gid:'',title:'',date:today(),allDay:false,start:'09:00',end:'10:00',color:PAL[0],...(preset||{})};
-  openSheet(`<h3>${ev||g?'Edit event':'New event'}</h3>${g?'<p class="sub" style="margin:-6px 0 10px">From Google Calendar</p>':''}
+  const fromDrag=!!d.fromDrag;delete d.fromDrag;
+  openSheet(`<div class="dhead"><h3 style="margin:0">${ev||g?'Edit event':'New event'}</h3>${fromDrag?'<button class="lk" id="eAsTask">Make it a task</button>':''}</div>${g?'<p class="sub" style="margin:-6px 0 10px">From Google Calendar</p>':''}${fromDrag?'<div style="height:10px"></div>':''}
   <label class="fld">Title<input id="eTitle" value="${esc(d.title)}" placeholder="e.g. Bimbingan" ${ev||g?'':'data-focus'}></label>
   <div class="two"><label class="fld">Date<input id="eDate" type="date" value="${esc(d.date)}"></label><label class="sw" style="align-self:end;min-height:44px">All day<input type="checkbox" id="eAll" ${d.allDay?'checked':''}></label></div>
   <div class="two" id="eTimes" style="${d.allDay?'display:none':''}"><label class="fld">Start<input id="eStart" type="time" value="${esc(d.start)}"></label><label class="fld">End<input id="eEnd" type="time" value="${esc(d.end)}"></label></div>
@@ -1461,6 +1462,7 @@ function editEvent(ev,g,preset){
   <div class="act">${ev||g?'<button class="ghost danger" id="eDel">Delete</button>':''}${g&&g.link&&/^https:\/\//.test(g.link)?`<a class="ghost" href="${esc(g.link)}" target="_blank" rel="noopener">Open in Google</a>`:''}<span class="grow"></span><button class="ghost" id="eNo">Cancel</button><button class="yb" id="eOk">Save</button></div>`);
   $('#eAll').onchange=e=>{$('#eTimes').style.display=e.target.checked?'none':''};
   sheet.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{d.color=b.dataset.c;sheet.querySelectorAll('[data-c]').forEach(x=>x.style.outline=x===b?'3px solid var(--ink)':'0')});
+  const asT=$('#eAsTask');if(asT)asT.onclick=()=>{const st=$('#eStart').value||d.start,en=$('#eEnd').value||d.end;editTodo(null,{title:$('#eTitle').value.trim(),date:$('#eDate').value||d.date,time:st,dur:Math.max(15,toMin(en)-toMin(st))})};
   $('#eNo').onclick=closeSheet;
   const del=$('#eDel');if(del)del.onclick=()=>{if(ev){S.events=S.events.filter(x=>x.id!==ev.id);save();if(ev.gid)gDelete(ev.gid)}else if(g){gEvents=gEvents.filter(x=>x.gid!==g.gid);gDelete(g.gid)}closeSheet();render()};
   $('#eOk').onclick=()=>{d.title=$('#eTitle').value.trim();if(!d.title){$('#eTitle').focus();return}d.date=$('#eDate').value||today();d.allDay=$('#eAll').checked;d.start=$('#eStart').value||'09:00';d.end=$('#eEnd').value||'10:00';if(!d.allDay&&toMin(d.end)<=toMin(d.start))d.end=fromMin(Math.min(1439,toMin(d.start)+60));
