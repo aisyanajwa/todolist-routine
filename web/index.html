@@ -601,6 +601,14 @@ button:active{transform:scale(.97)}
 .csel{position:absolute;left:2px;right:2px;z-index:4;border-radius:8px;background:color-mix(in srgb,var(--y) 35%,transparent);border:2px solid var(--yd,#c9a000);font-size:11px;font-weight:700;color:var(--ink);padding:2px 6px;pointer-events:none;box-shadow:0 4px 14px #0002}
 body.csel-on .cgx{touch-action:none;overflow:hidden}
 .col{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* compact sticky title when scrolling */
+section.view>header{position:sticky;top:var(--rbh,0px);z-index:8;background:var(--bg);box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg);transition:padding .22s ease,min-height .22s ease,box-shadow .2s}
+section.view>header h1{transition:font-size .22s ease}
+section.view>header .sub{transition:opacity .15s,max-height .22s;max-height:40px;overflow:hidden}
+body.hdmini section.view>header{min-height:0!important;padding:10px 0 8px!important;box-shadow:-16px 0 0 var(--bg),16px 0 0 var(--bg),-16px 1px 0 var(--line),16px 1px 0 var(--line),0 1px 0 var(--line)}
+body.hdmini section.view>header h1{font-size:22px}
+body.hdmini section.view>header .sub{opacity:0;max-height:0;margin:0}
 </style>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog"></div></div>
 <div class="scrim" id="scrim2"><div class="sheet" id="sheet2" role="dialog"></div></div>
@@ -740,7 +748,7 @@ function openSettings(){const u=S.ui;const tg=(id,opts,val)=>`<div class="tog" i
   <div class="k2">Text and layout size</div><div class="zrow"><span class="sub" style="margin:0">A</span><input type="range" id="uSize" min="75" max="125" step="5" value="${Math.round((u.size||0.9)/0.9*100)}" aria-label="Text and layout size"><span style="font-size:20px;font-weight:700">A</span><b id="uSizeV">${Math.round((u.size||0.9)/0.9*100)}%</b></div>
   <div class="k2">Account and cloud sync</div><div id="syncBox" class="setc" style="padding:10px 14px"></div>
   <div class="k2">Google Calendar</div><button class="ghost" id="uG">Sync settings</button>
-  <div class="k2">Data</div><div class="act" style="margin-top:0"><button class="ghost" id="uExp">Copy backup</button><button class="ghost" id="uImp">Restore</button></div>
+  <div class="k2">Data</div><div class="act" style="margin-top:0"><button class="ghost" id="uExp">Download backup</button><button class="ghost" id="uImp">Restore</button></div>
   <div class="k2">Feedback and help</div><p class="sub" style="margin:0 0 8px">For feedback, suggestions or bug reports, send an email.</p><div class="act" style="margin-top:0"><a class="ghost" href="mailto:najwa2484@gmail.com?subject=MyRoutine%20feedback">Email najwa2484@gmail.com</a></div>
   <div class="act"><span class="grow"></span><button class="yb" id="uOk">Done</button></div>`);
   const bind=(id,f)=>$('#'+id).onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;f(b.dataset.k);$('#'+id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));applyUI();save()};
@@ -957,7 +965,7 @@ function renderTodo(){
     const G=V==='timeline'?[['Overdue',list.filter(x=>x.date&&x.date<t),1],['Today',list.filter(x=>x.date===t)],['Upcoming',list.filter(x=>x.date>t)],['No date',list.filter(x=>!x.date)]]
       :[['High',list.filter(x=>x.prio==='asap')],['Medium',list.filter(x=>x.prio==='soon')],['Low',list.filter(x=>x.prio==='chill')],['No priority',list.filter(x=>!PRIO[x.prio])]];
     const srt=V==='timeline'?(a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'99').localeCompare(b.time||'99')||prank(a.prio)-prank(b.prio):tSort;
-    h=G.filter(g=>g[1].length).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.length}</span></div>${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}`).join('')||'<div class="empty">All clear here.</div>';
+    h=G.filter(g=>g[1].length||(V==='timeline'&&g[0]==='Today')).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.length}</span></div>${arr.length?arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join(''):'<p class="sub" style="margin:0 2px 8px">Nothing due today.</p>'}`).join('')||'<div class="empty">All clear here.</div>';
   }
   const done=S.todos.filter(x=>x.done&&!x.hideTodo&&(V==='sections'||S.filter==='all'||x.cat===S.filter));
   if(done.length)h+=`<details class="donebox"><summary>Completed (${done.length})</summary>${done.map(x=>taskRow(x,true)).join('')}<button class="lk" id="clrDone" style="margin:6px 2px">Clear completed</button></details>`;
@@ -1263,7 +1271,7 @@ function gSettings(){const fileMode=location.protocol==='file:';
   <li><b>Credentials → Create credentials → OAuth client ID → Web application</b>.</li>
   <li>Under <b>Authorized JavaScript origins</b> add <code>http://localhost:5500</code> and <code>http://127.0.0.1:5500</code>. Copy the Client ID into the box above.</li>
   <li>In the MyRoutine folder, run <code>python -m http.server 5500</code> (or VS Code "Live Server"), then open <code>http://localhost:5500/Rutinku.html</code>.</li>
-  <li>Data in the browser is stored per address: before switching, use "Copy backup" here and "Restore" on the localhost page.</li></ol></details>
+  <li>Data in the browser is stored per address: before switching, use "Download backup" here and "Restore" on the localhost page.</li></ol></details>
   <div class="act"><span class="grow"></span><button class="ghost" id="gNo">Close</button><button class="yb" id="gOk">Save and connect</button></div>`);
   $('#gNo').onclick=closeSheet;
   $('#gOk').onclick=()=>{const v=$('#gcid').value.trim();if(v!==S.gClientId){S.gClientId=v;gClient=null}S.gSyncTasks=$('#gst').checked;save();closeSheet();if(v)gConnect()}}
@@ -1353,6 +1361,12 @@ function renderCal(){requestAnimationFrame(stickyTops);const v=S.calView,sel=S.c
   if(v==='month')return renderMonth(sel);if(v==='list')return renderList(sel);
   renderGrid(v,sel)}
 let calAnchor=null,calJump=true,cgxT=null;
+/* calendar scroll helpers based on real positions on screen (safe with CSS zoom) */
+function calPerVp(g){const c=g.querySelector('.col');if(!c)return 1;const snap=g.style.scrollSnapType;g.style.scrollSnapType='none';const sl=g.scrollLeft,a=c.getBoundingClientRect().left;g.scrollLeft=sl+40;let moved=a-c.getBoundingClientRect().left,d=40;if(Math.abs(moved)<1){g.scrollLeft=sl-40;moved=c.getBoundingClientRect().left-a}g.scrollLeft=sl;g.style.scrollSnapType=snap;return Math.abs(moved)>=1?d/moved:1}
+function calBase(g){const tl=g.querySelector('.tl'),gr=g.getBoundingClientRect();return gr.left+(tl?tl.getBoundingClientRect().width:0)}
+function calFirstCol(g){const cols=g.querySelectorAll('.col'),b=calBase(g);let best=0,bd=1e9;cols.forEach((c,i)=>{const d=Math.abs(c.getBoundingClientRect().left-b);if(d<bd){bd=d;best=i}});return best}
+function calColOff(g,i){const c=g.querySelectorAll('.col')[i];return c?Math.abs(c.getBoundingClientRect().left-calBase(g)):0}
+function calGoCol(g,i,smooth){const c=g.querySelectorAll('.col')[i];if(!c)return;const pv=g._pv||calPerVp(g);const left=g.scrollLeft+(c.getBoundingClientRect().left-calBase(g))*pv;if(smooth)g.scrollTo({left,behavior:'smooth'});else{const sn=g.style.scrollSnapType;g.style.scrollSnapType='none';g.scrollLeft=left;void g.offsetWidth;g.style.scrollSnapType=sn}}
 function renderGrid(v,sel){const n=v==='day'?1:v==='3day'?3:7,body=$('#calBody'),t=today(),D=63;
   const tc=innerWidth<600?40:52,W=(body.clientWidth||600)+32,dw=Math.max(36,(W-tc)/n);
   const old=$('#cgx'),keep=!!(old&&calAnchor&&+old.dataset.n===n&&!calJump);
@@ -1374,9 +1388,15 @@ function renderGrid(v,sel){const n=v==='day'?1:v==='3day'?3:7,body=$('#calBody')
   const g=$('#cgx'),z=+(S.ui?.size||0.9);
   const fit=()=>{const r=g.getBoundingClientRect(),nav=$('nav.tabs').getBoundingClientRect().height;g.style.height=Math.max(260,(innerHeight-nav-r.top)/z)+'px'};fit();
   const idx=Math.round((pd(v==='week'&&calJump?monday(sel):sel)-pd(R0))/864e5);
-  g.scrollTop=calNow?Math.max(0,nowM/60*H-g.clientHeight/3):prevTop;calNow=false;g.scrollLeft=(keep&&R0===calAnchor&&old&&off>=7&&off<=D-n-7)?prevLeft:idx*dw;calJump=false;
+  // measure how scroll units relate to screen pixels (CSS zoom can make them differ)
+  const pv=calPerVp(g);g._pv=pv;
+  const keepPos=keep&&R0===calAnchor&&old&&off>=7&&off<=D-n-7;
+  if(keepPos){g.scrollLeft=prevLeft;g.scrollTop=prevTop}
+  else{calGoCol(g,idx,false);g.scrollTop=prevTop}
+  if(calNow){const nl=g.querySelector('.nowl');if(nl){const gr=g.getBoundingClientRect();g.scrollTop=Math.max(0,g.scrollTop+(nl.getBoundingClientRect().top-(gr.top+gr.height/3))*pv)}}
+  calNow=false;calJump=false;
   let touching=false;const coarse=matchMedia('(pointer:coarse)').matches;g.addEventListener('touchstart',()=>{touching=true;calTouchAt=Date.now()},{passive:true});g.addEventListener('touchend',()=>{touching=false;calTouchAt=Date.now()},{passive:true});
-  g.addEventListener('scroll',()=>{calScrollAt=Date.now();clearTimeout(cgxT);cgxT=setTimeout(()=>{if(touching)return;const i2=Math.round(g.scrollLeft/dw);if(!calTouchAt&&!coarse&&Math.abs(g.scrollLeft-i2*dw)>4){g.scrollTo({left:i2*dw,behavior:'smooth'});return}const first=addDays(R0,i2);if(first!==S.calSel){S.calSel=first;save();setCalTitle();renderPick()}if(i2<7||i2>D-n-7){renderCal();gPullSoon()}},140)},{passive:true});
+  g.addEventListener('scroll',()=>{calScrollAt=Date.now();clearTimeout(cgxT);cgxT=setTimeout(()=>{if(touching)return;const i2=calFirstCol(g);if(!calTouchAt&&!coarse&&calColOff(g,i2)>4){calGoCol(g,i2,true);return}const first=addDays(R0,i2);if(first!==S.calSel){S.calSel=first;save();setCalTitle();renderPick()}if(i2<7||i2>D-n-7){renderCal();gPullSoon()}},140)},{passive:true});
 }
 function setCalTitle(){const d=pd(S.calSel||today());$('#calTitle').textContent=`${(innerWidth<600?MON:MONL)[d.getMonth()]} ${d.getFullYear()}`}
 function renderMonth(sel){const f=pd(sel);f.setDate(1);const s=monday(ymd(f)),m=f.getMonth(),t=today();
@@ -1414,7 +1434,7 @@ $('#mPick').onclick=e=>{const dd=e.target.closest('[data-pday]'),pm=e.target.clo
   window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
   cb.addEventListener('click',e=>{if(swSup){e.stopPropagation();e.preventDefault()}},true);
   cb.addEventListener('wheel',e=>{if(S.calView!=='month'||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();if(Date.now()<wLock)return;wAcc+=e.deltaX;if(Math.abs(wAcc)>90){slide(wAcc>0?1:-1);wAcc=0;wLock=Date.now()+450}},{passive:false});
-  document.addEventListener('keydown',e=>{if(S.tab!=='calendar'||scrim.classList.contains('show')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;const g=$('#cgx');if(S.calView!=='month'&&S.calView!=='list'&&g){const dw=parseFloat(g.style.getPropertyValue('--dw'));if(e.key==='ArrowLeft')g.scrollBy({left:-dw,behavior:'smooth'});if(e.key==='ArrowRight')g.scrollBy({left:dw,behavior:'smooth'});return}if(e.key==='ArrowLeft')slide(-1);if(e.key==='ArrowRight')slide(1)})}
+  document.addEventListener('keydown',e=>{if(S.tab!=='calendar'||scrim.classList.contains('show')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;const g=$('#cgx');if(S.calView!=='month'&&S.calView!=='list'&&g){const i0=calFirstCol(g);if(e.key==='ArrowLeft')calGoCol(g,Math.max(0,i0-1),true);if(e.key==='ArrowRight')calGoCol(g,i0+1,true);if(0)g.scrollBy({left:0,behavior:'smooth'});return}if(e.key==='ArrowLeft')slide(-1);if(e.key==='ArrowRight')slide(1)})}
 
 /* hold an empty slot, then drag to pick start and end (like Google Calendar) */
 {const cb=$('#calBody');let hs=null;const Z=()=>+(S.ui?.size||0.9);
@@ -1470,10 +1490,14 @@ function editEvent(ev,g,preset){
     let obj;const i=S.events.findIndex(x=>x.id===d.id);if(i<0){obj=d;S.events.push(obj)}else{Object.assign(S.events[i],d);obj=S.events[i]}save();closeSheet();render();gPushEvent(obj)}}
 
 /* ---------- backup ---------- */
-function doExport(){openSheet(`<h3>Backup</h3><p class="sub">Copy this text and keep it somewhere safe. Use "Restore" to bring it back, for example on the localhost page.</p><textarea readonly id="bx">${esc(JSON.stringify(S))}</textarea><div class="act"><span class="grow"></span><button class="yb" id="bCopy">Copy</button></div>`);
-  $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#bx').value);$('#bCopy').textContent='Copied'}catch(e){$('#bx').select()}}}
-function doImport(){openSheet(`<h3>Restore</h3><p class="sub">Paste a backup. Your current data will be replaced.</p><textarea id="bi"></textarea><p class="sub danger" id="bErr"></p><div class="act"><span class="grow"></span><button class="ghost" id="bNo">Cancel</button><button class="yb" id="bOk">Restore</button></div>`);
-  $('#bNo').onclick=closeSheet;$('#bOk').onclick=()=>{try{const o=migrate(JSON.parse($('#bi').value));if(!o||!Array.isArray(o.todos))throw 0;S=o;save();closeSheet();applyUI();setTab(S.tab)}catch(e){$('#bErr').textContent='That backup text is not valid.'}}}
+function doExport(){const name=`MyRoutine-backup-${today()}.json`;
+  try{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    openSheet(`<h3>Backup downloaded</h3><p class="sub">Saved as <b>${name}</b> in your Downloads. Use "Restore" in Settings to bring it back.</p><div class="act"><span class="grow"></span><button class="yb" id="bOk2">Done</button></div>`);$('#bOk2').onclick=closeSheet}
+  catch(e){openSheet(`<h3>Backup</h3><p class="sub">Download didn't work here, so copy this text and keep it somewhere safe.</p><textarea readonly id="bx">${esc(JSON.stringify(S))}</textarea><div class="act"><span class="grow"></span><button class="yb" id="bCopy">Copy</button></div>`);
+    $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#bx').value);$('#bCopy').textContent='Copied'}catch(e){$('#bx').select()}}}}
+function doImport(){openSheet(`<h3>Restore</h3><p class="sub">Choose a backup file. Your current data will be replaced.</p><div class="act" style="margin-top:0"><label class="ghost" style="cursor:pointer">Choose backup file<input type="file" id="bFile" accept=".json,application/json,text/plain" hidden></label></div><p class="sub danger" id="bErr"></p><div class="act"><span class="grow"></span><button class="ghost" id="bNo">Cancel</button></div>`);
+  const apply=txt=>{try{const o=migrate(JSON.parse(txt));if(!o||!Array.isArray(o.todos))throw 0;S=o;save();closeSheet();applyUI();applyFbg();setTab(S.tab)}catch(e){$('#bErr').textContent='That file is not a MyRoutine backup.'}};
+  $('#bNo').onclick=closeSheet;$('#bFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>apply(r.result);r.onerror=()=>{$('#bErr').textContent='Could not read that file.'};r.readAsText(f)}}
 
 /* ---------- loop ---------- */
 function render(){if(S.tab==='routines')renderRoutines();if(S.tab==='todo')renderTodo();if(S.tab==='focus')renderFocus();if(S.tab==='calendar')renderCal();tickFocus()}
@@ -1522,6 +1546,9 @@ const navH=()=>document.documentElement.style.setProperty('--navh',$('nav.tabs')
 
 /* keep the phone's status bar the same colour as the app */
 function syncBarColor(){try{const c=getComputedStyle(document.body).backgroundColor;let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}m.content=c}catch(e){}}
+
+/* shrink the page title into a small sticky bar after scrolling */
+addEventListener('scroll',()=>{const y=scrollY,on=document.body.classList.contains('hdmini');if(!on&&y>64)document.body.classList.add('hdmini');else if(on&&y<8)document.body.classList.remove('hdmini')},{passive:true});
 /* to-do more menu */
 const applyLite=()=>{document.body.classList.toggle('lite',!!S.lite);const b=document.getElementById('tmLite');if(b)b.textContent=S.lite?'Show details':'Hide details'};
 $('#todoMore').onclick=e=>{e.stopPropagation();const m=$('#todoMenu');m.hidden=!m.hidden};
