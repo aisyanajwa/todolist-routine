@@ -8,10 +8,30 @@ Still under development, project for my personal use. If you want to try you can
 
 ## Features
 
-- **Routines**: step timer, voice reminders, auto-next, short version, daily checklist
-- **To-do**: sections, priority, due dates, hide details
-- **Focus**: subjects with subtasks, stopwatch / Pomodoro, focus log, music and ambient sounds
-- **Calendar**: day, 3-day, week, month, list, synced with Google Calendar
+### Routines
+- Start a whole routine with one tap. When a step is done, the next one starts right away, so there's no gap to get distracted (works best for my ADHD tbh)
+- Visual timer for each step, with optional **auto-next**
+- Voice reminders at halftime and 30 seconds left
+- **Short** version of a routine for busy days
+- Daily checklist: steps get checked as you go and reset the next day. Play starts from the first unchecked step
+
+### To-do
+- Tasks grouped in sections, or sorted by date or priority (High / Medium / Low)
+- Due dates and times, synced to Google Calendar
+- **Hide details** mode for when the list feels like too much
+
+### Focus
+- Subjects split into subtasks. Tap a subject or subtask to start the timer
+- Logs how long you spent on each subtask, plus a daily focus log
+- Stopwatch or Pomodoro
+- Music from YouTube or Spotify (songs and playlists, with cover and title), saved music library
+- Built-in sounds: white, pink and brown noise, rain, waves, fan
+- Your own photo as the timer background (adjust darkness, position and zoom)
+
+### Calendar
+- Day, 3-day, week, month and list views
+- Two-way sync with Google Calendar
+- Add tasks or events from the calendar. Tap a slot, or hold and drag to pick the time
 
 ## Working on
 
