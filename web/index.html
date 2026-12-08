@@ -146,7 +146,8 @@ section.view{display:none}section.view.on{display:block}
 .task .tm:empty{display:none}
 .tm .late{color:var(--r);font-weight:600}
 .tm .tod{color:var(--g);font-weight:600}
-.pr{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;color:#fff;white-space:nowrap}
+.pr{font-size:12px;font-weight:600;white-space:nowrap}
+.tm .late,.tm .tod{font-weight:500}
 .cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px}
 .empty2{display:block;width:100%;text-align:left;color:var(--mut);font-size:13px;padding:0 12px;min-height:40px;border:1px dashed var(--line);border-radius:12px;margin-bottom:6px}
 .tlist{min-height:10px}
@@ -804,7 +805,7 @@ $('#pClose').onclick=closePlayer;$('#pFinBtn').onclick=closePlayer;
 /* ---------- to-do ---------- */
 const tSort=(a,b)=>prank(a.prio)-prank(b.prio)||(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99').localeCompare(b.time||'99');
 function taskRow(x,showSec){const t=today(),c=cat(x.cat),late=x.date&&x.date<t&&!x.done,p=PRIO[x.prio];
-  return `<div class="task ${x.done?'done':''}" data-id="${x.id}"><button class="ck ${x.done?'on':''}" data-ck="${x.id}" aria-label="Mark done">${x.done?IC.check:''}</button><button class="tb" data-ed="${x.id}"><div class="tt">${esc(x.title)}</div><div class="tm">${p?`<span class="pr" style="background:${p.c}">${p.l}</span>`:''}${showSec?`<span><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>`:''}${x.date?`<span class="${late?'late':x.date===t?'tod':''}">${dLabel(x.date)}${x.time?' '+esc(x.time):''}</span>`:''}${x.dur?`<span>${short(x.dur*60000)}</span>`:''}${x.gid?'<span>· Google</span>':''}</div></button></div>`}
+  return `<div class="task ${x.done?'done':''}" data-id="${x.id}"><button class="ck ${x.done?'on':''}" data-ck="${x.id}" aria-label="Mark done"${p&&!x.done?` style="border-color:${p.c}"`:''}>${x.done?IC.check:''}</button><button class="tb" data-ed="${x.id}"><div class="tt">${esc(x.title)}</div><div class="tm">${p?`<span class="pr" style="color:${p.c}">${p.l}</span>`:''}${showSec?`<span><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>`:''}${x.date?`<span class="${late?'late':x.date===t?'tod':''}">${dLabel(x.date)}${x.time?' '+esc(x.time):''}</span>`:''}${x.dur?`<span>${short(x.dur*60000)}</span>`:''}${x.gid?'<span>· Google</span>':''}</div></button></div>`}
 function renderTodo(){
   const t=today(),V=S.todoView;
   document.querySelectorAll('#todoView button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));
