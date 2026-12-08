@@ -1073,10 +1073,10 @@ function gSettings(){const fileMode=location.protocol==='file:';
 
 
 /* ---------- Supabase: login + cloud sync ---------- */
-const CFG_KEY='rutinku-cfg';let CFG={};try{CFG=JSON.parse(localStorage.getItem(CFG_KEY))||{}}catch(e){}
+const CFG_KEY='rutinku-cfg',CFG_DEFAULT={url:'https://rigaggdlrqmlelmdwmzs.supabase.co',key:'sb_publishable_sKXcOfF50sE5qCPPIN3NEg_0VHvdX9C'};let CFG={...CFG_DEFAULT};try{const c=JSON.parse(localStorage.getItem(CFG_KEY));if(c&&c.url&&c.key)CFG=c}catch(e){}
 let sb=null,sbUser=null,sbState='off',sbErr='',sbBusy=false,sbDirty=false,sbT=null,sbLast=0,sbStarted=false,sbApplying=false;
 try{const gt=JSON.parse(localStorage.getItem('rutinku-gtok')||'null');if(gt&&gt.e>Date.now()){gToken=gt.t;gExp=gt.e}}catch(e){}
-function loadSb(){return new Promise((res,rej)=>{if(window.supabase?.createClient)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load Supabase. Check your internet.'));document.head.appendChild(s)})}
+function loadSb(){return new Promise((res,rej)=>{if(window.supabase?.createClient)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load Supabase. Check your internet.'));document.head.appendChild(s)})}
 async function sbInit(){if(!CFG.url||!CFG.key){sbState='off';renderSync();return}
   if(location.protocol==='file:'){sbState='file';renderSync();return}
   try{await loadSb();sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
@@ -1111,7 +1111,7 @@ setInterval(()=>{if(!document.hidden)sbPull()},60000);
 function sbSignIn(){if(!sb)return;sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,scopes:'https://www.googleapis.com/auth/calendar.events',queryParams:{access_type:'offline',prompt:'consent'}}})}
 async function sbSignOut(){try{await sb.auth.signOut()}catch(e){}gToken=null;try{localStorage.removeItem('rutinku-gtok')}catch(e){}sbUser=null;sbStarted=false;sbState='signedout';renderSync();renderGStatus()}
 function renderSync(){const el=$('#syncBox');if(!el)return;let x='';
-  if(sbState==='off')x=`<p class="sub" style="margin:0 0 8px">Sign in once and your data stays the same on your phone and laptop.</p><input id="sbUrl" placeholder="Supabase Project URL (https://xxxx.supabase.co)" value="${esc(CFG.url||'')}"><input id="sbKey" placeholder="Supabase anon public key" value="${esc(CFG.key||'')}" style="margin-top:8px"><div class="act" style="margin-top:10px"><span class="grow"></span><button class="yb" id="sbSave">Save</button></div>`;
+  if(sbState==='off')x=`<p class="sub" style="margin:0 0 8px">Sign in once and your data stays the same on your phone and laptop.</p><input id="sbUrl" placeholder="Supabase Project URL (https://xxxx.supabase.co)" value="${esc(CFG.url||'')}"><input id="sbKey" placeholder="Supabase publishable key (sb_publishable_…)" value="${esc(CFG.key||'')}" style="margin-top:8px"><div class="act" style="margin-top:10px"><span class="grow"></span><button class="yb" id="sbSave">Save</button></div>`;
   else if(sbState==='file')x=`<p class="sub" style="margin:0">Sign-in only works on the web version (your Vercel link), not on a file opened from the laptop.</p><button class="lk" id="sbEdit" style="margin-top:6px">Edit keys</button>`;
   else if(sbState==='error')x=`<p class="sub danger" style="margin:0">${esc(sbErr)}</p><button class="lk" id="sbEdit" style="margin-top:6px">Edit keys</button>`;
   else if(sbState==='signedout')x=`<p class="sub" style="margin:0 0 10px">Not signed in. Your data is only on this device.</p><div class="act" style="margin-top:0"><button class="yb" id="sbIn">Sign in with Google</button><span class="grow"></span><button class="lk" id="sbEdit">Edit keys</button></div>`;

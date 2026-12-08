@@ -16,3 +16,7 @@ create policy "Insert own data" on public.rutinku_state
 
 create policy "Update own data" on public.rutinku_state
   for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Let signed-in users reach the table through the Data API
+-- (needed when "Grant API access to new tables automatically" is off)
+grant select, insert, update on public.rutinku_state to authenticated;
