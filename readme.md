@@ -16,6 +16,7 @@ Still under development, project for my personal use. If you want to try you can
 ## Working on
 
 - **Progress**: see what you did each day (routines, tasks, focus time) and how it changes over time
+- **Account**: Better login logout interface
 
 ## Built with
 
