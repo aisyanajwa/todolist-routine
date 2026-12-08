@@ -3,11 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rutinku</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#f4cf2c">
+<title>MyRoutine</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#f4cf2c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -29,6 +25,28 @@ input,select{font-size:16px;background:var(--bg);border:1px solid var(--line);bo
 a{color:var(--b)}
 svg{display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* tidy: no overlaps */
+.steps li{gap:8px}
+.steps .sn{flex:1;min-width:0;overflow-wrap:anywhere}
+.steps .tag{font-size:10.5px;padding:1px 5px;font-weight:700;flex:none}
+.steps .m{margin-left:0;min-width:46px;text-align:right;flex:none;font-size:13.5px}
+.rhead .rtt{flex:1;min-width:0}
+.rhead .rtt h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rhead .rmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rhead .racts{flex:none;display:flex;align-items:center;gap:8px}
+.shead .sbtn{flex:1;min-width:0}
+.shead .sbtn h3{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
+.shead .sicon{flex:none}
+.shead .st{flex:none;white-space:nowrap}
+.shead .tg,.shead .more{flex:none}
+.items .nm{overflow-wrap:anywhere}
+.task .tt{overflow-wrap:anywhere}
+@media(max-width:600px){
+  .hact .yb{position:fixed;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:7;min-height:50px;padding:0 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+  .app{padding-bottom:150px}
+  .hact{justify-content:flex-end}
+}
 </style>
 </head>
 <body>
@@ -249,7 +267,7 @@ li.running .nm{font-weight:700;color:var(--b)}
 <ul class="log" id="logList"></ul>
 <div class="music">
 <div class="grp" style="margin-top:0"><h2>Focus music</h2><span class="c" id="musicName"></span><span class="sp"></span><button class="edb" id="musicPick">Choose</button></div>
-<div id="musicBox"></div>
+<div id="musicBox"></div><div id="fSound"></div>
 </div>
 </section>
 
@@ -426,7 +444,7 @@ header.ch{flex-wrap:wrap;align-items:center;row-gap:10px}
 <div class="in"><div class="tm" id="pTime">00:00</div><div class="adj"><button id="pMinus" aria-label="Minus 1 minute">−</button><span id="pDur">2 min</span><button id="pPlus" aria-label="Plus 1 minute">+</button></div></div></div>
 <div class="ctrl"><button class="c" id="pPause" aria-label="Pause"></button><button class="ok" id="pDone" aria-label="Step done"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button class="c" id="pSkip" aria-label="Skip"><svg class="ico" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></svg></button></div>
 <div class="pinfo"><span class="k">All ends at</span><span class="k">Auto-next</span><span class="v" id="pEnd">--:--</span><button class="pauto" id="pAuto" aria-pressed="true">On</button><span class="nx" id="pNext"></span></div>
-<div class="ptools" id="pTools"></div>
+<div class="ptools" id="pTools"></div><div id="pSound" style="width:100%;max-width:520px"></div>
 <div id="pMusic" style="width:100%;max-width:520px"></div>
 </div>
 <div class="pdone" id="pFin" style="display:none"><div class="big">Done</div><p class="sub" id="pFinTxt"></p><button class="yb" id="pFinBtn" style="margin-top:14px">Close</button></div>
@@ -493,6 +511,13 @@ textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;border
 ol.howto{padding-left:20px;font-size:14px;margin:6px 0}
 ol.howto li{margin-bottom:4px}
 code{background:var(--card);border-radius:6px;padding:1px 5px;font-size:13px;overflow-wrap:anywhere}
+
+.snd{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.snds{flex-wrap:wrap;gap:6px}
+.snds button{font-size:13px;min-height:32px;padding:0 12px}
+.svol{display:flex;align-items:center;gap:8px;color:var(--mut);padding:0 4px}
+.svol input{flex:1;accent-color:var(--yd,#c9a000)}
+#pSound .snd{margin:4px auto 8px}
 </style>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog"></div></div>
 <div class="scrim" id="scrim2"><div class="sheet" id="sheet2" role="dialog"></div></div>
@@ -529,19 +554,17 @@ const LIB0=[['Drink a glass of water',60],['Stretching',300],['Make the bed',120
 
 function seed(){
   const t=today();
-  const cats=[{id:'c1',name:'Skripsi',color:'#3b74f0'},{id:'c2',name:'Magang',color:'#2fa37a'},{id:'c3',name:'Ritsumeikan',color:'#e0703a'},{id:'c5',name:'Plan',color:'#6b7280'},{id:'c4',name:'Personal',color:'#a26bd9'}];
+  const cats=[{id:'c1',name:'Work',color:'#3b74f0'},{id:'c2',name:'Study',color:'#2fa37a'},{id:'c4',name:'Personal',color:'#a26bd9'}];
   const T=(title,cat,prio='',date='',time='',dur=0)=>({id:nid(),title,cat,prio,date,time,dur,done:false,doneAt:'',gid:''});
   return {v:2,cats,
-    todos:[T('Benerin ppt','c1','asap',t),T('Latihan sidang','c1','asap',addDays(t,-3)),T('Cek berkas sidang','c1','soon',t),T('Bimbingan pak sul 1x lagi','c1','soon',t,'13:00',60),T('Cek siap sidang','c1','chill'),
-      T('Buat magang M15, M16, M17','c2','asap',addDays(t,-3)),T('Magang + TA','c2','',addDays(t,1),'09:00',600),
-      T('PBL','c3','',addDays(t,2),'11:00',180),
-      T('List syarat daftar sidang','c5','soon'),T('Buat laporan bulanan magang juli-oktober','c5','chill'),T('Buat logbook mingguan ritsumeikan','c5','chill'),
-      T('Kumpulin orbs discord','c4','chill',t,'09:00',60)],
+    todos:[T('Reply to emails','c1','soon',t),T('Prepare weekly report','c1','asap',addDays(t,1)),
+      T('Review lecture notes','c2','',addDays(t,2),'10:00',60),T('Read one article','c2','chill'),
+      T('Buy groceries','c4','chill',t)],
     events:[],
-    subjects:[{id:'s1',name:'Skripsi',color:'#3b74f0',items:[{id:nid(),title:'Buat ppt perhitungan FA4GCF',state:'done',spent:2700000,doneDay:t},{id:nid(),title:'Belajar isinya',state:'prog',spent:900000},{id:nid(),title:'Latihan sidang',state:'todo',spent:0}]},{id:'s2',name:'Magang',color:'#2fa37a',items:[{id:nid(),title:'Cek ppt M15 dan edit yang sesuai',state:'todo',spent:0},{id:nid(),title:'Cek ppt M16 dan edit yang sesuai',state:'todo',spent:0}]},{id:'s3',name:'Sidang',color:'#e0703a',items:[]}],
+    subjects:[{id:'s1',name:'Study',color:'#3b74f0',items:[{id:nid(),title:'Read chapter 1',state:'todo',spent:0},{id:nid(),title:'Practice questions',state:'todo',spent:0}]},{id:'s2',name:'Work',color:'#2fa37a',items:[]}],
     logs:[],
     routines:[{id:'r1',name:'Morning routine',time:'06:00',autoAll:true,voiceHalf:false,voice30:true,music:'',steps:[{id:nid(),name:'Stretch and drink a glass of water',sec:120,auto:true},{id:nid(),name:'Make the bed',sec:120,auto:true},{id:nid(),name:'Check the weather and today\'s plan',sec:120,auto:true}]},
-      {id:'r2',name:'Thesis session',time:'',autoAll:true,voiceHalf:true,voice30:true,music:'',steps:[{id:nid(),name:'Reread supervisor notes',sec:600,auto:true},{id:nid(),name:'Write or revise a chapter',sec:2700,auto:true},{id:nid(),name:'Break, short walk',sec:300,auto:true},{id:nid(),name:'Practice the defense talk',sec:1200,auto:false}]}],
+      {id:'r2',name:'Deep work session',time:'',autoAll:true,voiceHalf:true,voice30:true,music:'',steps:[{id:nid(),name:'Clear the desk',sec:120,auto:true},{id:nid(),name:'Focus block',sec:2700,auto:true},{id:nid(),name:'Short walk',sec:300,auto:false}]}],
     stepLib:LIB0.map(([name,sec])=>({name,sec})),
     focus:{run:null,mode:'stop'},music:'',calSel:t,calView:'week',tab:'routines',todoView:'sections',filter:'all',collapsed:{},gClientId:'',gSyncTasks:true,savedAt:0};
 }
@@ -635,8 +658,8 @@ let RV='all';
 $('#rView').onclick=e=>{const b=e.target.closest('[data-v]');if(b){RV=b.dataset.v;renderRoutines()}};
 function renderRoutines(){
   const L=$('#routineList'),act=S.routines.filter(r=>!r.archived&&(RV==='all'||(RV==='sched'?!!r.time:!r.time))),arc=S.routines.filter(r=>r.archived);document.querySelectorAll('#rView button').forEach(b=>b.classList.toggle('on',b.dataset.v===RV));$('#rSub').textContent=`${act.length} routine${act.length===1?'':'s'} · tap one to open`;
-  let out=act.map(r=>{const col=S.rcol?.[r.id];return `<div class="rcard" data-open="${r.id}"><div class="rhead"><button class="tg ${col?'shut':''}" data-rcol="${r.id}" aria-label="${col?'Show steps':'Hide steps'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><div><h3>${esc(r.name)}</h3><div class="rmeta">${r.time?esc(r.time)+' · ':''}${Math.round(rTotal(r)/60)} min · ${r.steps.length} steps</div></div><div class="racts"><button class="edb" data-short="${r.id}">${r.short?.length?'<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor"><path d="M7 5v14l12-7z"/></svg>Short ver · '+Math.round(shortTotal(r)/60)+'m':'+ Short ver'}</button><button class="play" data-play="${r.id}" aria-label="Start ${esc(r.name)}">${IC.play}</button></div></div>
-  ${col?'':`<ul class="steps">${r.steps.map((s,i)=>`<li><span class="n">${i+1}</span><span>${esc(s.name)}</span>${s.auto&&s.sec?'<span class="tag">auto-next</span>':''}<span class="m">${fsec(s.sec)}</span></li>`).join('')}</ul>`}</div>`}).join('')||`<div class="empty">${RV==='sched'?'No scheduled routines. Give a routine a start time to see it here.':RV==='flex'?'No flexible routines. Routines without a start time show here.':'No routines yet. Add one, like a morning routine.'}</div>`;
+  let out=act.map(r=>{const col=S.rcol?.[r.id];return `<div class="rcard" data-open="${r.id}"><div class="rhead"><button class="tg ${col?'shut':''}" data-rcol="${r.id}" aria-label="${col?'Show steps':'Hide steps'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><div class="rtt"><h3>${esc(r.name)}</h3><div class="rmeta">${r.time?esc(r.time)+' · ':''}${Math.round(rTotal(r)/60)} min · ${r.steps.length} steps</div></div><div class="racts"><button class="edb" data-short="${r.id}">${r.short?.length?'<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor"><path d="M7 5v14l12-7z"/></svg>Short ver · '+Math.round(shortTotal(r)/60)+'m':'+ Short ver'}</button><button class="play" data-play="${r.id}" aria-label="Start ${esc(r.name)}">${IC.play}</button></div></div>
+  ${col?'':`<ul class="steps">${r.steps.map((s,i)=>`<li><span class="n">${i+1}</span><span class="sn">${esc(s.name)}</span>${s.auto&&s.sec?'<span class="tag">auto-next</span>':''}<span class="m">${fsec(s.sec)}</span></li>`).join('')}</ul>`}</div>`}).join('')||`<div class="empty">${RV==='sched'?'No scheduled routines. Give a routine a start time to see it here.':RV==='flex'?'No flexible routines. Routines without a start time show here.':'No routines yet. Add one, like a morning routine.'}</div>`;
   if(arc.length)out+=`<details class="donebox"><summary>Archived (${arc.length})</summary>${arc.map(r=>`<div class="task"><div class="tb"><div class="tt">${esc(r.name)}</div><div class="tm">${r.steps.length} steps</div></div><button class="edb" data-unarc="${r.id}">Unarchive</button></div>`).join('')}</details>`;
   L.innerHTML=out;
 }
@@ -652,7 +675,7 @@ function routineDetail(id){const r=S.routines.find(x=>x.id===id);if(!r)return;co
   openSheet(`<div class="dhead"><h3 style="margin:0">${esc(r.name)}</h3><button class="ib" id="rdMore" aria-label="More">${IC.more}</button><div class="menu" id="rdMenu" hidden><button data-m="edit">Edit routine</button><button data-m="dup">Duplicate</button><button data-m="arc">Archive</button><button data-m="del" class="danger">Delete</button></div></div>
   <p class="sub" style="margin:2px 0 10px">${st!==null?`${fromMin(st)} – ${fromMin((st+Math.round(tot/60))%1440)} · `:''}${Math.round(tot/60)} min · ${r.steps.length} steps</p>
   <button class="shortbtn" id="rdShort">${r.short?.length?`Short ver · ${shortSteps(r).length} steps · ${Math.round(shortTotal(r)/60)} min`:'+ Short ver'}</button>
-  <ul class="steps" style="margin-top:8px">${r.steps.map((s,i)=>`<li><span class="n">${i+1}</span><span>${esc(s.name)}</span>${s.auto&&s.sec?'<span class="tag">auto-next</span>':''}<span class="m">${fsec(s.sec)}</span></li>`).join('')}</ul>
+  <ul class="steps" style="margin-top:8px">${r.steps.map((s,i)=>`<li><span class="n">${i+1}</span><span class="sn">${esc(s.name)}</span>${s.auto&&s.sec?'<span class="tag">auto-next</span>':''}<span class="m">${fsec(s.sec)}</span></li>`).join('')}</ul>
   <div class="act" style="margin-top:16px">${r.short?.length?`<button class="ghost" id="rdGoShort">${IC.resume}Start short ver</button>`:''}<button class="yb grow" id="rdGo" style="justify-content:center;min-height:52px">${IC.resume}Start timer · ends ${hhmm(Date.now()+tot*1000)}</button></div>`);
   const menu=$('#rdMenu');$('#rdMore').onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden};sheet.addEventListener('click',e=>{if(!e.target.closest('#rdMenu,#rdMore'))menu.hidden=true});
   menu.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
@@ -771,15 +794,16 @@ function drawPlayer(){if(!P)return;drawProg();const s=P.steps[P.i];
   $('#pDur').textContent=s.ms?fsec(Math.round(s.ms/1000)):'No limit';{const on=!!s.auto;const b=$('#pAuto');b.textContent=on?'On':'Off';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!s.ms;b.title=s.ms?'Tap to switch auto-next for this step':'No time limit on this step'}
   const nx=P.steps[P.i+1];$('#pNext').textContent=nx?`Next: ${nx.name}`:'This is the last step';
   $('#pPause').innerHTML=P.paused?IC.resume:IC.pause;$('#pPause').setAttribute('aria-label',P.paused?'Resume':'Pause');
-  $('#pTools').innerHTML=`<div class="tog"><button id="pVoice" class="${P.mute?'':'on'}">Voice</button><button id="pHalf" class="${P.r.voiceHalf?'on':''}">At halftime</button><button id="p30" class="${P.r.voice30?'on':''}">30 sec left</button><button id="pMus" class="${P.showMusic?'on':''}" title="${(P.r.music||S.music)?'Show or hide the music player':'Choose music for this routine'}">♪ ${esc((P.r.music||S.music)?mName(P.r.music||S.music):'Add music')}</button></div>`;
+  $('#pTools').innerHTML=`<div class="tog"><button id="pVoice" class="${P.mute?'':'on'}">Voice</button><button id="pHalf" class="${P.r.voiceHalf?'on':''}">At halftime</button><button id="p30" class="${P.r.voice30?'on':''}">30 sec left</button><button id="pSnd" class="${P.showSnd||SND.cur?'on':''}">≋ ${SND.cur?SNDL[SND.cur]:'Sounds'}</button><button id="pMus" class="${P.showMusic?'on':''}" title="${(P.r.music||S.music)?'Show or hide the music player':'Choose music for this routine'}">♪ ${esc((P.r.music||S.music)?mName(P.r.music||S.music):'Add music')}</button></div>`;
   const live=()=>S.routines.find(x=>x.id===P.r.id);
+  $('#pSnd').onclick=()=>{P.showSnd=!P.showSnd;drawPlayer()};$('#pSound').innerHTML=P.showSnd?soundRow():'';
   $('#pVoice').onclick=()=>{P.mute=!P.mute;if(P.mute)try{speechSynthesis.cancel()}catch(e){}drawPlayer()};
   $('#pHalf').onclick=()=>{P.r.voiceHalf=!P.r.voiceHalf;const r=live();if(r){r.voiceHalf=P.r.voiceHalf;save()}drawPlayer()};
   $('#p30').onclick=()=>{P.r.voice30=!P.r.voice30;const r=live();if(r){r.voice30=P.r.voice30;save()}drawPlayer()};
   const live2=()=>S.routines.find(x=>x.id===P.r.id);const setPM=u=>{P.r.music=u;const r=live2();if(r){r.music=u;save()}P.showMusic=!!u;$('#pMusic').dataset.k='x';drawPlayer()};
   $('#pMus').onclick=()=>{const m=P.r.music||S.music;if(!/^https:\/\//.test(m)){musicPicker('',setPM);return}P.showMusic=!P.showMusic;drawPlayer()};
   const mu=P.r.music||S.music,box=$('#pMusic'),key=P.showMusic?mu:'';
-  if(box.dataset.k!==key){box.dataset.k=key;const em=P.showMusic&&embedUrl(mu);box.innerHTML=P.showMusic?(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media" title="Music"></iframe>`:'')+`<p class="note" style="text-align:center"><a href="${esc(mu)}" target="_blank" rel="noopener">Open in new tab</a> · <button class="lk" id="pmChange">Change link</button></p>`:'';
+  if(box.dataset.k!==key){box.dataset.k=key;const em=P.showMusic&&embedUrl(mu);box.innerHTML=P.showMusic?(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="Music"></iframe>`:'')+`<p class="note" style="text-align:center"><a href="${esc(mu)}" target="_blank" rel="noopener">Open in new tab</a> · <button class="lk" id="pmChange">Change link</button></p>`:'';
     const ch=$('#pmChange');if(ch)ch.onclick=()=>musicPicker(mu,u=>{P.r.music=u;const r=S.routines.find(x=>x.id===P.r.id);if(r){r.music=u;save()}P.showMusic=!!u;box.dataset.k='x';drawPlayer()})}
   tickPlayer()}
 function tickPlayer(){if(!P||P.over)return;const s=P.steps[P.i],el=stepEl();
@@ -799,13 +823,13 @@ $('#pMinus').onclick=()=>{if(!P)return;const s=P.steps[P.i];if(!s.ms)return;s.ms
 $('#pSkip').onclick=()=>{if(!P||P.over)return;openSheet(`<h3>Skip this step?</h3><button class="opt" id="skEnd">Move it to the end</button><button class="opt" id="skSkip">Skip</button><button class="opt" id="skNo">Cancel</button>`);
   $('#skEnd').onclick=()=>{const s=P.steps.splice(P.i,1)[0];s.ms=s.sec*1000;P.steps.push(s);P.i--;closeSheet();nextStep(true)};
   $('#skSkip').onclick=()=>{closeSheet();nextStep(true)};$('#skNo').onclick=closeSheet};
-const closePlayer=()=>{$('#player').classList.remove('show');P=null;$('#pMusic').innerHTML='';$('#pMusic').dataset.k='';keepAwake(false);try{speechSynthesis.cancel()}catch(e){}};
+const closePlayer=()=>{$('#player').classList.remove('show');P=null;sndStop();$('#pSound').innerHTML='';$('#pMusic').innerHTML='';$('#pMusic').dataset.k='';keepAwake(false);try{speechSynthesis.cancel()}catch(e){}};
 $('#pClose').onclick=closePlayer;$('#pFinBtn').onclick=closePlayer;
 
 /* ---------- to-do ---------- */
 const tSort=(a,b)=>prank(a.prio)-prank(b.prio)||(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99').localeCompare(b.time||'99');
 function taskRow(x,showSec){const t=today(),c=cat(x.cat),late=x.date&&x.date<t&&!x.done,p=PRIO[x.prio];
-  return `<div class="task ${x.done?'done':''}" data-id="${x.id}"><button class="ck ${x.done?'on':''}" data-ck="${x.id}" aria-label="Mark done"${p&&!x.done?` style="border-color:${p.c}"`:''}>${x.done?IC.check:''}</button><button class="tb" data-ed="${x.id}"><div class="tt">${esc(x.title)}</div><div class="tm">${p?`<span class="pr" style="color:${p.c}">${p.l}</span>`:''}${showSec?`<span><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>`:''}${x.date?`<span class="${late?'late':x.date===t?'tod':''}">${dLabel(x.date)}${x.time?' '+esc(x.time):''}</span>`:''}${x.dur?`<span>${short(x.dur*60000)}</span>`:''}${x.gid?'<span>· Google</span>':''}</div></button></div>`}
+  return `<div class="task ${x.done?'done':''}" data-id="${x.id}"><button class="ck ${x.done?'on':''}" data-ck="${x.id}" aria-label="Mark done">${x.done?IC.check:''}</button><button class="tb" data-ed="${x.id}"><div class="tt">${esc(x.title)}</div><div class="tm">${p?`<span class="pr" style="color:${p.c}">${p.l}</span>`:''}${showSec?`<span><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>`:''}${x.date?`<span class="${late?'late':x.date===t?'tod':''}">${dLabel(x.date)}${x.time?' '+esc(x.time):''}</span>`:''}${x.dur?`<span>${short(x.dur*60000)}</span>`:''}${x.gid?'<span>· Google</span>':''}</div></button></div>`}
 function renderTodo(){
   const t=today(),V=S.todoView;
   document.querySelectorAll('#todoView button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));
@@ -846,7 +870,7 @@ $('#todoList').addEventListener('keydown',e=>{const i=e.target.closest('[data-qa
 $('#addTodo').onclick=()=>editTodo(null);
 function sectionMenu(id,after){const s=S.cats.find(x=>x.id===id);const isNew=!s;const d=s?{...s}:{id:nid(),name:'',color:PAL[S.cats.length%PAL.length]};const n=s?S.todos.filter(x=>x.cat===s.id).length:0;
   const target=after?SH2:SH;
-  target.open(`<h3>${isNew?'New section':'Edit section'}</h3><label class="fld">Name<input id="cName" value="${esc(d.name)}" placeholder="e.g. Organisasi" data-focus></label>
+  target.open(`<h3>${isNew?'New section':'Edit section'}</h3><label class="fld">Name<input id="cName" value="${esc(d.name)}" placeholder="e.g. Side project" data-focus></label>
   <div class="fld">Colour<div style="display:flex;gap:8px;flex-wrap:wrap">${PAL.map(c=>`<button data-c="${c}" aria-label="Colour ${c}" style="width:40px;height:40px;border-radius:12px;background:${c};outline:${c===d.color?'3px solid var(--ink)':'0'};outline-offset:2px"></button>`).join('')}</div></div>
   ${isNew?'':`<div class="act"><button class="ghost" id="cUp">Move up</button><button class="ghost" id="cDown">Move down</button></div>`}
   <div class="act">${isNew?'':`<button class="ghost danger" id="cDel">Delete${n?` (+${n} tasks)`:''}</button>`}<span class="grow"></span><button class="yb" id="cOk">Save</button></div>`);
@@ -963,7 +987,7 @@ function itemMenu(sid,iid){const[s,it]=findItem(sid,iid);if(!it)return;
     save();closeSheet();render()};
   $('#iDel').onclick=()=>{const r=F().run;if(r&&r.iid===iid)stopFocus(true);s.items=s.items.filter(x=>x.id!==iid);save();closeSheet();render()}}
 function subjMenu(sid){const s=S.subjects.find(x=>x.id===sid);const isNew=!s;const d=s?{...s}:{id:nid(),name:'',color:PAL[S.subjects.length%PAL.length],items:[]};
-  openSheet(`<h3>${isNew?'New subject':'Edit subject'}</h3><label class="fld">Name<input id="sName" value="${esc(d.name)}" placeholder="e.g. Skripsi" data-focus></label><div class="fld">Colour<div style="display:flex;gap:8px;flex-wrap:wrap">${PAL.map(c=>`<button data-c="${c}" aria-label="Colour ${c}" style="width:40px;height:40px;border-radius:12px;background:${c};outline:${c===d.color?'3px solid var(--ink)':'0'};outline-offset:2px"></button>`).join('')}</div></div>
+  openSheet(`<h3>${isNew?'New subject':'Edit subject'}</h3><label class="fld">Name<input id="sName" value="${esc(d.name)}" placeholder="e.g. Reading" data-focus></label><div class="fld">Colour<div style="display:flex;gap:8px;flex-wrap:wrap">${PAL.map(c=>`<button data-c="${c}" aria-label="Colour ${c}" style="width:40px;height:40px;border-radius:12px;background:${c};outline:${c===d.color?'3px solid var(--ink)':'0'};outline-offset:2px"></button>`).join('')}</div></div>
   ${!isNew&&s.items.some(i=>i.hidden)?`<button class="opt" id="sShow">Show finished subtasks again</button>`:''}
   <div class="act">${isNew?'':'<button class="ghost danger" id="sDel">Delete subject</button>'}<span class="grow"></span><button class="yb" id="sOk">Save</button></div>`);
   sheet.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{d.color=b.dataset.c;sheet.querySelectorAll('[data-c]').forEach(x=>x.style.outline=x===b?'3px solid var(--ink)':'0')});
@@ -1002,7 +1026,9 @@ $('#fBg').onclick=bgSheet;
 function embedUrl(u){try{const x=new URL(u);
   if(/spotify\.com$/.test(x.hostname)){const m=x.pathname.match(/\/(playlist|album|track|show|episode)\/([A-Za-z0-9]+)/);if(m)return{src:`https://open.spotify.com/embed/${m[1]}/${m[2]}`,h:152}}
   if(/youtube\.com$|youtu\.be$/.test(x.hostname)){const list=x.searchParams.get('list');const v=x.hostname.includes('youtu.be')?x.pathname.slice(1):x.searchParams.get('v');
-    if(list)return{src:`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(list)}`,h:220};if(v)return{src:`https://www.youtube.com/embed/${encodeURIComponent(v)}`,h:220}}}catch(e){}return null}
+    const sh=x.pathname.match(/^\/(shorts|live|embed)\/([\w-]+)/),vid=v||(sh&&sh[2]),q='playsinline=1&rel=0';
+    if(vid)return{src:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?${q}${list&&!/^RD/.test(list)?'&list='+encodeURIComponent(list):''}`,h:220};
+    if(list&&!/^RD/.test(list))return{src:`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(list)}&${q}`,h:220}}}catch(e){}return null}
 const mKind=u=>{try{const x=new URL(u);if(/spotify/.test(x.hostname)){const m=x.pathname.match(/\/(playlist|album|track|show|episode)\//);return 'Spotify '+(m?m[1]:'link')}if(/youtu/.test(x.hostname))return x.searchParams.get('list')?'YouTube playlist':'YouTube video'}catch(e){}return 'Link'};
 const mName=u=>(S.musicLib||[]).find(x=>x.url===u)?.name||mKind(u);
 function addMusic(url,name){url=url.trim();if(!/^https:\/\//.test(url))return false;const old=(S.musicLib||[]).find(x=>x.url===url);S.musicLib=(S.musicLib||[]).filter(x=>x.url!==url);S.musicLib.unshift({url,name:(name||'').trim()||old?.name||mKind(url)});S.musicLib=S.musicLib.slice(0,30);save();return true}
@@ -1014,7 +1040,7 @@ function musicPicker(cur,cb){const draw=()=>{const L=S.musicLib||[];SH2.open(`<h
     $('#mpAdd').onclick=()=>{const u=$('#mpUrl').value.trim();if(!addMusic(u,$('#mpName').value)){$('#mpUrl').focus();return}cb(u);SH2.close()}};draw()}
 function renderMusic(){const u=S.music||'';const box=$('#musicBox');$('#musicName').textContent=u?mName(u):'';$('#musicPick').textContent=u?'Change':'Choose';if(box.dataset.u===u&&box.dataset.done)return;box.dataset.u=u;box.dataset.done=1;
   if(!/^https:\/\//.test(u)){box.innerHTML='<p class="note" style="margin-top:4px">Pick a saved playlist or add a new link.</p>';return}
-  const em=embedUrl(u);box.innerHTML=(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media; clipboard-write" loading="lazy" title="Music player"></iframe>`:'')+`<p class="note"><a href="${esc(u)}" target="_blank" rel="noopener">Open in a new tab</a> if the player doesn't show up.</p>`}
+  const em=embedUrl(u);box.innerHTML=(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" title="Music player"></iframe>`:'')+`<p class="note"><a href="${esc(u)}" target="_blank" rel="noopener">Open in a new tab</a> if the player doesn't show up.</p>`}
 $('#musicPick').onclick=()=>musicPicker(S.music,u=>{S.music=u;save();renderMusic()});
 
 /* ---------- Google Calendar ---------- */
@@ -1049,8 +1075,8 @@ let gpT=null;const gPullSoon=()=>{if(!gReady())return;clearTimeout(gpT);gpT=setT
 const evBody=e=>e.allDay?{summary:e.title,start:{date:e.date},end:{date:addDays(e.date,1)}}:{summary:e.title,start:{dateTime:`${e.date}T${e.start}:00`,timeZone:TZ},end:{dateTime:`${e.date}T${e.end}:00`,timeZone:TZ}};
 async function gPushEvent(e){if(!gReady())return;try{if(e.gid)await gApi('PATCH',`${GAPI}/${encodeURIComponent(e.gid)}`,evBody(e));else{const r=await gApi('POST',GAPI,evBody(e));e.gid=r.id;save()}gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
 async function gPushTask(t){if(!gReady()||!S.gSyncTasks)return;if(!t.date){if(t.gid){await gDelete(t.gid);t.gid='';save()}return}
-  const st=t.time||'',dur=t.dur||30;const body=st?{summary:(t.done?'Done: ':'')+t.title,description:'Rutinku task · '+cat(t.cat).name,start:{dateTime:`${t.date}T${st}:00`,timeZone:TZ},end:{dateTime:`${t.date}T${fromMin(Math.min(1439,toMin(st)+dur))}:00`,timeZone:TZ}}
-    :{summary:(t.done?'Done: ':'')+t.title,description:'Rutinku task · '+cat(t.cat).name,start:{date:t.date},end:{date:addDays(t.date,1)}};
+  const st=t.time||'',dur=t.dur||30;const body=st?{summary:(t.done?'Done: ':'')+t.title,description:'MyRoutine task · '+cat(t.cat).name,start:{dateTime:`${t.date}T${st}:00`,timeZone:TZ},end:{dateTime:`${t.date}T${fromMin(Math.min(1439,toMin(st)+dur))}:00`,timeZone:TZ}}
+    :{summary:(t.done?'Done: ':'')+t.title,description:'MyRoutine task · '+cat(t.cat).name,start:{date:t.date},end:{date:addDays(t.date,1)}};
   try{if(t.gid)await gApi('PATCH',`${GAPI}/${encodeURIComponent(t.gid)}`,body);else{const r=await gApi('POST',GAPI,body);t.gid=r.id;save()}gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
 async function gDelete(gid){if(!gReady()||!gid)return;try{await gApi('DELETE',`${GAPI}/${encodeURIComponent(gid)}`);gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
 function renderGStatus(){const el=$('#gStatus');if(!el)return;const on=gReady();el.classList.toggle('on',on);
@@ -1066,7 +1092,7 @@ function gSettings(){const fileMode=location.protocol==='file:';
   <li><b>OAuth consent screen</b>: choose External, fill the app name, and add your own Gmail under <b>Test users</b>.</li>
   <li><b>Credentials → Create credentials → OAuth client ID → Web application</b>.</li>
   <li>Under <b>Authorized JavaScript origins</b> add <code>http://localhost:5500</code> and <code>http://127.0.0.1:5500</code>. Copy the Client ID into the box above.</li>
-  <li>In the Rutinku folder, run <code>python -m http.server 5500</code> (or VS Code "Live Server"), then open <code>http://localhost:5500/Rutinku.html</code>.</li>
+  <li>In the MyRoutine folder, run <code>python -m http.server 5500</code> (or VS Code "Live Server"), then open <code>http://localhost:5500/Rutinku.html</code>.</li>
   <li>Data in the browser is stored per address: before switching, use "Copy backup" here and "Restore" on the localhost page.</li></ol></details>
   <div class="act"><span class="grow"></span><button class="ghost" id="gNo">Close</button><button class="yb" id="gOk">Save and connect</button></div>`);
   $('#gNo').onclick=closeSheet;
@@ -1256,6 +1282,31 @@ let lastDay=today(),lastMin=new Date().getMinutes();
 setInterval(()=>{tickPlayer();focusTick();tickFocus();const m=new Date().getMinutes();if(today()!==lastDay){lastDay=today();render()}else if(m!==lastMin&&S.tab==='calendar'&&!scrim.classList.contains('show')){const sc=$('#cgs'),st=sc?sc.scrollTop:0;renderCal();const s2=$('#cgs');if(s2)s2.scrollTop=st}lastMin=m},250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&P&&!P.over)keepAwake(true)});
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=migrate(JSON.parse(e.newValue))||S;render()}catch(x){}}});
+
+/* ---------- ambient sounds (generated, no files) ---------- */
+const SNDL={white:'White noise',pink:'Pink noise',brown:'Brown noise',rain:'Rain',waves:'Waves',fan:'Fan'};
+const SND={ctx:null,master:null,nodes:[],cur:'',bufs:{}};
+function sndBuf(kind){const ctx=SND.ctx;if(SND.bufs[kind])return SND.bufs[kind];const n=ctx.sampleRate*8,b=ctx.createBuffer(2,n,ctx.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
+    for(let i=0;i<n;i++){const w=Math.random()*2-1;if(kind==='white')d[i]=w*.35;else if(kind==='pink'){b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.09;b6=w*.115926}else{last=(last+.02*w)/1.02;d[i]=last*3}}
+    const drift=d[n-1]-d[0];for(let i=0;i<n;i++)d[i]-=drift*i/n;const fade=Math.min(2000,n/4);for(let i=0;i<fade;i++){const k=i/fade;d[i]*=k;d[n-1-i]*=k}}
+  return SND.bufs[kind]=b}
+function sndSrc(kind){const s=SND.ctx.createBufferSource();s.buffer=sndBuf(kind);s.loop=true;s.start(0,Math.random()*4);SND.nodes.push(s);return s}
+function sndFilt(type,f,q){const x=SND.ctx.createBiquadFilter();x.type=type;x.frequency.value=f;if(q)x.Q.value=q;SND.nodes.push(x);return x}
+function sndGain(v){const g=SND.ctx.createGain();g.gain.value=v;SND.nodes.push(g);return g}
+function sndStop(){SND.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}});SND.nodes=[];SND.cur='';renderSnd()}
+function sndPlay(kind){sndStop();if(!kind)return;try{SND.ctx=SND.ctx||new (window.AudioContext||window.webkitAudioContext)();SND.ctx.resume()}catch(e){return}
+  if(!SND.master){SND.master=SND.ctx.createGain();SND.master.connect(SND.ctx.destination)}SND.master.gain.value=(S.soundVol??60)/100;const M=SND.master;
+  if(kind==='white'||kind==='pink'||kind==='brown')sndSrc(kind).connect(M);
+  else if(kind==='rain'){sndSrc('white').connect(sndFilt('highpass',700)).connect(sndFilt('lowpass',6000)).connect(sndGain(.55)).connect(M);sndSrc('pink').connect(sndFilt('lowpass',1200)).connect(sndGain(.5)).connect(M)}
+  else if(kind==='waves'){const g=sndGain(.55);sndSrc('brown').connect(sndFilt('lowpass',700)).connect(g).connect(M);const l=SND.ctx.createOscillator();l.frequency.value=.09;const d=sndGain(.45);l.connect(d).connect(g.gain);l.start();SND.nodes.push(l)}
+  else if(kind==='fan'){sndSrc('brown').connect(sndFilt('lowpass',380)).connect(sndGain(1.1)).connect(M);sndSrc('pink').connect(sndFilt('bandpass',180,1.2)).connect(sndGain(.25)).connect(M)}
+  SND.cur=kind;S.sound=kind;save();renderSnd()}
+function soundRow(){return `<div class="snd"><div class="tog snds"><button data-sk="" class="${SND.cur?'':'on'}">Off</button>${Object.entries(SNDL).map(([k,l])=>`<button data-sk="${k}" class="${SND.cur===k?'on':''}">${l}</button>`).join('')}</div><label class="svol"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><input type="range" min="0" max="100" value="${S.soundVol??60}" data-svol aria-label="Sound volume"></label></div>`}
+function renderSnd(){const f=document.getElementById('fSound');if(f)f.innerHTML=`<div class="grp" style="margin:12px 0 0"><h2 style="font-size:15px">Sounds</h2></div>`+soundRow();if(typeof P!=='undefined'&&P&&typeof drawPlayer==='function')drawPlayer()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(!b)return;const k=b.dataset.sk;if(k===SND.cur)return;sndPlay(k)});
+document.addEventListener('input',e=>{if(!e.target.matches('[data-svol]'))return;S.soundVol=+e.target.value;if(SND.master)SND.master.gain.value=S.soundVol/100;clearTimeout(SND.t);SND.t=setTimeout(save,400);document.querySelectorAll('[data-svol]').forEach(x=>{if(x!==e.target)x.value=S.soundVol})});
+renderSnd();
 applyUI();applyFbg();setTab(S.tab);sbInit();
 }
 </script>
