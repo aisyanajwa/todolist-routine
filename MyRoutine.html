@@ -587,6 +587,16 @@ button:active{transform:scale(.97)}
 #musicName span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mth.sm{width:28px;height:28px;border-radius:6px}
 .mth.xs{width:20px;height:20px;border-radius:5px;display:inline-grid;vertical-align:middle;margin-right:6px}
+
+.bgadj{display:grid;gap:6px;margin:4px 0 6px}
+.scrim.clear{background:transparent!important;pointer-events:none}
+.scrim.clear .sheet{pointer-events:auto}
+.fhero.adj{cursor:grab;touch-action:none;outline:2px dashed #fff9;outline-offset:-6px}
+.fhero.adj:active{cursor:grabbing}
+.fhero.adj *{pointer-events:none}
+.scrim.clear .sheet{box-shadow:0 -8px 30px #0003}
+.bgadj label{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--mut)}
+.bgadj input{accent-color:var(--yd,#c9a000);width:100%}
 </style>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog"></div></div>
 <div class="scrim" id="scrim2"><div class="sheet" id="sheet2" role="dialog"></div></div>
@@ -671,7 +681,7 @@ const scrim3=$('#scrim3'),sheet3=$('#sheet3');const SH=mkSheet(scrim,sheet),SH2=
 scrim3.addEventListener('click',e=>{if(e.target===scrim3)SH3.close()});
 const openSheet=h=>SH.open(h),closeSheet=()=>{SH.close();try{applyFbg()}catch(e){}};
 scrim.addEventListener("click",e=>{if(e.target===scrim)closeSheet()});
-scrim2.addEventListener('click',e=>{if(e.target===scrim2)SH2.close()});
+scrim2.addEventListener('click',e=>{if(e.target===scrim2){SH2.close();try{heroDrag(false)}catch(x){}setTimeout(()=>scrim2.classList.remove('clear'),250);try{save()}catch(x){}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(scrim2.classList.contains('show'))SH2.close();else closeSheet()}});
 
 /* ---------- drag to reorder (Todoist-style: floating card + faded placeholder) ---------- */
@@ -728,7 +738,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-settings]'))ope
 
 /* ---------- tabs ---------- */
 const TABS=['routines','todo','focus','calendar'];
-function setTab(t){requestAnimationFrame(()=>{document.querySelectorAll('.segi').forEach(i=>delete i.dataset.ok);typeof segAll==='function'&&segAll()});if(!TABS.includes(t))t='routines';S.tab=t;document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.body.classList.toggle('wide',t==='calendar');render()}
+function setTab(t){requestAnimationFrame(()=>{try{t==='focus'&&applyFbg()}catch(e){}document.querySelectorAll('.segi').forEach(i=>delete i.dataset.ok);typeof segAll==='function'&&segAll()});if(!TABS.includes(t))t='routines';S.tab=t;document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.body.classList.toggle('wide',t==='calendar');render()}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{scrollTo(0,0);calScrolled='';setTab(b.dataset.tab);save()});
 
 /* ---------- routines list ---------- */
@@ -1084,14 +1094,39 @@ $('#addSubj').onclick=()=>subjMenu(null);
 
 /* ---------- focus background ---------- */
 const FBG=[['Ocean','#2456c9','#5b8ff5'],['Sunset','#ff7a59','#ffb347'],['Berry','#c2255c','#7048e8'],['Forest','#1b5e3a','#3fae6a'],['Night','#141a33','#3b4a8a'],['Peach','#f783ac','#ffc078'],['Teal','#0b7285','#38d9a9'],['Graphite','#212529','#495057']];
+let fbgDim=null;
 function applyFbg(){const f=S.fbg||{type:'preset',i:0},el=$('#fhero');if(!el)return;
-  if(f.type==='photo'&&f.img)el.style.backgroundImage=`linear-gradient(#0000002e,#00000066),url("${f.img}")`;
-  else{const c=f.type==='custom'?[f.c1,f.c2]:FBG[f.i||0].slice(1);el.style.backgroundImage=`linear-gradient(${f.type==='custom'?(f.a??160):160}deg,${c[0]},${c[1]})`}}
+  if(f.type==='photo'&&f.img){const d=(f.dim??30)/100,z=(f.zoom??100)/100;
+    el.style.backgroundImage=`linear-gradient(rgba(0,0,0,${(d*.8).toFixed(3)}),rgba(0,0,0,${Math.min(.95,d*1.2).toFixed(3)})),url("${f.img}")`;
+    el.style.backgroundPosition=`center, ${f.px??50}% ${f.py??50}%`;
+    const size=()=>{const w=el.offsetWidth,h=el.offsetHeight;if(!w||!fbgDim||fbgDim.src!==f.img){el.style.backgroundSize='cover';return}const k=Math.max(w/fbgDim.w,h/fbgDim.h)*z;el.style.backgroundSize=`cover, ${Math.round(fbgDim.w*k)}px ${Math.round(fbgDim.h*k)}px`};
+    if(!fbgDim||fbgDim.src!==f.img){const im=new Image();im.onload=()=>{fbgDim={src:f.img,w:im.naturalWidth,h:im.naturalHeight};size()};im.src=f.img}size();return}
+  el.style.backgroundPosition='';el.style.backgroundSize='';
+  {const c=f.type==='custom'?[f.c1,f.c2]:FBG[f.i||0].slice(1);el.style.backgroundImage=`linear-gradient(${f.type==='custom'?(f.a??160):160}deg,${c[0]},${c[1]})`}}
+function heroDrag(on){const el=$('#fhero');el.classList.toggle('adj',on);if(!on||el.dataset.dragOk)return;el.dataset.dragOk=1;
+  const pts=new Map();let start=null;
+  const geo=()=>{const f=S.fbg,w=el.offsetWidth,h=el.offsetHeight;if(!fbgDim)return{ex:0,ey:0};const k=Math.max(w/fbgDim.w,h/fbgDim.h)*((f.zoom??100)/100);return{ex:fbgDim.w*k-w,ey:fbgDim.h*k-h}};
+  el.addEventListener('pointerdown',e=>{if(!el.classList.contains('adj'))return;e.preventDefault();el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S.fbg;
+    const p=[...pts.values()];start={px:f.px??50,py:f.py??50,zoom:f.zoom??100,x:p[0].x,y:p[0].y,dist:p.length>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0}});
+  el.addEventListener('pointermove',e=>{if(!el.classList.contains('adj')||!pts.has(e.pointerId)||!start)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S.fbg,p=[...pts.values()];
+    if(p.length>1&&start.dist){f.zoom=Math.round(Math.min(250,Math.max(100,start.zoom*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/start.dist)))}
+    else{const g=geo(),z=+(S.ui?.size||0.9);const dx=(p[0].x-start.x)/z,dy=(p[0].y-start.y)/z;if(g.ex>0)f.px=Math.round(Math.min(100,Math.max(0,start.px-dx/g.ex*100)));if(g.ey>0)f.py=Math.round(Math.min(100,Math.max(0,start.py-dy/g.ey*100)))}
+    applyFbg();[['bgPy','py'],['bgPx','px'],['bgZ','zoom']].forEach(([id,k])=>{const r=document.getElementById(id);if(r)r.value=f[k]??(k==='zoom'?100:50)})});
+  const up=e=>{pts.delete(e.pointerId);if(!pts.size){start=null;save()}else{const f=S.fbg,p=[...pts.values()];start={px:f.px??50,py:f.py??50,zoom:f.zoom??100,x:p[0].x,y:p[0].y,dist:0}}};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('wheel',e=>{if(!el.classList.contains('adj'))return;e.preventDefault();const f=S.fbg;f.zoom=Math.min(250,Math.max(100,(f.zoom??100)-Math.sign(e.deltaY)*8));applyFbg();const r=document.getElementById('bgZ');if(r)r.value=f.zoom;clearTimeout(el._wt);el._wt=setTimeout(save,400)},{passive:false})}
+function bgAdjust(){const f=S.fbg;if(!f||f.type!=='photo')return;scrim2.classList.add('clear');heroDrag(true);
+  SH2.open(`<h3 style="margin-bottom:2px">Adjust photo</h3><p class="sub" style="margin:0 0 8px">Drag the photo to move it, pinch to zoom.</p><div class="bgadj"><label>Darkness<input type="range" id="bgDim" min="0" max="85" value="${f.dim??30}"></label><label>Up / down<input type="range" id="bgPy" min="0" max="100" value="${f.py??50}"></label><label>Left / right<input type="range" id="bgPx" min="0" max="100" value="${f.px??50}"></label><label>Zoom<input type="range" id="bgZ" min="100" max="250" value="${f.zoom??100}"></label></div><div class="act" style="margin-top:8px"><button class="ghost" id="bgReset">Reset</button><span class="grow"></span><button class="yb" id="bgAdjOk">Done</button></div>`);
+  const ids=[['bgDim','dim',30],['bgPy','py',50],['bgPx','px',50],['bgZ','zoom',100]];
+  ids.forEach(([id,k])=>{const r=$('#'+id);r.oninput=()=>{S.fbg[k]=+r.value;applyFbg()};r.onchange=()=>save()});
+  $('#bgReset').onclick=()=>{ids.forEach(([id,k,v])=>{S.fbg[k]=v;$('#'+id).value=v});save();applyFbg()};
+  $('#bgAdjOk').onclick=()=>{save();heroDrag(false);SH2.close();setTimeout(()=>scrim2.classList.remove('clear'),250)}}
 function bgSheet(){const f=S.fbg||(S.fbg={type:'preset',i:0});const cu={c1:f.c1||'#7048e8',c2:f.c2||'#f06595',a:f.a??160};
   openSheet(`<h3>Timer background</h3>
   <div class="k2" style="margin-top:0">Gradients</div><div class="bgp" id="bgPre">${FBG.map(([n,a,b],i)=>`<button data-i="${i}" class="${f.type==='preset'&&(f.i||0)===i?'on':''}" style="background-image:linear-gradient(160deg,${a},${b})">${n}</button>`).join('')}</div>
   <div class="k2">Your own gradient</div><div class="cg2"><input type="color" id="bgC1" value="${cu.c1}" aria-label="First colour"><input type="color" id="bgC2" value="${cu.c2}" aria-label="Second colour"><input type="range" id="bgA" min="0" max="360" value="${cu.a}" aria-label="Angle"><button class="ghost" id="bgUse">Use</button></div>
-  <div class="k2">Photo</div><div class="act" style="margin-top:0"><label class="ghost" style="cursor:pointer">Upload photo<input type="file" id="bgFile" accept="image/*" hidden></label>${f.type==='photo'?'<button class="ghost danger" id="bgRm">Remove photo</button>':''}</div><p class="sub danger" id="bgErr"></p>
+  <div class="k2">Photo</div><div class="act" style="margin-top:0"><label class="ghost" style="cursor:pointer">Upload photo<input type="file" id="bgFile" accept="image/*" hidden></label>${f.type==='photo'?'<button class="ghost" id="bgAdj">Adjust photo</button><button class="ghost danger" id="bgRm">Remove</button>':''}</div><p class="sub danger" id="bgErr"></p>
+
   <div class="act"><span class="grow"></span><button class="yb" id="bgOk">Done</button></div>`);
   const prev=()=>{const el=$('#fhero');el.style.backgroundImage=`linear-gradient(${$('#bgA').value}deg,${$('#bgC1').value},${$('#bgC2').value})`};
   ['bgC1','bgC2','bgA'].forEach(id=>$('#'+id).oninput=prev);
@@ -1103,6 +1138,7 @@ function bgSheet(){const f=S.fbg||(S.fbg={type:'preset',i:0});const cu={c1:f.c1|
       try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){S.fbg=old;save();$('#bgErr').textContent='That photo is too big to save. Try a smaller one.';return}
       applyFbg();bgSheet()};
     im.onerror=()=>{$('#bgErr').textContent='Could not read that image.'};im.src=url};
+  const adj=$('#bgAdj');if(adj)adj.onclick=()=>{closeSheet();setTimeout(bgAdjust,220)};
   const rm=$('#bgRm');if(rm)rm.onclick=()=>{S.fbg={type:'preset',i:0};save();applyFbg();bgSheet()};
   $('#bgOk').onclick=()=>{applyFbg();closeSheet()}}
 $('#fBg').onclick=bgSheet;
@@ -1433,7 +1469,7 @@ function segPos(sg){const on=sg.querySelector('button.on');let i=sg.querySelecto
 const segAll=()=>document.querySelectorAll('.seg').forEach(segPos);
 const segObs=new MutationObserver(ms=>{const set=new Set();ms.forEach(m=>{const sg=m.target.closest?.('.seg');if(sg)set.add(sg)});set.forEach(segPos)});
 document.querySelectorAll('.seg').forEach(sg=>{sg.classList.add('segx');segObs.observe(sg,{subtree:true,attributes:true,attributeFilter:['class'],childList:true})});
-addEventListener('resize',()=>{document.querySelectorAll('.segi').forEach(i=>delete i.dataset.ok);segAll()});
+addEventListener('resize',()=>{try{applyFbg()}catch(e){}document.querySelectorAll('.segi').forEach(i=>delete i.dataset.ok);segAll()});
 
 /* single floating + button (mobile) */
 const FABT={routines:'addRoutine',todo:'addTodo',focus:'addSubj',calendar:'addCal'};
