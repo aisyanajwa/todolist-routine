@@ -591,9 +591,9 @@ button:active{transform:scale(.97)}
 .bgadj{display:grid;gap:6px;margin:4px 0 6px}
 .scrim.clear{background:transparent!important;pointer-events:none}
 .scrim.clear .sheet{pointer-events:auto}
-.fhero.adj{cursor:grab;touch-action:none;outline:2px dashed #fff9;outline-offset:-6px}
-.fhero.adj:active{cursor:grabbing}
-.fhero.adj *{pointer-events:none}
+.fhero.bgedit{cursor:grab;touch-action:none;outline:2px dashed #fff9;outline-offset:-6px}
+.fhero.bgedit:active{cursor:grabbing}
+.fhero.bgedit *{pointer-events:none}
 .scrim.clear .sheet{box-shadow:0 -8px 30px #0003}
 .bgadj label{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--mut)}
 .bgadj input{accent-color:var(--yd,#c9a000);width:100%}
@@ -1010,7 +1010,7 @@ function focusTick(){const r=F().run;if(!r||F().mode!=='pomo')return;const el=Da
   else if(r.phase==='break'&&el>=BRK){r.phase='focus';r.phaseAt=r.phaseAt+BRK;r.seg=r.phaseAt;chime(660);say('Break is over. Back to it');save();render()}}
 const dayTotal=day=>S.logs.filter(l=>l.day===day).reduce((a,l)=>a+l.end-l.start,0)+(day===today()?runEl():0);
 const subjTotal=sid=>S.logs.filter(l=>l.day===today()&&l.sid===sid).reduce((a,l)=>a+l.end-l.start,0)+(F().run?.sid===sid?runEl():0);
-function renderFocus(){const t=today(),r=F().run;$('#fSub').textContent=`${S.subjects.length} subjects · ${short(dayTotal(t))} today`;
+function renderFocus(){const t=today(),r=F().run;$('#fSub').textContent=r?`${S.subjects.length} subjects · ${short(dayTotal(t))} today`:`${short(dayTotal(t))} today · Tap a subject or subtask to start`;
   document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===F().mode));
   S.subjects.forEach(s=>s.items.forEach(i=>{if(i.state==='done'&&i.doneDay&&i.doneDay<t)i.hidden=true}));
   $('#subjList').innerHTML=S.subjects.map(s=>{const items=s.items.filter(i=>!i.hidden);return `<div class="subj ${r&&r.sid===s.id&&!r.iid&&r.phase!=='break'?'srun':''}" data-sid="${s.id}"><div class="shead"><button class="sbtn" data-dragok data-go="${s.id}|" aria-label="Start ${esc(s.name)}"><span class="sicon" style="background:${esc(s.color)}"></span><h3>${esc(s.name)}</h3></button><span class="st" data-st="${s.id}">${hms(subjTotal(s.id))}</span><button class="tg ${S.fcol?.[s.id]?'shut':''}" data-fcol="${s.id}" aria-label="${S.fcol?.[s.id]?'Show subtasks':'Hide subtasks'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-smore="${s.id}" aria-label="Subject options">${IC.more}</button></div>
@@ -1103,18 +1103,18 @@ function applyFbg(){const f=S.fbg||{type:'preset',i:0},el=$('#fhero');if(!el)ret
     if(!fbgDim||fbgDim.src!==f.img){const im=new Image();im.onload=()=>{fbgDim={src:f.img,w:im.naturalWidth,h:im.naturalHeight};size()};im.src=f.img}size();return}
   el.style.backgroundPosition='';el.style.backgroundSize='';
   {const c=f.type==='custom'?[f.c1,f.c2]:FBG[f.i||0].slice(1);el.style.backgroundImage=`linear-gradient(${f.type==='custom'?(f.a??160):160}deg,${c[0]},${c[1]})`}}
-function heroDrag(on){const el=$('#fhero');el.classList.toggle('adj',on);if(!on||el.dataset.dragOk)return;el.dataset.dragOk=1;
+function heroDrag(on){const el=$('#fhero');el.classList.toggle('bgedit',on);if(!on||el.dataset.dragOk)return;el.dataset.dragOk=1;
   const pts=new Map();let start=null;
   const geo=()=>{const f=S.fbg,w=el.offsetWidth,h=el.offsetHeight;if(!fbgDim)return{ex:0,ey:0};const k=Math.max(w/fbgDim.w,h/fbgDim.h)*((f.zoom??100)/100);return{ex:fbgDim.w*k-w,ey:fbgDim.h*k-h}};
-  el.addEventListener('pointerdown',e=>{if(!el.classList.contains('adj'))return;e.preventDefault();el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S.fbg;
+  el.addEventListener('pointerdown',e=>{if(!el.classList.contains('bgedit'))return;e.preventDefault();el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S.fbg;
     const p=[...pts.values()];start={px:f.px??50,py:f.py??50,zoom:f.zoom??100,x:p[0].x,y:p[0].y,dist:p.length>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0}});
-  el.addEventListener('pointermove',e=>{if(!el.classList.contains('adj')||!pts.has(e.pointerId)||!start)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S.fbg,p=[...pts.values()];
+  el.addEventListener('pointermove',e=>{if(!el.classList.contains('bgedit')||!pts.has(e.pointerId)||!start)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S.fbg,p=[...pts.values()];
     if(p.length>1&&start.dist){f.zoom=Math.round(Math.min(250,Math.max(100,start.zoom*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/start.dist)))}
     else{const g=geo(),z=+(S.ui?.size||0.9);const dx=(p[0].x-start.x)/z,dy=(p[0].y-start.y)/z;if(g.ex>0)f.px=Math.round(Math.min(100,Math.max(0,start.px-dx/g.ex*100)));if(g.ey>0)f.py=Math.round(Math.min(100,Math.max(0,start.py-dy/g.ey*100)))}
     applyFbg();[['bgPy','py'],['bgPx','px'],['bgZ','zoom']].forEach(([id,k])=>{const r=document.getElementById(id);if(r)r.value=f[k]??(k==='zoom'?100:50)})});
   const up=e=>{pts.delete(e.pointerId);if(!pts.size){start=null;save()}else{const f=S.fbg,p=[...pts.values()];start={px:f.px??50,py:f.py??50,zoom:f.zoom??100,x:p[0].x,y:p[0].y,dist:0}}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  el.addEventListener('wheel',e=>{if(!el.classList.contains('adj'))return;e.preventDefault();const f=S.fbg;f.zoom=Math.min(250,Math.max(100,(f.zoom??100)-Math.sign(e.deltaY)*8));applyFbg();const r=document.getElementById('bgZ');if(r)r.value=f.zoom;clearTimeout(el._wt);el._wt=setTimeout(save,400)},{passive:false})}
+  el.addEventListener('wheel',e=>{if(!el.classList.contains('bgedit'))return;e.preventDefault();const f=S.fbg;f.zoom=Math.min(250,Math.max(100,(f.zoom??100)-Math.sign(e.deltaY)*8));applyFbg();const r=document.getElementById('bgZ');if(r)r.value=f.zoom;clearTimeout(el._wt);el._wt=setTimeout(save,400)},{passive:false})}
 function bgAdjust(){const f=S.fbg;if(!f||f.type!=='photo')return;scrim2.classList.add('clear');heroDrag(true);
   SH2.open(`<h3 style="margin-bottom:2px">Adjust photo</h3><p class="sub" style="margin:0 0 8px">Drag the photo to move it, pinch to zoom.</p><div class="bgadj"><label>Darkness<input type="range" id="bgDim" min="0" max="85" value="${f.dim??30}"></label><label>Up / down<input type="range" id="bgPy" min="0" max="100" value="${f.py??50}"></label><label>Left / right<input type="range" id="bgPx" min="0" max="100" value="${f.px??50}"></label><label>Zoom<input type="range" id="bgZ" min="100" max="250" value="${f.zoom??100}"></label></div><div class="act" style="margin-top:8px"><button class="ghost" id="bgReset">Reset</button><span class="grow"></span><button class="yb" id="bgAdjOk">Done</button></div>`);
   const ids=[['bgDim','dim',30],['bgPy','py',50],['bgPx','px',50],['bgZ','zoom',100]];
