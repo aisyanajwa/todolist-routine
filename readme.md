@@ -46,7 +46,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - Each group plays top to bottom (drag to reorder), with loop off / all / one. Previous and next also move inside a YouTube playlist
 - Separate music volume
 - YouTube songs and your own YouTube playlists play in full. Spotify plays in full only on a computer with Premium signed in; on phones it opens the Spotify app. YouTube Mix opens in YouTube
-- Sounds: rain, waves, river, forest, night, cave water (recordings, looped with no gap), plus fan and white, pink and brown noise. All levelled to the same loudness
+- Sounds: rain, waves, river, forest, night, cave water, plus fan and white, pink and brown noise. All levelled to the same loudness
 
 ### Calendar
 - Day, 3-day, week, month and list views
@@ -72,13 +72,14 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Recurring tasks** (every day, week or month) and **subtasks** in To-do
 - **One thing at a time**: a calm screen that shows only the next task, for when everything feels like too much
 - **Monthly view in Progress**: a calendar heatmap of active days
+- **Custom Pomodoro**: set your own focus and break lengths, not just 25/5
 
 ### In the phone app (Flutter)
 - **Notifications and alarms** that work when the app is closed: routine reminders, deadlines, end of a pomodoro
 - **Home screen widget**: streak, next routine, and a button to start focusing
 
 ### Social (small and supportive)
-- **Focus together**: see who's focusing right now and join, so your timers run side by side. Open rooms too, so you don't need friends to use it
+- **Focus together**: see who's focusing right now and join, so your timers run side by side.
 - **Friends and nudges**: add friends with a link or code and send a nudge ("let's focus"), a few per day at most
 - **Shared lists**: to-do lists you share (group projects, groceries), with a notification when someone finishes or changes a task
 - **Streak together**: a day counts when both of you were active, and you can save a friend's streak
@@ -92,4 +93,4 @@ Still under development, a project for my personal use. If you want to try it, e
 - **YouTube IFrame API and Spotify iFrame API**: music player
 - **Vercel**: web hosting
 
-Sounds are from Pixabay (see `web/sounds/README.md`). Inspired by Routinery, Todoist and YPT. I've tried tons of productivity apps
+Sounds are from Pixabay (see `web/sounds/README.md`). Inspired by Routinery, Todoist and YPT. I've tried tons of productivity apps.
