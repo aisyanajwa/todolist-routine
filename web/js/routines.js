@@ -12,7 +12,8 @@ function renderRoutines(){
   let out=act.map(r=>routineCard(r)).join('')||`<div class="empty">${RV==='sched'?'No scheduled routines. Give a routine a start time to see it here.':RV==='flex'?'No flexible routines. Routines without a start time show here.':'No routines yet. Add one, or <button class="lk" data-tplopen>start from a template</button>.'}</div>`;
   if(arc.length)out+=`<details class="donebox"><summary>Archived (${arc.length})</summary>${arc.map(r=>`<div class="task"><div class="tb"><div class="tt">${esc(r.name)}</div><div class="tm">${r.steps.length} steps</div></div><button class="edb" data-unarc="${r.id}">Unarchive</button></div>`).join('')}</details>`;
   const acts=S.acts.filter(a=>viewOk(a)&&catOk(a));
-  out+=`<div class="grp"><h2>Activities</h2><span class="c">${acts.length||''}</span><span class="sp"></span><button class="edb" data-newact>+ Activity</button></div>`+(acts.map(actRow).join('')||`<div class="empty">One timed step, like laundry or a walk. Play it on its own, schedule it, or add it to a routine.</div>`);
+  const shut=!S.actsOpen;/* hidden by default */
+  out+=`<div class="grp"><button class="tg ${shut?'shut':''}" data-actcol aria-label="${shut?'Show activities':'Hide activities'}" aria-expanded="${!shut}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><h2>Activities</h2><span class="c">${acts.length||''}</span><span class="sp"></span><button class="edb" data-newact>+ Activity</button></div>`+(shut?'':acts.map(actRow).join('')||`<div class="empty">One timed step, like laundry or a walk. Play it on its own, schedule it, or add it to a routine.</div>`);
   L.innerHTML=out;
 }
 /* category chips above the list (only when categories exist) */
@@ -28,6 +29,7 @@ $('#routineList').addEventListener('click',e=>{const rc=e.target.closest('[data-
   const p=e.target.closest('[data-play]');if(p){startRoutine(p.dataset.play);return}
   const sc=e.target.closest('[data-sck]');if(sc){toggleStep(sc);return}
   const sh=e.target.closest('[data-short]');if(sh){const r=S.routines.find(x=>x.id===sh.dataset.short);if(r.short?.length)startRoutine(r.id,true);else editShort(r.id);return}
+  if(e.target.closest('[data-actcol]')){S.actsOpen=!S.actsOpen;save();renderRoutines();return}
   if(e.target.closest('[data-newact]')){editActivity(null);return}
   if(e.target.closest('[data-tplopen]')){pickTemplate();return}
   const ap=e.target.closest('[data-aplay]');if(ap){startRoutine(ap.dataset.aplay);return}

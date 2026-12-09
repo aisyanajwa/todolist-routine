@@ -94,10 +94,19 @@ addEventListener('scroll',()=>{const y=scrollY,on=document.body.classList.contai
 /* to-do filter resets to All when the app is opened again or after 5 minutes away */
 S.filter='all';let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5*60e3&&S.filter!=='all'){S.filter='all';if(S.tab==='todo')renderTodo()}});
 /* to-do more menu */
-const applyLite=()=>{document.body.classList.toggle('lite',!!S.lite);const b=document.getElementById('tmLite');if(b)b.textContent=S.lite?'Show details':'Hide details'};
+/* task details you can hide one by one (Hide details) */
+const TD_PARTS=[['date','Date and time'],['prio','Priority'],['sec','Section'],['dur','Duration'],['sync','Google Calendar mark']];
+if(S.lite&&!S.tdHide)S.tdHide=Object.fromEntries(TD_PARTS.map(([k])=>[k,true]));delete S.lite;
+const applyLite=()=>{const h=S.tdHide||{};TD_PARTS.forEach(([k])=>document.body.classList.toggle('hide-'+k,!!h[k]));
+  const all=TD_PARTS.every(([k])=>h[k]);document.body.classList.toggle('lite',all);const b=document.getElementById('tmLite');if(b)b.textContent=TD_PARTS.some(([k])=>h[k])?'Details shown…':'Hide details…'};
+function hideDetails(){const h=S.tdHide||(S.tdHide={});
+  openSheet(`<h3>Task details</h3><p class="sub shint">Choose what shows under each task.</p><div class="setc" style="margin-top:0">${TD_PARTS.map(([k,l])=>`<label class="srx"><span>${l}</span><input type="checkbox" class="swi" data-td="${k}" ${h[k]?'':'checked'}></label>`).join('')}</div>
+  <div class="act"><button class="ghost" id="tdAll">${TD_PARTS.every(([k])=>h[k])?'Show all':'Hide all'}</button><span class="grow"></span><button class="yb" id="tdOk">Done</button></div>`);
+  sheet.querySelector('.setc').onchange=e=>{const k=e.target.dataset.td;if(!k)return;h[k]=!e.target.checked;save();applyLite()};
+  $('#tdAll').onclick=()=>{const hideAll=!TD_PARTS.every(([k])=>h[k]);TD_PARTS.forEach(([k])=>h[k]=hideAll);save();applyLite();hideDetails()};$('#tdOk').onclick=closeSheet}
 $('#todoMore').onclick=e=>{e.stopPropagation();const m=$('#todoMenu');m.hidden=!m.hidden};
 document.addEventListener('click',e=>{if(!e.target.closest('#todoMenu,#todoMore'))$('#todoMenu').hidden=true});
-$('#todoMenu').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;$('#todoMenu').hidden=true;if(b.dataset.tm==='sec')sectionMenu(null);else{S.lite=!S.lite;save();applyLite()}};
+$('#todoMenu').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;$('#todoMenu').hidden=true;if(b.dataset.tm==='sec')sectionMenu(null);else hideDetails()};
 applyLite();
 setTimeout(()=>(S.musicLib||[]).forEach(m=>fillMeta(m)),1500);
 applyUI();applyFbg();setTab(S.ui?.start||'routines');renderAvatars();sbInit();syncBarColor();{const o=applyUI;applyUI=function(){o.apply(this,arguments);setTimeout(syncBarColor,30)}}try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncBarColor,50))}catch(e){}

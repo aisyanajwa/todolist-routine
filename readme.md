@@ -57,7 +57,11 @@ Still under development, a project for my personal use. If you want to try it, e
 ### Progress
 - **Streak** in the top bar: a day counts when you finish a task, a routine step or a minute of focus. A small note shows on the first open of the day
 - A missed day can be restored within 48 hours, once a week
-- This week per day, and this week vs last week (things done or focus time)
+- **Week**, **Month** and **Year** views (things done or focus time), with arrows to go back to earlier weeks, months or years:
+  - Week: a bar for each day
+  - Month: a calendar where darker days mean more done
+  - Year: a heatmap of every day, like the GitHub contribution graph
+- Each view compares with the one before (for example this month vs last month)
 
 ### Settings
 - Theme (system, light, dark), accent colour, font and text size
@@ -71,8 +75,8 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Advanced settings**: choose which tabs show in the bottom bar and reorder them
 - **Recurring tasks** (every day, week or month) and **subtasks** in To-do
 - **One thing at a time**: a calm screen that shows only the next task, for when everything feels like too much
-- **Monthly view in Progress**: a calendar heatmap of active days
 - **Custom Pomodoro**: set your own focus and break lengths, not just 25/5
+- **Focus mode**: a calm full-screen view like a wallpaper, showing only the timer, the subject and its subtasks you're working on, and the music. Settings appear only when you tap. Can also be picked in Settings > Open app on, so the app opens straight into it
 
 ### In the phone app (Flutter)
 - **Notifications and alarms** that work when the app is closed: routine reminders, deadlines, end of a pomodoro
