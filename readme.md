@@ -78,7 +78,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Home screen widget**: streak, next routine, and a button to start focusing
 
 ### Social (small and supportive)
-- **Focus together**: see who's focusing right now and join, so your timers run side by side. Open rooms too, so you don't need friends to use it
+- **Focus together**: see who's focusing right now and join, so your timers run side by side.
 - **Friends and nudges**: add friends with a link or code and send a nudge ("let's focus"), a few per day at most
 - **Shared lists**: to-do lists you share (group projects, groceries), with a notification when someone finishes or changes a task
 - **Streak together**: a day counts when both of you were active, and you can save a friend's streak
