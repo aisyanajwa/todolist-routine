@@ -13,6 +13,3 @@ Looping background sounds used by Focus and the routine player.
 
 Each file was trimmed, crossfaded at the loop point so it repeats with no gap, and levelled to about -26 LUFS (true peak under -2 dB).
 The waves got gentle compression so quiet and loud swells are closer together.
-
-To add a sound: put the file here, add it to `SOUND_FILES` and `SNDL` in `js/app.js`, and level it to about -26 LUFS
-(for example with `ffmpeg -i in.mp3 -af loudnorm=I=-26:TP=-2 out.mp3`).
