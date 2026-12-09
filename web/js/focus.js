@@ -1,48 +1,78 @@
 /* ---------- focus ---------- */
 const POMO=25*60000,BRK=5*60000;
+/* a paused session ends by itself after this long, so a forgotten pause doesn't hang around */
+const PAUSE_LIMIT_MS=60*60000;
 const F=()=>S.focus;
 const findItem=(sid,iid)=>{const s=S.subjects.find(x=>x.id===sid);return[s,s?.items.find(i=>i.id===iid)]};
-const runEl=()=>{const r=F().run;return r&&r.phase!=='break'?Date.now()-r.seg:0};
-function logSeg(end){const r=F().run;if(!r||r.phase==='break')return;const[s,it]=findItem(r.sid,r.iid);const ms=end-r.seg;if(ms<5000)return;
+const runEl=()=>{const r=F().run;return r&&r.phase!=='break'&&!r.paused?Date.now()-r.seg:0};
+const nowRef=r=>r.paused?r.pausedAt:Date.now();
+/* time on the current session's clock: stopwatch time (all parts before pauses) or pomodoro time left */
+const sessEl=r=>(r.acc||0)+runEl();
+const sessClock=r=>F().mode==='pomo'?clock((r.phase==='break'?BRK:POMO)-(nowRef(r)-r.phaseAt)):clock(sessEl(r));
+function logSeg(end){const r=F().run;if(!r||r.phase==='break'||r.paused)return;const[s,it]=findItem(r.sid,r.iid);const ms=end-r.seg;if(ms<5000)return;logActivity('focus',ms);
   S.logs.push({id:nid(),sid:r.sid,iid:r.iid,title:it?.title||s?.name||'',subj:s?.name||'',color:s?.color||'#3b74f0',start:r.seg,end,day:ymd(new Date(r.seg))});if(it)it.spent=(it.spent||0)+ms;
   const cut=Date.now()-60*864e5;S.logs=S.logs.filter(l=>l.end>cut)}
-function startItem(sid,iid){const r=F().run;if(r&&r.sid===sid&&r.iid===iid&&r.phase!=='break'){stopFocus();return}
+function startItem(sid,iid){const r=F().run;if(r&&r.sid===sid&&r.iid===iid&&r.paused){resumeFocus();return}if(r&&r.sid===sid&&r.iid===iid&&r.phase!=='break'){stopFocus();return}
   if(r)stopFocus(true);const[,it]=findItem(sid,iid);if(iid&&!it)return;if(it&&(it.state==='done'||it.state==='todo'))it.state='prog';
   F().run={sid,iid,seg:Date.now(),phase:F().mode==='pomo'?'focus':'free',phaseAt:Date.now()};chime(660);save();render()}
+/* pause: the time so far is saved, and nothing counts (subject or total) until you resume */
+function pauseFocus(){const r=F().run;if(!r||r.paused)return;const now=Date.now();if(r.phase!=='break')r.acc=(r.acc||0)+(now-r.seg);logSeg(now);r.paused=true;r.pausedAt=now;chime(520);save();render()}
+function resumeFocus(){const r=F().run;if(!r||!r.paused)return;const now=Date.now();r.phaseAt+=now-r.pausedAt;r.seg=now;r.paused=false;delete r.pausedAt;chime(660);save();render()}
+const togglePause=()=>{const r=F().run;if(!r)return;r.paused?resumeFocus():pauseFocus()};
 function stopFocus(quiet){const r=F().run;if(!r)return;logSeg(Date.now());F().run=null;if(!quiet)chime(520);save();render()}
-function focusTick(){const r=F().run;if(!r||F().mode!=='pomo')return;const el=Date.now()-r.phaseAt;
+function focusTick(){const r=F().run;if(r?.paused&&Date.now()-r.pausedAt>PAUSE_LIMIT_MS){stopFocus(true);toast('Your paused focus session ended after an hour. The time before the pause is saved.');return}
+  if(!r||r.paused||F().mode!=='pomo')return;const el=Date.now()-r.phaseAt;
   if(r.phase==='focus'&&el>=POMO){logSeg(r.phaseAt+POMO);r.phase='break';r.phaseAt=r.phaseAt+POMO;chime(880);say('Time for a five minute break');save();render()}
   else if(r.phase==='break'&&el>=BRK){r.phase='focus';r.phaseAt=r.phaseAt+BRK;r.seg=r.phaseAt;chime(660);say('Break is over. Back to it');save();render()}}
 const dayTotal=day=>S.logs.filter(l=>l.day===day).reduce((a,l)=>a+l.end-l.start,0)+(day===today()?runEl():0);
+const stTxt=sid=>hms(subjTotal(sid));
 const subjTotal=sid=>S.logs.filter(l=>l.day===today()&&l.sid===sid).reduce((a,l)=>a+l.end-l.start,0)+(F().run?.sid===sid?runEl():0);
 function focusItemLi(s,i,r,inToday){const run=r&&r.sid===s.id&&r.iid===i.id&&r.phase!=='break';const cls=run?'run':i.state==='done'?'dn':i.state==='half'?'half':i.state==='prog'||i.spent?'prog':'';
     return `<li data-id="${i.id}" class="${run?'running':''} ${i.state==='done'?'dn':''}"><button class="sq ${cls}" data-go="${s.id}|${i.id}" aria-label="${run?'Stop':'Start'} ${esc(i.title)}"></button><button class="it" data-dragok data-go="${s.id}|${i.id}"><span class="nm">${esc(i.title)}</span>${(()=>{const sp=i.spent||run?`<span class="sp" ${run?'data-live="1"':''}>${short((i.spent||0)+(run?runEl():0))}</span>`:'';const es=i.est?`<span class="es">${sp?'/ ':'Est '}${short(i.est*60000)}</span>`:'';const tt=today();const du=i.due&&!(inToday&&i.due===tt)?`<span class="du ${i.due<tt&&i.state!=='done'?'late':i.due===tt?'tod':''}">${dLabel(i.due)}</span>`:'';return sp||es||du?`<span class="im">${sp}${es}${du}</span>`:''})()}</button><button class="more" data-imore="${s.id}|${i.id}" aria-label="Status">${IC.more}</button></li>`}
 function renderFocus(){const t=today(),r=F().run;$('#fSub').textContent=r?`${S.subjects.length} subjects · ${short(dayTotal(t))} today`:`${short(dayTotal(t))} today · Tap a subject or subtask to start`;
   document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===F().mode));
   S.subjects.forEach(s=>s.items.forEach(i=>{if(i.state==='done'&&i.doneDay&&i.doneDay<t)i.hidden=true}));
-  $('#subjList').innerHTML=S.subjects.map(s=>{const items=s.items.filter(i=>!i.hidden);return `<div class="subj ${r&&r.sid===s.id&&!r.iid&&r.phase!=='break'?'srun':''}" data-sid="${s.id}"><div class="shead"><button class="sbtn" data-dragok data-go="${s.id}|" aria-label="Start ${esc(s.name)}"><span class="sicon" style="background:${esc(s.color)}"></span><h3>${esc(s.name)}</h3></button><span class="st" data-st="${s.id}">${hms(subjTotal(s.id))}</span><button class="tg ${S.fcol?.[s.id]?'shut':''}" data-fcol="${s.id}" aria-label="${S.fcol?.[s.id]?'Show subtasks':'Hide subtasks'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-smore="${s.id}" aria-label="Subject options">${IC.more}</button></div>
+  $('#subjList').innerHTML=S.subjects.map(s=>{const items=s.items.filter(i=>!i.hidden);return `<div class="subj ${r&&r.sid===s.id&&!r.iid&&r.phase!=='break'?'srun':''}" data-sid="${s.id}"><div class="shead"><button class="sbtn" data-dragok data-go="${s.id}|" aria-label="Start ${esc(s.name)}"><span class="sicon" style="background:${esc(s.color)}"></span><h3>${esc(s.name)}</h3></button><span class="st" data-st="${s.id}">${stTxt(s.id)}</span><button class="tg ${S.fcol?.[s.id]?'shut':''}" data-fcol="${s.id}" aria-label="${S.fcol?.[s.id]?'Show subtasks':'Hide subtasks'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-smore="${s.id}" aria-label="Subject options">${IC.more}</button></div>
   ${S.fcol?.[s.id]?(items.some(i=>r&&r.iid===i.id)?`<p class="sub" style="padding:0 0 8px 22px;margin:0">Running: ${esc(items.find(i=>r&&r.iid===i.id).title)}</p>`:''):`<ul class="items">${items.map(i=>focusItemLi(s,i,r)).join('')}</ul>
   <div class="additem"><input placeholder="+ New subtask" data-add="${s.id}" aria-label="New subtask for ${esc(s.name)}" autocomplete="off"><div class="qchips" data-qc="${s.id}"></div></div>`}</div>`}).join('')||'<div class="empty">Add a subject, like Skripsi or Magang.</div>';
-  const logs=S.logs.filter(l=>l.day===t).sort((a,b)=>b.start-a.start);
-  $('#logList').innerHTML=logs.map(l=>`<li><span class="h">${hhmm(l.start)}–${hhmm(l.end)}</span><span><span class="cdot" style="background:${esc(l.color)}"></span>${esc(l.subj)} · ${esc(l.title)}</span><span class="d">${short(l.end-l.start)}</span></li>`).join('')||'<li><span></span><span class="sub">No sessions yet today.</span><span></span></li>';
-  $('#logSum').textContent=logs.length?`${logs.length} sessions`:'';
+  renderLog();
   $('#fNow').dataset.k='';renderMusic();tickFocus()}
+/* focus log: any day, with arrows, swipe, and a history list */
+let LD='';const logDay=()=>LD||today();
+const logRows=day=>S.logs.filter(l=>l.day===day).sort((a,b)=>b.start-a.start);
+function renderLog(){const t=today();if(LD===t)LD='';const day=logDay(),logs=logRows(day),tot=logs.reduce((a,l)=>a+l.end-l.start,0);
+  $('#logTitle').textContent=day===t?"Today's log":dLabel(day);
+  $('#logPrev').innerHTML=IC.chevL;$('#logNext').innerHTML=IC.chevR;$('#logNext').disabled=day>=t;
+  $('#logList').innerHTML=logs.map(l=>`<li><span class="h">${hhmm(l.start)}–${hhmm(l.end)}</span><span class="lt"><span class="cdot" style="background:${esc(l.color)}"></span>${esc(l.subj)}${l.title&&l.title!==l.subj?' · '+esc(l.title):''}</span><span class="d">${short(l.end-l.start)}</span></li>`).join('')||`<li class="lempty">${day===t?'No sessions yet today. Tap a subject to start.':'No focus sessions this day.'}</li>`;
+  $('#logSum').textContent=logs.length?`${logs.length} · ${short(tot)}`:''}
+const logGo=n=>{const d=addDays(logDay(),n);if(d>today())return;LD=d;renderLog()};
+$('#logPrev').onclick=()=>logGo(-1);$('#logNext').onclick=()=>logGo(1);
+{const SWIPE_MIN=60,SWIPE_RATIO=1.6;let x0=null,y0=0;const L=$('#logList');
+  L.addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null;y0=e.touches[0]?.clientY||0},{passive:true});
+  L.addEventListener('touchend',e=>{if(x0===null)return;const c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;x0=null;if(Math.abs(dx)>SWIPE_MIN&&Math.abs(dx)>Math.abs(dy)*SWIPE_RATIO)logGo(dx<0?1:-1)},{passive:true})}
+function logHistory(){const by=new Map();S.logs.forEach(l=>{const x=by.get(l.day)||{n:0,ms:0};x.n++;x.ms+=l.end-l.start;by.set(l.day,x)});const days=[...by.keys()].sort().reverse();
+  openSheet(`<h3>Focus history</h3><p class="sub shint">Logs are kept for 60 days. Tap a day to see its sessions.</p>${days.length?`<ul class="log hist">${days.map(d=>`<li><button class="hrow" data-hday="${d}"><span class="h">${esc(dLabel(d))}</span><span class="sub">${by.get(d).n} session${by.get(d).n>1?'s':''}</span><span class="d">${short(by.get(d).ms)}</span></button></li>`).join('')}</ul>`:'<p class="note">No focus sessions yet.</p>'}<div class="act"><span class="grow"></span><button class="yb" id="lhOk">Done</button></div>`);
+  sheet.querySelectorAll('[data-hday]').forEach(b=>b.onclick=()=>{LD=b.dataset.hday;closeSheet();renderLog();$('#logTitle').scrollIntoView({block:'center',behavior:'smooth'})});$('#lhOk').onclick=closeSheet}
+$('#logHist').onclick=logHistory;
 function tickFocus(){const r=F().run,tot=hms(dayTotal(today())),showT=F().show==='timer',pomo=F().mode==='pomo';
-  let big=tot;if(showT){if(pomo){big=r?(r.phase==='break'?clock(BRK-(Date.now()-r.phaseAt)):clock(POMO-(Date.now()-r.phaseAt))):clock(POMO)}else big=r?clock(runEl()):'00:00'}
-  $('#fTotal').textContent=big;$('#fLbl').textContent=showT?`${pomo?(r?.phase==='break'?'Break':'Pomodoro'):'Stopwatch'} · total today ${tot}`:'Total focus today';
+  const big=showT?(r?sessClock(r):pomo?clock(POMO):'00:00'):tot;
+  $('#fTotal').textContent=big;
+  $('#fLbl').innerHTML=showT?`${pomo?(r?.phase==='break'?'Break':'Pomodoro'):'Stopwatch'}<span class="lsep" aria-hidden="true">·</span>Today <b class="ltot">${tot}</b>`:'Total focus today';
   $('#fShow').textContent=showT?'Show total':pomo?'Show pomodoro':'Show stopwatch';
-  document.querySelectorAll('[data-st]').forEach(e=>e.textContent=hms(subjTotal(e.dataset.st)));
+  document.querySelectorAll('[data-st]').forEach(e=>e.textContent=stTxt(e.dataset.st));
   const live=document.querySelector('[data-live]');if(live&&r){const[,it]=findItem(r.sid,r.iid);live.textContent=short((it?.spent||0)+runEl())}
   let now='',bar=null,tv='';
   if(r){const[s,it]=findItem(r.sid,r.iid);const nm=esc(it?.title||'');const lab=it?`${esc(s?.name)} · ${nm}`:esc(s?.name);
-    if(r.phase==='break'){tv=clock(BRK-(Date.now()-r.phaseAt));now=`<span class="dot"></span><span class="what">Break</span><span class="t">${tv}</span>`;bar=['Break',tv]}
+    if(r.paused){const left=sessClock(r)+(pomo&&r.phase!=='break'?' left':'');tv='· paused '+clock(Date.now()-r.pausedAt);now=`<span class="dot paused"></span><span class="what">${lab}${showT?'':' · '+left}</span><span class="t">${tv}</span>`;bar=['Paused · '+(it?.title||s?.name||'Focus'),sessClock(r)+(pomo&&r.phase!=='break'?' left':'')]}
+    else if(r.phase==='break'){tv=clock(BRK-(Date.now()-r.phaseAt));now=`<span class="dot"></span><span class="what">Break</span><span class="t">${tv}</span>`;bar=['Break',tv]}
     else if(r.phase==='focus'){tv=clock(POMO-(Date.now()-r.phaseAt))+' left';now=`<span class="dot"></span><span class="what">${lab}</span><span class="t">${tv}</span>`;bar=[it?.title||s?.name||'Focus',tv]}
-    else{tv=clock(runEl());now=`<span class="dot"></span><span class="what">${lab}</span><span class="t">${tv}</span>`;bar=[it?.title||s?.name||'Focus',tv]}}
-  const fn=$('#fNow'),k=r?`${r.sid}|${r.iid}|${r.phase}`:'none';
-  if(showT&&now)now=now.replace(/<span class="t">.*?<\/span>/,'');
-  $('#fStop').classList.toggle('show',!!r);const kk=k+(showT?'T':'');if(fn.dataset.k!==kk){fn.innerHTML=now;fn.dataset.k=kk}else{const tt=fn.querySelector('.t');if(tt)tt.textContent=tv}
+    else{tv=clock(sessEl(r));now=`<span class="dot"></span><span class="what">${lab}</span><span class="t">${tv}</span>`;bar=[it?.title||s?.name||'Focus',tv]}}
+  const fn=$('#fNow'),k=r?`${r.sid}|${r.iid}|${r.phase}|${!!r.paused}`:'none';
+  if(showT&&now&&!r?.paused)now=now.replace(/<span class="t">.*?<\/span>/,'');
+  $('#fStop').classList.toggle('show',!!r);const pb=$('#fPause');pb.classList.toggle('show',!!r&&r.phase!=='break');pb.innerHTML=r?.paused?IC.resume+'Resume':IC.pause+'Pause';pb.setAttribute('aria-pressed',!!r?.paused);
+  const rp=$('#rbPause');rp.innerHTML=r?.paused?IC.resume:IC.pause;rp.setAttribute('aria-label',r?.paused?'Resume':'Pause');rp.hidden=!r||r.phase==='break';$('#runbar').classList.toggle('paused',!!r?.paused);$('#fhero').classList.toggle('paused',!!r?.paused);const kk=k+(showT?'T':'');if(fn.dataset.k!==kk){fn.innerHTML=now;fn.dataset.k=kk}else{const tt=fn.querySelector('.t');if(tt)tt.textContent=tv}
   $('#runbar').classList.toggle('show',!!r&&S.tab!=='focus');if(document.body.classList.contains('rb')!==(!!r&&S.tab!=='focus')){document.body.classList.toggle('rb',!!r&&S.tab!=='focus');stickyTops()}if(bar){$('#rbTitle').textContent=bar[0];$('#rbTime').textContent=bar[1]}}
-$('#rbStop').onclick=()=>stopFocus();$('#fShow').onclick=()=>{F().show=F().show==='timer'?'total':'timer';save();tickFocus()};$('#fStop').onclick=()=>stopFocus();
+$('#rbStop').onclick=()=>stopFocus();$('#rbPause').onclick=togglePause;$('#fPause').onclick=togglePause;$('#fShow').onclick=()=>{F().show=F().show==='timer'?'total':'timer';save();tickFocus()};$('#fStop').onclick=()=>stopFocus();
 document.querySelector('.modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;if(F().run)stopFocus(true);F().mode=b.dataset.mode;save();render()};
 $('#subjList').addEventListener('click',e=>{const fc=e.target.closest('[data-fcol]');if(fc){S.fcol=S.fcol||{};S.fcol[fc.dataset.fcol]=!S.fcol[fc.dataset.fcol];save();renderFocus();return}const g=e.target.closest('[data-go]'),im=e.target.closest('[data-imore]'),sm=e.target.closest('[data-smore]');
   if(g){const[s,i]=g.dataset.go.split('|');startItem(s,i)}
@@ -72,7 +102,7 @@ dragSort($('#subjList'),{rowSel:'.items li',findList:y=>{const ss=[...document.q
 dragSort($('#subjList'),{rowSel:'.subj',skip:'.items li,.additem',findList:()=>$('#subjList'),onDrop:()=>{const ids=[...document.querySelectorAll('#subjList .subj')].map(e=>e.dataset.sid);S.subjects.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));save();renderFocus()}});
 function itemMenu(sid,iid){const[s,it]=findItem(sid,iid);if(!it)return;
   const t0=today(),EST=[[0,'None'],[15,'15m'],[25,'25m'],[30,'30m'],[45,'45m'],[60,'1h'],[90,'1.5h'],[120,'2h']];let est=it.est||0,due=it.due||'';
-  openSheet(`<h3>${esc(it.title)}</h3><p class="sub" style="margin:-6px 0 12px">Total ${short(it.spent||0)} in ${esc(s.name)}</p>
+  openSheet(`<h3>${esc(it.title)}</h3><p class="sub shint">Total ${short(it.spent||0)} in ${esc(s.name)}</p>
   <div class="tog" id="iState" style="margin-bottom:12px">${[['todo','Not done'],['half','Half-done'],['done','Done']].map(([k,l])=>`<button data-s="${k}" class="${(it.state==='prog'?'todo':it.state)===k?'on':''}">${l}</button>`).join('')}</div>
   <label class="fld">Name<input id="iName" value="${esc(it.title)}"></label>
   <div class="fld">Estimated time<div class="tog" id="iEst">${EST.map(([m,l])=>`<button data-m="${m}" class="${est===m?'on':''}">${l}</button>`).join('')}<input id="iEstC" type="number" min="0" step="5" placeholder="Type min" value="${EST.some(x=>x[0]===est)?'':est}" style="width:84px;min-height:34px;padding:4px 10px;font-size:14px" aria-label="Custom minutes"></div></div>
@@ -84,7 +114,7 @@ function itemMenu(sid,iid){const[s,it]=findItem(sid,iid);if(!it)return;
   tg('iDue','data-d',v=>{due=v;$('#iDueC').value=v});$('#iDueC').onchange=e=>{due=e.target.value;$('#iDue').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.d===due))};
   $('#iNo').onclick=closeSheet;
   $('#iOk').onclick=()=>{it.title=$('#iName').value.trim()||it.title;it.est=est;it.due=due;
-    const was=it.state==='prog'?'todo':it.state;if(st!==was){const r=F().run;if(r&&r.iid===iid)stopFocus(true);it.state=st==='todo'&&it.spent?'prog':st;it.doneDay=st==='done'?today():'';it.hidden=false;if(st==='done')chime(990)}
+    const was=it.state==='prog'?'todo':it.state;if(st!==was){const r=F().run;if(r&&r.iid===iid)stopFocus(true);it.state=st==='todo'&&it.spent?'prog':st;it.doneDay=st==='done'?today():'';it.hidden=false;if(st==='done')chime(990);if(st==='done'||was==='done')logActivity('task',st==='done'?1:-1)}
     save();closeSheet();render()};
   $('#iDel').onclick=()=>{const r=F().run;if(r&&r.iid===iid)stopFocus(true);s.items=s.items.filter(x=>x.id!==iid);save();closeSheet();render()}}
 function subjMenu(sid){const s=S.subjects.find(x=>x.id===sid);const isNew=!s;const d=s?{...s}:{id:nid(),name:'',color:PAL[S.subjects.length%PAL.length],items:[]};
@@ -152,45 +182,10 @@ function bgSheet(){const f=S.fbg||(S.fbg={type:'preset',i:0});const cu={c1:f.c1|
   $('#bgFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;$('#bgErr').textContent='Loading photo…';
     const data=await photoToJpeg(file);
     if(!data){$('#bgErr').textContent='Could not read that photo. Try another one, or a screenshot of it.';return}
-    const old=S.fbg;S.fbg={type:'photo',img:data,dim:30,px:50,py:50,zoom:100};fbgDim=null;
+    const old=S.fbg;S.fbg={type:'photo',img:data,v:Date.now(),dim:30,px:50,py:50,zoom:100};fbgDim=null;
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){S.fbg=old;$('#bgErr').textContent='That photo is too big to save. Try a smaller one.';return}
     save();applyFbg();bgSheet()};
   const adj=$('#bgAdj');if(adj)adj.onclick=()=>{closeSheet();setTimeout(bgAdjust,220)};
   const rm=$('#bgRm');if(rm)rm.onclick=()=>{S.fbg={type:'preset',i:0};save();applyFbg();bgSheet()};
   $('#bgOk').onclick=()=>{applyFbg();closeSheet()}}
 $('#fBg').onclick=bgSheet;
-
-/* ---------- music ---------- */
-function embedUrl(u){try{const x=new URL(u);
-  if(/spotify\.com$/.test(x.hostname)){const m=x.pathname.match(/\/(playlist|album|track|show|episode)\/([A-Za-z0-9]+)/);if(m)return{src:`https://open.spotify.com/embed/${m[1]}/${m[2]}`,h:152}}
-  if(/youtube\.com$|youtu\.be$/.test(x.hostname)){const list=x.searchParams.get('list');const v=x.hostname.includes('youtu.be')?x.pathname.slice(1):x.searchParams.get('v');
-    const sh=x.pathname.match(/^\/(shorts|live|embed)\/([\w-]+)/),vid=v||(sh&&sh[2]),q='playsinline=1&rel=0';
-    if(vid)return{src:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?${q}${list&&!/^RD/.test(list)?'&list='+encodeURIComponent(list):''}`,h:220};
-    if(list&&!/^RD/.test(list))return{src:`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(list)}&${q}`,h:220}}}catch(e){}return null}
-const isMix=u=>{try{return /^RD/.test(new URL(u).searchParams.get('list')||'')}catch(e){return false}};
-const mixNote='<p class="note" style="text-align:center;margin:8px 0 0">This is a YouTube Mix, which can\'t play inside the app. Tap <b>Open in new tab</b> to play the full mix, or use your own playlist.</p>';
-const mKind=u=>{try{const x=new URL(u);if(/spotify/.test(x.hostname)){const m=x.pathname.match(/\/(playlist|album|track|show|episode)\//);return 'Spotify '+(m?m[1]:'link')}if(/youtu/.test(x.hostname))return x.searchParams.get('list')?'YouTube playlist':'YouTube video'}catch(e){}return 'Link'};
-const mItem=u=>(S.musicLib||[]).find(x=>x.url===u);
-const mThumb=u=>mItem(u)?.thumb||'';
-const ytId=u=>{try{const x=new URL(u);if(x.hostname.includes('youtu.be'))return x.pathname.slice(1);return x.searchParams.get('v')||(x.pathname.match(/^\/(shorts|live|embed)\/([\w-]+)/)||[])[2]||''}catch(e){return''}};
-async function musicMeta(u){const tries=[/spotify\.com/.test(u)?'https://open.spotify.com/oembed?url='+encodeURIComponent(u):'https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u),'https://noembed.com/embed?url='+encodeURIComponent(u)];
-  for(const t of tries){try{const r=await fetch(t);if(!r.ok)continue;const j=await r.json();if(j.error)continue;if(j.title||j.thumbnail_url)return{title:j.title||'',thumb:j.thumbnail_url||''}}catch(e){}}
-  const id=ytId(u);return id?{title:'',thumb:`https://i.ytimg.com/vi/${id}/mqdefault.jpg`}:null}
-async function fillMeta(m,force){if(!m||(m.metaTried&&!force))return;m.metaTried=true;const r=await musicMeta(m.url);if(!r)return;
-  if(r.thumb)m.thumb=r.thumb;if(r.title&&(m.auto!==false&&(m.auto||!m.name||m.name===mKind(m.url))))m.name=r.title;save();
-  document.querySelectorAll('.mrow[data-u]').forEach(row=>{if(row.dataset.u!==m.url)return;const th=row.querySelector('.mth');if(th&&m.thumb)th.innerHTML=`<img src="${esc(m.thumb)}" alt="" loading="lazy">`;const b=row.querySelector('.mn b');if(b)b.textContent=m.name||mKind(m.url)});
-  try{renderMusic(true)}catch(e){}if(typeof P!=='undefined'&&P){try{drawPlayer()}catch(e){}}}
-const mthumbHtml=(u,cls='mth')=>{const t=mThumb(u);return `<span class="${cls}">${t?`<img src="${esc(t)}" alt="" loading="lazy">`:'♪'}</span>`};
-const mName=u=>(S.musicLib||[]).find(x=>x.url===u)?.name||mKind(u);
-function addMusic(url,name){url=url.trim();if(!/^https:\/\//.test(url))return false;const old=(S.musicLib||[]).find(x=>x.url===url);S.musicLib=(S.musicLib||[]).filter(x=>x.url!==url);const typed=(name||'').trim();const m={url,name:typed||old?.name||mKind(url),auto:typed?false:(old?old.auto!==false:true),thumb:old?.thumb||''};S.musicLib.unshift(m);S.musicLib=S.musicLib.slice(0,30);save();if(!m.thumb||m.auto)fillMeta(m,true);return true}
-function musicPicker(cur,cb){(S.musicLib||[]).forEach(m=>fillMeta(m));const draw=()=>{const L=S.musicLib||[];SH2.open(`<h3>Music</h3>${L.length?`<div class="pick">${L.map((m,i)=>`<label class="mrow" data-u="${esc(m.url)}"><input type="radio" name="mp" data-i="${i}" ${m.url===cur?'checked':''}>${mthumbHtml(m.url)}<span class="mn"><b>${esc(m.name||mKind(m.url))}</b>${m.name&&m.name!==mKind(m.url)?`<small>${esc(mKind(m.url))}</small>`:''}</span><button class="xb" data-del="${i}" aria-label="Remove">×</button></label>`).join('')}</div>`:'<p class="sub">No saved music yet.</p>'}
-    <div class="k2">Add a link</div><input id="mpUrl" placeholder="Spotify or YouTube link" ${L.length?'':'data-focus'}><p class="note" id="mpHint" style="margin:6px 2px 0">Songs and your own YouTube playlists play here. YouTube Mix playlists can't, so open those in YouTube instead.</p><input id="mpName" placeholder="Name (optional, uses the title if empty)" style="margin-top:8px">
-    <div class="act">${cur?'<button class="ghost danger" id="mpOff">No music</button>':''}<span class="grow"></span><button class="ghost" id="mpNo">Cancel</button><button class="yb" id="mpAdd">Add and play</button></div>`);
-    const pk=sheet2.querySelector('.pick');if(pk){pk.onchange=e=>{const i=e.target.dataset.i;if(i===undefined)return;cb(L[+i].url);SH2.close()};pk.onclick=e=>{const d=e.target.closest('[data-del]');if(d){e.preventDefault();L.splice(+d.dataset.del,1);save();draw()}}}
-    $('#mpNo').onclick=()=>SH2.close();const off=$('#mpOff');if(off)off.onclick=()=>{cb('');SH2.close()};
-    $('#mpAdd').onclick=()=>{const u=$('#mpUrl').value.trim();if(!addMusic(u,$('#mpName').value)){$('#mpUrl').focus();return}cb(u);SH2.close()}};draw()}
-function renderMusic(metaOnly){const u=S.music||'';const box=$('#musicBox');$('#musicName').innerHTML=u?`${mthumbHtml(u,'mth sm')}<span>${esc(mName(u))}</span>`:'';if(metaOnly)return;$('#musicPick').textContent=u?'Change':'Choose';if(box.dataset.u===u&&box.dataset.done)return;box.dataset.u=u;box.dataset.done=1;
-  if(!/^https:\/\//.test(u)){box.innerHTML='<p class="note" style="margin-top:4px">Pick a saved playlist or add a new link.</p>';return}
-  const em=embedUrl(u);box.innerHTML=(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" title="Music player"></iframe>`:'')+(isMix(u)?mixNote.replace('Open in new tab','Open in a new tab'):'')+`<p class="note"><a href="${esc(u)}" target="_blank" rel="noopener">Open in a new tab</a> if the player doesn't show up.</p>`}
-$('#musicPick').onclick=()=>musicPicker(S.music,u=>{S.music=u;save();renderMusic()});
-

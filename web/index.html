@@ -14,16 +14,18 @@
 </head>
 <body>
 <div class="app">
-<div class="runbar" id="runbar"><span id="rbTitle">Focus</span><span class="t" id="rbTime">00:00</span><button id="rbStop">Stop</button></div>
+<div class="runbar" id="runbar"><span id="rbTitle">Focus</span><span class="t" id="rbTime">00:00</span><button id="rbPause" class="rbi" aria-label="Pause"></button><button id="rbStop">Stop</button></div>
 
 <section class="view" id="v-today">
-<header><div><h1>Today</h1><p class="sub" id="tdSub"></p></div><div class="hact"><button class="ib" data-settings aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib av" data-account aria-label="Account"></button><button class="yb" id="addToday"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></div></header>
+<header><div><h1 id="tdTitle">Today</h1><p class="sub" id="tdSub"></p></div><div class="hact"><button class="ib" data-settings aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib av" data-account aria-label="Account"></button><button class="yb" id="addToday"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></div></header>
+<div class="dnav" id="tdNav"><button class="ib" id="tdPrev" aria-label="Previous day"></button><button class="dpill" id="tdDate"></button><button class="ib" id="tdNext" aria-label="Next day"></button></div>
 <div class="vbar"><div class="seg" id="tdView"><button data-v="time">By time</button><button data-v="type">By type</button></div></div>
 <div id="todayList"></div>
 </section>
 <section class="view" id="v-routines">
-<header><div><h1>Routines</h1><p class="sub" id="rSub"></p></div><div class="hact"><button class="ib" data-settings aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib av" data-account aria-label="Account"></button><button class="yb" id="addRoutine"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Routine</button></div></header>
+<header><div><h1>Routines</h1><p class="sub" id="rSub"></p></div><div class="hact"><button class="ib" data-settings aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib av" data-account aria-label="Account"></button><button class="yb" id="addRoutine"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></div></header>
 <div class="vbar"><div class="seg" id="rView"><button data-v="all">All</button><button data-v="sched">Scheduled</button><button data-v="flex">Flexible</button></div></div>
+<div class="chips" id="rCats" hidden></div>
 <div id="routineList"></div>
 </section>
 
@@ -41,14 +43,15 @@
 <div class="lbl" id="fLbl">Total focus today</div>
 <div class="big" id="fTotal">0:00:00</div>
 <div class="now" id="fNow"></div>
-<div class="fctl"><div class="modes"><button data-mode="stop">Stopwatch</button><button data-mode="pomo">Pomodoro 25/5</button></div><button class="stop" id="fStop">Stop</button></div>
+<div class="fctl"><div class="modes"><button data-mode="stop">Stopwatch</button><button data-mode="pomo">Pomodoro 25/5</button></div><button class="stop" id="fPause" aria-pressed="false"></button><button class="stop" id="fStop">Stop</button></div>
 </div>
 <div id="subjList"></div>
-<div class="grp"><h2>Today's log</h2><span class="c" id="logSum"></span></div>
+<div class="grp loghd"><h2 id="logTitle">Today's log</h2><span class="c" id="logSum"></span><span class="sp"></span><button class="ib" id="logPrev" aria-label="Previous day"></button><button class="ib" id="logNext" aria-label="Next day"></button><button class="edb" id="logHist">History</button></div>
 <ul class="log" id="logList"></ul>
 <div class="music">
-<div class="grp" style="margin-top:0"><h2>Focus music</h2><span class="c" id="musicName"></span><span class="sp"></span><button class="edb" id="musicPick">Choose</button></div>
-<div id="musicBox"></div><div id="fSound"></div>
+<div class="mhead"><h2>Focus music</h2><button class="edb" id="musicPick">Choose</button></div>
+<div id="musicNow"></div><div id="musicFrame" class="mframe"></div><div id="musicCtl"></div>
+<div id="fSound"></div>
 </div>
 </section>
 
@@ -71,7 +74,7 @@
 </div></nav>
 
 <div class="player" id="player" role="dialog" aria-label="Routine player">
-<div class="ptop"><button class="x" id="pClose" aria-label="Close">×</button><div class="pbar" id="pProg"></div><span id="pCount" class="sub"></span></div>
+<div class="ptop"><button class="x" id="pClose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="pbar" id="pProg"></div><span id="pCount" class="sub"></span></div>
 <div id="pMain" style="display:contents">
 <div class="pname" id="pName"></div>
 <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--card)" stroke-width="8"/><circle id="pArc" cx="50" cy="50" r="44" fill="none" stroke="var(--y)" stroke-width="8" stroke-linecap="round"/></svg>
@@ -79,7 +82,7 @@
 <div class="ctrl"><button class="c" id="pPause" aria-label="Pause"></button><button class="ok" id="pDone" aria-label="Step done"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button class="c" id="pSkip" aria-label="Skip"><svg class="ico" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></svg></button></div>
 <div class="pinfo"><span class="k">All ends at</span><span class="k">Auto-next</span><span class="v" id="pEnd">--:--</span><button class="pauto" id="pAuto" aria-pressed="true">On</button><span class="nx" id="pNext"></span></div>
 <div class="ptools" id="pTools"></div><div id="pSound" style="width:100%;max-width:520px"></div>
-<div id="pMusic" style="width:100%;max-width:520px"></div>
+<div id="pMusic" class="pmusic" hidden><div id="pMusicNow"></div><div id="pMusicFrame" class="mframe"></div><div id="pMusicCtl"></div><p class="note" style="text-align:center"><button class="lk" id="pmChange">Music library</button></p></div>
 </div>
 <div class="pdone" id="pFin" style="display:none"><div class="big">Done</div><p class="sub" id="pFinTxt"></p><button class="yb" id="pFinBtn" style="margin-top:14px">Close</button></div>
 </div>
@@ -89,12 +92,14 @@
 <div class="scrim" id="scrim3"><div class="sheet" id="sheet3" role="dialog"></div></div>
 
 <script src="js/core.js"></script>
+<script src="js/music.js"></script>
 <script src="js/routines.js"></script>
 <script src="js/todo.js"></script>
 <script src="js/focus.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/calendar.js"></script>
 <script src="js/today.js"></script>
+<script src="js/progress.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

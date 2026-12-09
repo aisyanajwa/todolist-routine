@@ -69,6 +69,19 @@ function gSettings(){const fileMode=location.protocol==='file:';
 /* ---------- Supabase: login + cloud sync ---------- */
 const CFG_KEY='rutinku-cfg',CFG_DEFAULT={url:'https://rigaggdlrqmlelmdwmzs.supabase.co',key:'sb_publishable_sKXcOfF50sE5qCPPIN3NEg_0VHvdX9C'};let CFG={...CFG_DEFAULT};try{const c=JSON.parse(localStorage.getItem(CFG_KEY));if(c&&c.url&&c.key)CFG=c}catch(e){}
 let sb=null,sbUser=null,sbState='off',sbErr='',sbBusy=false,sbDirty=false,sbT=null,sbLast=0,sbStarted=false,sbApplying=false;
+/* saving transfer quota:
+   - every minute only the row's updated_at is checked; the full data is downloaded only when it changed
+   - the timer background photo lives in its own columns (photo, photo_v) and is downloaded only when photo_v changes.
+     Needs supabase-photo.sql once; without those columns the photo simply stays inside data as before. */
+const SB_TABLE='rutinku_state';
+let sbSeen='',sbPhotoCols=null,sbPhotoSent=null;
+/* give a photo without a version one, so devices can tell photos apart */
+if(S.fbg?.type==='photo'&&S.fbg.img&&!S.fbg.v)S.fbg.v=Date.now();
+const photoV=o=>o?.fbg?.type==='photo'&&o.fbg.img?(o.fbg.v||1):0;
+/* what goes to the cloud: the app data, without the photo when it has its own columns */
+function cloudState(){if(!sbPhotoCols||S.fbg?.type!=='photo')return S;const c={...S,fbg:{...S.fbg}};delete c.fbg.img;return c}
+async function sbHasPhotoCols(){if(sbPhotoCols!==null)return sbPhotoCols;const {error}=await sb.from(SB_TABLE).select('photo_v').limit(1);sbPhotoCols=!error;return sbPhotoCols}
+async function sbFetchPhoto(){const {data,error}=await sb.from(SB_TABLE).select('photo,photo_v').eq('user_id',sbUser.id).maybeSingle();if(error)throw error;return data}
 try{const gt=JSON.parse(localStorage.getItem('rutinku-gtok')||'null');if(gt&&gt.e>Date.now()){gToken=gt.t;gExp=gt.e}}catch(e){}
 function loadSb(){return new Promise((res,rej)=>{if(window.supabase?.createClient)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load Supabase. Check your internet.'));document.head.appendChild(s)})}
 async function sbInit(){if(!CFG.url||!CFG.key){sbState='off';renderSync();return}
@@ -84,24 +97,37 @@ function onSession(s){if(!s){sbUser=null;sbState=sb?'signedout':'off';renderSync
   if(s.provider_token){gToken=s.provider_token;gExp=Date.now()+55*60000;try{localStorage.setItem('rutinku-gtok',JSON.stringify({t:gToken,e:gExp}))}catch(e){}gPull()}
   else if(gHasRt()&&!gReady())gPullSoon();
   if(!sbStarted){sbStarted=true;sbFirstSync()}renderSync();renderGStatus()}
-async function sbFetch(){const {data,error}=await sb.from('rutinku_state').select('data,updated_at').eq('user_id',sbUser.id).maybeSingle();if(error)throw error;return data}
-function applyRemote(d){const m=migrate(JSON.parse(JSON.stringify(d)));if(!m)return;m.filter=S.filter||'all';sbApplying=true;S=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}applyUI();applyFbg();setTab(S.tab);sbApplying=false}
+async function sbFetch(){const cols=await sbHasPhotoCols();const {data,error}=await sb.from(SB_TABLE).select('data,updated_at'+(cols?',photo_v':'')).eq('user_id',sbUser.id).maybeSingle();if(error)throw error;if(data&&cols&&sbPhotoSent===null)sbPhotoSent=data.photo_v||0;return data}
+async function applyRemote(d){const m=migrate(JSON.parse(JSON.stringify(d)));if(!m)return;
+  /* the cloud copy has no photo: reuse ours when it's the same version, otherwise download it once */
+  const rf=m.fbg;if(rf?.type==='photo'&&!rf.img){if(S.fbg?.type==='photo'&&S.fbg.v===rf.v&&S.fbg.img)rf.img=S.fbg.img;else{try{const p=await sbFetchPhoto();if(p?.photo)rf.img=p.photo}catch(e){}}}m.filter=S.filter||'all';sbApplying=true;S=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}applyUI();applyFbg();setTab(S.tab);sbApplying=false}
 async function sbFirstSync(){try{const row=await sbFetch();const mark='rutinku-sync-'+sbUser.id;
+    /* signing in: example to-dos you never touched go away; a device with only examples just takes the account's data */
+    const fresh=pristine();if(dropDemoTodos()){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+    if(fresh&&row){await applyRemote(row.data);sbSeen=row.updated_at;try{localStorage.setItem(mark,'1')}catch(e){}return}
     if(!row){await sbPush();try{localStorage.setItem(mark,'1')}catch(e){}return}
     const known=localStorage.getItem(mark)==='1';const rs=row.data?.savedAt||0,ls=S.savedAt||0;
-    if(!known&&ls>0){const when=t=>{if(!t)return'unknown';const d=new Date(t);return (ymd(d)===today()?'today':dLabel(ymd(d)))+' '+hhmm(t)},locNew=ls>rs;openSheet(`<h3>Which data should we keep?</h3><p class="sub" style="margin:-4px 0 12px">This device has data, and your account already has data in the cloud.</p><button class="opt ${locNew?'':'rec'}" id="sbUseCloud">${locNew?'':'<span class="rtag">Recommended</span>'}Use the cloud data<br><span class="sub">Your account data · last changed ${when(rs)}</span></button><button class="opt ${locNew?'rec':''}" id="sbUseLocal">${locNew?'<span class="rtag">Newer</span>':''}Keep this device's data<br><span class="sub">Last changed ${when(ls)} · replaces the cloud data</span></button>`);
-      $('#sbUseCloud').onclick=()=>{applyRemote(row.data);try{localStorage.setItem(mark,'1')}catch(e){}closeSheet()};
-      $('#sbUseLocal').onclick=()=>{SH2.open(`<h3>Overwrite cloud data?</h3><p class="sub" style="margin:-4px 0 14px">Your account data in the cloud will be replaced with this device's data. This can't be undone.</p><div class="act"><button class="ghost grow" id="owNo">Cancel</button><button class="yb grow danger-b" id="owYes" style="justify-content:center">Yes, overwrite</button></div>`);
+    if(!known&&ls>0){const when=t=>{if(!t)return'unknown';const d=new Date(t);return (ymd(d)===today()?'today':dLabel(ymd(d)))+' '+hhmm(t)},locNew=ls>rs;openSheet(`<h3>Which data should we keep?</h3><p class="sub shint">This device has data, and your account already has data in the cloud.</p><button class="opt ${locNew?'':'rec'}" id="sbUseCloud">${locNew?'':'<span class="rtag">Recommended</span>'}Use the cloud data<br><span class="sub">Your account data · last changed ${when(rs)}</span></button><button class="opt ${locNew?'rec':''}" id="sbUseLocal">${locNew?'<span class="rtag">Newer</span>':''}Keep this device's data<br><span class="sub">Last changed ${when(ls)} · replaces the cloud data</span></button>`);
+      $('#sbUseCloud').onclick=async()=>{await applyRemote(row.data);sbSeen=row.updated_at;try{localStorage.setItem(mark,'1')}catch(e){}closeSheet()};
+      $('#sbUseLocal').onclick=()=>{SH2.open(`<h3>Overwrite cloud data?</h3><p class="sub shint">Your account data in the cloud will be replaced with this device's data. This can't be undone.</p><div class="act"><button class="ghost grow" id="owNo">Cancel</button><button class="yb grow danger-b" id="owYes" style="justify-content:center">Yes, overwrite</button></div>`);
         $('#owNo').onclick=()=>SH2.close();$('#owYes').onclick=async()=>{SH2.close();try{localStorage.setItem(mark,'1')}catch(e){}closeSheet();await sbPush()}};return}
     try{localStorage.setItem(mark,'1')}catch(e){}
-    if(rs>ls)applyRemote(row.data);else if(ls>rs)await sbPush();else{sbLast=Date.now();renderSync()}}
+    if(rs>ls){await applyRemote(row.data);sbSeen=row.updated_at}else if(ls>rs)await sbPush();else{sbSeen=row.updated_at;sbLast=Date.now();renderSync()}}
   catch(e){sbErr=e.message||String(e);renderSync()}}
 async function sbPush(){if(!sb||!sbUser)return;if(sbBusy){sbDirty=true;return}sbBusy=true;renderSync();
-  const {error}=await sb.from('rutinku_state').upsert({user_id:sbUser.id,data:S,updated_at:new Date().toISOString()});
-  sbBusy=false;if(error){sbErr=error.message;sbDirty=true}else{sbErr='';sbLast=Date.now()}renderSync();
+  const cols=await sbHasPhotoCols().catch(()=>false),at=new Date().toISOString(),row={user_id:sbUser.id,data:cloudState(),updated_at:at};
+  /* the photo is sent only when it changed (or was removed) */
+  const pv=photoV(S);if(cols&&pv!==sbPhotoSent){row.photo=pv?S.fbg.img:null;row.photo_v=pv}
+  const {error}=await sb.from(SB_TABLE).upsert(row);
+  sbBusy=false;if(error){sbErr=error.message;sbDirty=true}else{sbErr='';sbLast=Date.now();sbSeen=at;if('photo_v' in row)sbPhotoSent=pv}renderSync();
   if(sbDirty&&!error){sbDirty=false;sbPush()}}
 function sbQueue(){if(sbApplying||!sbUser)return;clearTimeout(sbT);sbT=setTimeout(sbPush,1500)}
-async function sbPull(){if(!sbUser||sbBusy||sbT&&sbDirty)return;try{const row=await sbFetch();if(row&&(row.data?.savedAt||0)>(S.savedAt||0)&&!scrim.classList.contains('show')&&!P)applyRemote(row.data);sbLast=Date.now();renderSync()}catch(e){}}
+async function sbPull(){if(!sbUser||sbBusy||sbT&&sbDirty)return;try{
+  /* cheap check first: has the row changed since we last saw it? */
+  const {data:h,error}=await sb.from(SB_TABLE).select('updated_at').eq('user_id',sbUser.id).maybeSingle();if(error)throw error;
+  if(h&&h.updated_at!==sbSeen&&!scrim.classList.contains('show')&&!P){const row=await sbFetch();
+    if(row&&(row.data?.savedAt||0)>(S.savedAt||0))await applyRemote(row.data);if(row)sbSeen=row.updated_at}
+  sbLast=Date.now();renderSync()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbPull()});
 window.addEventListener('online',()=>{if(sbDirty||sbErr)sbPush()});
 setInterval(()=>{if(!document.hidden)sbPull()},60000);
@@ -109,7 +135,7 @@ function sbSignIn(){if(!sb)return;sb.auth.signInWithOAuth({provider:'google',opt
 async function sbSignOut(){const uid=sbUser?.id;clearTimeout(sbT);try{for(let i=0;i<20&&sbBusy;i++)await new Promise(r=>setTimeout(r,150));await sbPush()}catch(e){}
   try{await sb.auth.signOut()}catch(e){}gToken=null;gExp=0;
   try{localStorage.removeItem('rutinku-gtok');localStorage.removeItem(KEY);if(uid)localStorage.removeItem('rutinku-sync-'+uid)}catch(e){}
-  sbUser=null;sbStarted=false;sbState='signedout';
+  sbUser=null;sbStarted=false;sbState='signedout';sbSeen='';sbPhotoCols=null;sbPhotoSent=null;
   sbApplying=true;S=seed();sbApplying=false;try{closeSheet()}catch(e){}applyUI();applyFbg();setTab('routines');try{applyLite();renderSnd()}catch(e){}
   renderSync();renderGStatus()}
 function renderSync(){try{renderAvatars()}catch(e){}const el=$('#syncBox');if(!el)return;let x='';

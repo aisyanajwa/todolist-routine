@@ -4,7 +4,8 @@ const H=48;
 function itemsOn(day){const out=[],gids=new Set([...S.events,...S.todos].map(x=>x.gid).filter(Boolean));
   S.events.filter(e=>e.date===day).forEach(e=>out.push({k:'ev',id:e.id,title:e.title,allDay:e.allDay,start:e.allDay?0:toMin(e.start),end:e.allDay?0:toMin(e.end),color:e.color||'#3b74f0'}));
   S.todos.filter(t=>t.date===day).forEach(t=>{const c=cat(t.cat).color;if(t.time){const s=toMin(t.time);out.push({k:'task',id:t.id,title:t.title,start:s,end:Math.min(1440,s+(t.dur||30)),color:c,done:t.done})}else out.push({k:'task',id:t.id,title:t.title,allDay:true,color:c,done:t.done})});
-  S.routines.filter(r=>r.time&&routineOn(r,day)).forEach(r=>{const s=toMin(r.time);out.push({k:'rt',id:r.id,title:r.name,start:s,end:Math.min(1440,s+Math.max(15,Math.ceil(rTotal(r)/60))),color:'#f4cf2c'})});
+  S.routines.filter(r=>r.time&&routineOn(r,day)).forEach(r=>{const s=toMin(r.time);out.push({k:'rt',id:r.id,title:r.name,start:s,end:Math.min(1440,s+Math.max(15,Math.ceil(rTotal(r)/60))),color:'var(--y)'})});
+  S.acts.filter(a=>a.time&&routineOn(a,day)).forEach(a=>{const s=toMin(a.time);out.push({k:'act',id:a.id,title:a.name,start:s,end:Math.min(1440,s+Math.max(15,Math.ceil(a.sec/60))),color:'var(--y)'})});
   if(S.showFocus)S.logs.filter(l=>l.day===day).forEach(l=>{const s=new Date(l.start),e=new Date(l.end);const st=s.getHours()*60+s.getMinutes();out.push({k:'fx',id:l.id,title:l.title,sub:l.subj,start:st,end:Math.max(st+10,ymd(e)===day?e.getHours()*60+e.getMinutes():1440),color:l.color})});
   gEvents.forEach(g=>{if(gids.has(g.gid))return;if(g.allDay){if(g.date<=day&&day<(g.endDate||addDays(g.date,1)))out.push({k:'g',id:g.gid,title:g.title,allDay:true,color:'#7986cb'})}else if(g.date===day)out.push({k:'g',id:g.gid,title:g.title,start:g.start,end:g.end,color:'#7986cb'})});
   return out}
@@ -46,7 +47,7 @@ function renderGrid(v,sel){const n=v==='day'?1:v==='3day'?3:7,body=$('#calBody')
   html+=days.map((day,k)=>{const strips=mergeFx(per[k].filter(i=>i.k==='fx'));const its=lanes([...per[k].filter(i=>!i.allDay&&i.k!=='fx'),...strips.map((g,j)=>({k:'fxg',id:`${day}|${j}`,g,start:g.start,end:g.end,title:'Focus · '+short(g.total),color:g.items[0].color}))]);
     return `<div class="col ${day===t?'td':''}" data-day="${day}">${its.map(i=>{const top=i.start/60*H,h=Math.max(18,(i.end-i.start)/60*H-2),nn=i.n,side='rt2';
       if(i.k==='fxg'){const g=i.g;return `<button class="blk fx ${side}" style="--c:${esc(i.color)};top:${top}px;height:${h}px;left:calc(100% * ${i.lane} / ${nn} + 1px);width:calc(100% / ${nn} - 3px)" data-fx="${esc(i.id)}"><b>${esc(i.title)}</b>${h>34?`<span>${fromMin(g.start)}–${fromMin(g.end)}</span>`:''}<span class="tip"><b>Focus · ${short(g.total)}</b>${fromMin(g.start)}–${fromMin(g.end)}<br>${g.items.map(x=>`${esc(x.sub)} · ${esc(x.title)} <span style="opacity:.7">${short((x.end-x.start)*60000)}</span>`).join('<br>')}</span></button>`}
-      return `<button class="blk ${i.k==='rt'?'rt':''} ${i.done?'dn':''}" style="--c:${esc(i.color)};top:${top}px;height:${h}px;left:calc(100% * ${i.lane} / ${nn} + 1px);width:calc(100% / ${nn} - 3px)" data-open="${i.k}|${esc(i.id)}"><b>${esc(i.title)}</b>${h>34?`<span>${fromMin(i.start)}–${fromMin(i.end%1440===0&&i.end?1440:i.end).replace('24:00','00:00')}${i.sub?' · '+esc(i.sub):''}</span>`:''}</button>`}).join('')}${day===t?`<div class="nowl" style="top:${nowM/60*H}px"></div>`:''}</div>`}).join('');
+      return `<button class="blk ${i.k==='rt'||i.k==='act'?'rt':''} ${i.done?'dn':''}" style="--c:${esc(i.color)};top:${top}px;height:${h}px;left:calc(100% * ${i.lane} / ${nn} + 1px);width:calc(100% / ${nn} - 3px)" data-open="${i.k}|${esc(i.id)}"><b>${esc(i.title)}</b>${h>34?`<span>${fromMin(i.start)}–${fromMin(i.end%1440===0&&i.end?1440:i.end).replace('24:00','00:00')}${i.sub?' · '+esc(i.sub):''}</span>`:''}</button>`}).join('')}${day===t?`<div class="nowl" style="top:${nowM/60*H}px"></div>`:''}</div>`}).join('');
   body.innerHTML=`<div class="cgx" id="cgx" data-n="${n}" style="--tc:${tc}px;--dw:${dw}px;--D:${D}"><div class="cgg">${html}</div></div>`;
   const g=$('#cgx'),z=+(S.ui?.size||0.9);
   const fit=()=>{const r=g.getBoundingClientRect(),nav=$('nav.tabs').getBoundingClientRect().height;g.style.height=Math.max(260,(innerHeight-nav-r.top)/z)+'px'};fit();
@@ -72,20 +73,20 @@ g.addEventListener('touchstart',()=>{touching=true;calTouchAt=Date.now()},{passi
 }
 function setCalTitle(){const d=pd(S.calSel||today());$('#calTitle').textContent=`${(innerWidth<600?MON:MONL)[d.getMonth()]} ${d.getFullYear()}`}
 function renderMonth(sel){const f=pd(sel);f.setDate(1);const s=monday(ymd(f)),m=f.getMonth(),t=today();
-  const cells=[...Array(42)].map((_,k)=>{const day=addDays(s,k),dd=pd(day),its=itemsOn(day).filter(i=>i.k!=='rt'&&i.k!=='fx').sort((a,b)=>(a.allDay?-1:a.start)-(b.allDay?-1:b.start));
+  const cells=[...Array(42)].map((_,k)=>{const day=addDays(s,k),dd=pd(day),its=itemsOn(day).filter(i=>i.k!=='rt'&&i.k!=='act'&&i.k!=='fx').sort((a,b)=>(a.allDay?-1:a.start)-(b.allDay?-1:b.start));
     return `<div class="cell ${dd.getMonth()!==m?'out':''} ${day===t?'td':''}" data-goday="${day}"><span class="n">${dd.getDate()}</span>${its.slice(0,3).map(i=>`<button class="chipa ${i.done?'dn':''}" style="--c:${esc(i.color)}" data-open="${i.k}|${esc(i.id)}">${i.allDay?'':fromMin(i.start)+' '}${esc(i.title)}</button>`).join('')}${its.length>3?`<span class="more2">+${its.length-3} more</span>`:''}</div>`}).join('');
   $('#calBody').innerHTML=`<div class="mg">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="h">${x}</div>`).join('')}${cells}</div>`}
 function renderList(sel){const days=[...Array(14)].map((_,k)=>addDays(sel,k));
   const h=days.map(day=>{const its=itemsOn(day).sort((a,b)=>(a.allDay?-1:a.start)-(b.allDay?-1:b.start));if(!its.length)return'';
-    return `<div class="ldh">${dLabel(day)}</div><ul class="agenda">${its.map(i=>`<li><span class="h">${i.allDay?'':fromMin(i.start)}</span><button class="ev" style="--c:${esc(i.color)}" data-open="${i.k}|${esc(i.id)}"><div class="tt" style="${i.done?'text-decoration:line-through;color:var(--mut)':''}">${esc(i.title)}</div><div class="tm">${{ev:'Event',task:'Task',rt:'Routine',fx:'Focus',g:'Google Calendar'}[i.k]}${i.allDay?' · all day':` · ${fromMin(i.start)}–${fromMin(i.end)}`}</div></button></li>`).join('')}</ul>`}).join('');
+    return `<div class="ldh">${dLabel(day)}</div><ul class="agenda">${its.map(i=>`<li><span class="h">${i.allDay?'':fromMin(i.start)}</span><button class="ev" style="--c:${esc(i.color)}" data-open="${i.k}|${esc(i.id)}"><div class="tt" style="${i.done?'text-decoration:line-through;color:var(--mut)':''}">${esc(i.title)}</div><div class="tm">${{ev:'Event',task:'Task',rt:'Routine',act:'Activity',fx:'Focus',g:'Google Calendar'}[i.k]}${i.allDay?' · all day':` · ${fromMin(i.start)}–${fromMin(i.end)}`}</div></button></li>`).join('')}</ul>`}).join('');
   $('#calBody').innerHTML=h||'<div class="empty">Nothing in the next two weeks.</div>'}
 $('#calView').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;calJump=true;S.calView=b.dataset.v;save();renderCal();gPullSoon()};
 const step=k=>{const v=S.calView,sel=S.calSel||today();if(v==='month'){const d=pd(sel);d.setDate(1);d.setMonth(d.getMonth()+k);S.calSel=ymd(d)}else S.calSel=addDays(sel,k*({day:1,'3day':3,week:7,list:14}[v]));save();renderCal();gPullSoon()};
-$('#cFx').onclick=()=>{S.showFocus=!S.showFocus;save();renderCal()};
+$('#cFx').onclick=()=>{S.showFocus=!S.showFocus;save();renderCal();toast(S.showFocus?'Focus sessions now show on the calendar as thin coloured bars.':'Focus sessions hidden from the calendar.',{icon:IC.timer})};
 $('#cToday').onclick=()=>{calJump=true;calNow=true;S.calSel=today();calScrolled='';save();renderCal();renderPick();gPullSoon()};
 /* month picker + swipe */
 function renderPick(){const el=$('#mPick');if(el.hidden)return;const sel=S.calSel||today(),t=today(),d=pd(sel),m=d.getMonth(),f=new Date(d.getFullYear(),m,1),s=monday(ymd(f));
-  const cells=[...Array(42)].map((_,k)=>{const day=addDays(s,k),dd=pd(day);const its=itemsOn(day).filter(i=>i.k!=='rt'&&i.k!=='fx').slice(0,3);
+  const cells=[...Array(42)].map((_,k)=>{const day=addDays(s,k),dd=pd(day);const its=itemsOn(day).filter(i=>i.k!=='rt'&&i.k!=='act'&&i.k!=='fx').slice(0,3);
     return `<button data-pday="${day}" class="${dd.getMonth()!==m?'out':''} ${day===t?'td':''} ${day===sel?'sel':''}"><span>${dd.getDate()}</span><i>${its.map(i=>`<b style="--c:${esc(i.color)}"></b>`).join('')}</i></button>`}).join('');
   const chips=[];for(let k=-3;k<=9;k++){const x=new Date(d.getFullYear(),m+k,1);if(x.getMonth()===0&&k!==-3)chips.push(`<span class="yr">${x.getFullYear()}</span>`);chips.push(`<button data-pm="${ymd(x)}" class="${k===0?'on':''}">${MON[x.getMonth()]}</button>`)}
   el.innerHTML=`<div class="mp-grid">${['M','T','W','T','F','S','S'].map(x=>`<div class="h">${x}</div>`).join('')}${cells}</div><div class="mchips">${chips.join('')}</div>`;
@@ -127,7 +128,7 @@ $('#mPick').onclick=e=>{const dd=e.target.closest('[data-pday]'),pm=e.target.clo
   cb.addEventListener('contextmenu',e=>{if(e.target.closest('.col'))e.preventDefault()})}
 let cbSup=false;
 $('#calBody').addEventListener('click',e=>{if(cbSup){cbSup=false;return}
-  const fx=e.target.closest('[data-fx]');if(fx){e.stopPropagation();const[day,j]=fx.dataset.fx.split('|');const g=mergeFx(itemsOn(day).filter(i=>i.k==='fx'))[+j];if(g)openSheet(`<h3>Focus · ${short(g.total)}</h3><p class="sub">${dLabel(day)} · ${fromMin(g.start)}–${fromMin(g.end)}</p><ul class="log">${g.items.map(i=>`<li><span class="h">${fromMin(i.start)}–${fromMin(i.end)}</span><span>${esc(i.sub)} · ${esc(i.title)}</span><span class="d">${short((i.end-i.start)*60000)}</span></li>`).join('')}</ul><div class="act"><span class="grow"></span><button class="yb" id="fxOk">Close</button></div>`);$('#fxOk').onclick=closeSheet;return}
+  const fx=e.target.closest('[data-fx]');if(fx){e.stopPropagation();const[day,j]=fx.dataset.fx.split('|');const g=mergeFx(itemsOn(day).filter(i=>i.k==='fx'))[+j];if(g)openSheet(`<h3>Focus · ${short(g.total)}</h3><p class="sub">${dLabel(day)} · ${fromMin(g.start)}–${fromMin(g.end)}</p><ul class="log">${g.items.map(i=>`<li><span class="h">${fromMin(i.start)}–${fromMin(i.end)}</span><span>${esc(i.sub)} · ${esc(i.title)}</span><span class="d">${short((i.end-i.start)*60000)}</span></li>`).join('')}</ul><div class="act"><span class="grow"></span><button class="yb" id="fxOk">Done</button></div>`);$('#fxOk').onclick=closeSheet;return}
   const o=e.target.closest('[data-open]');if(o){e.stopPropagation();const[k,id]=o.dataset.open.split('|');openItem(k,id);return}
   const gd=e.target.closest('[data-goday]');if(gd){S.calSel=gd.dataset.goday;S.calView='day';save();renderCal();gPullSoon();return}
   const col=e.target.closest('.col');if(col){const y=(e.clientY-col.getBoundingClientRect().top)/(+(S.ui?.size||0.9));const m=Math.max(0,Math.min(1410,Math.floor(y/H*2)*30));newItem(col.dataset.day,fromMin(m))}});
@@ -135,17 +136,18 @@ function openItem(k,id){
   if(k==='ev')return editEvent(S.events.find(x=>x.id===id));
   if(k==='task')return editTodo(id);
   if(k==='rt')return editRoutine(id);
-  if(k==='fx'){const l=S.logs.find(x=>x.id===id);if(l)openSheet(`<h3>${esc(l.title)}</h3><p class="sub">Focus · ${esc(l.subj)} · ${hhmm(l.start)}–${hhmm(l.end)} (${short(l.end-l.start)})</p><div class="act"><button class="ghost danger" id="lDel">Delete log</button><span class="grow"></span><button class="yb" id="lOk">Close</button></div>`);$('#lOk').onclick=closeSheet;$('#lDel').onclick=()=>{S.logs=S.logs.filter(x=>x.id!==id);save();closeSheet();render()};return}
+  if(k==='act')return editActivity(id);
+  if(k==='fx'){const l=S.logs.find(x=>x.id===id);if(l)openSheet(`<h3>${esc(l.title)}</h3><p class="sub">Focus · ${esc(l.subj)} · ${hhmm(l.start)}–${hhmm(l.end)} (${short(l.end-l.start)})</p><div class="act"><button class="ghost danger" id="lDel">Delete log</button><span class="grow"></span><button class="yb" id="lOk">Done</button></div>`);$('#lOk').onclick=closeSheet;$('#lDel').onclick=()=>{S.logs=S.logs.filter(x=>x.id!==id);save();closeSheet();render()};return}
   if(k==='g'){const g=gEvents.find(x=>x.gid===id);if(g)editEvent(null,g)}}
 function newItem(day,time,endT){const end=endT||fromMin(Math.min(1439,toMin(time)+60));
-  openSheet(`<h3>Add to ${esc(dLabel(day))}${time?' · '+esc(time)+(endT?'–'+esc(endT):''):''}</h3><button class="opt" id="nEv">Event<br><span class="sub">A block on your calendar (class, meeting, date)</span></button><button class="opt" id="nTask">Task<br><span class="sub">A to-do with a deadline, shows in To-do too</span></button>`);
+  openSheet(`<h3>Add to ${esc(dLabel(day))}${time?' · '+esc(time)+(endT?'–'+esc(endT):''):''}</h3><button class="opt" id="nEv">Event<br><span class="sub">A block on your calendar (class, meeting, date)</span></button><button class="opt" id="nTask">Task<br><span class="sub">Something to do at this time. Turn on "Show in To-do list" if you also want it there</span></button>`);
   $('#nEv').onclick=()=>editEvent(null,null,{date:day,start:time||'09:00',end:time?end:'10:00'});
-  $('#nTask').onclick=()=>editTodo(null,{date:day,time:time||'',dur:endT?Math.max(15,toMin(endT)-toMin(time)):30})}
+  $('#nTask').onclick=()=>editTodo(null,{date:day,time:time||'',dur:endT?Math.max(15,toMin(endT)-toMin(time)):30,hideTodo:true})}
 $('#addCal').onclick=()=>{const t=today(),sel=S.calSel||t;const h=new Date().getHours();newItem(sel,fromMin(Math.min(23,h+1)*60))};
 function editEvent(ev,g,preset){
   const d=ev?{...ev}:g?{id:'',gid:g.gid,title:g.title,date:g.date,allDay:g.allDay,start:g.allDay?'09:00':fromMin(g.start),end:g.allDay?'10:00':fromMin(Math.min(1439,g.end)),color:'#7986cb'}:{id:nid(),gid:'',title:'',date:today(),allDay:false,start:'09:00',end:'10:00',color:PAL[0],...(preset||{})};
   const fromDrag=!!d.fromDrag;delete d.fromDrag;
-  openSheet(`<div class="dhead"><h3 style="margin:0">${ev||g?'Edit event':'New event'}</h3>${fromDrag?'<button class="lk" id="eAsTask">Make it a task</button>':''}</div>${g?'<p class="sub" style="margin:-6px 0 10px">From Google Calendar</p>':''}${fromDrag?'<div style="height:10px"></div>':''}
+  openSheet(`<div class="dhead"><h3>${ev||g?'Edit event':'New event'}</h3>${fromDrag?'<button class="lk" id="eAsTask">Make it a task</button>':''}</div>${g?'<p class="sub shint">From Google Calendar</p>':''}${fromDrag?'<div style="height:10px"></div>':''}
   <label class="fld">Title<input id="eTitle" value="${esc(d.title)}" placeholder="e.g. Bimbingan" ${ev||g?'':'data-focus'}></label>
   <div class="two"><label class="fld">Date<input id="eDate" type="date" value="${esc(d.date)}"></label><label class="sw" style="align-self:end;min-height:44px">All day<input type="checkbox" id="eAll" ${d.allDay?'checked':''}></label></div>
   <div class="two" id="eTimes" style="${d.allDay?'display:none':''}"><label class="fld">Start<input id="eStart" type="time" value="${esc(d.start)}"></label><label class="fld">End<input id="eEnd" type="time" value="${esc(d.end)}"></label></div>
@@ -154,7 +156,7 @@ function editEvent(ev,g,preset){
   <div class="act">${ev||g?'<button class="ghost danger" id="eDel">Delete</button>':''}${g&&g.link&&/^https:\/\//.test(g.link)?`<a class="ghost" href="${esc(g.link)}" target="_blank" rel="noopener">Open in Google</a>`:''}<span class="grow"></span><button class="ghost" id="eNo">Cancel</button><button class="yb" id="eOk">Save</button></div>`);
   $('#eAll').onchange=e=>{$('#eTimes').style.display=e.target.checked?'none':''};
   sheet.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{d.color=b.dataset.c;sheet.querySelectorAll('[data-c]').forEach(x=>x.style.outline=x===b?'3px solid var(--ink)':'0')});
-  const asT=$('#eAsTask');if(asT)asT.onclick=()=>{const st=$('#eStart').value||d.start,en=$('#eEnd').value||d.end;editTodo(null,{title:$('#eTitle').value.trim(),date:$('#eDate').value||d.date,time:st,dur:Math.max(15,toMin(en)-toMin(st))})};
+  const asT=$('#eAsTask');if(asT)asT.onclick=()=>{const st=$('#eStart').value||d.start,en=$('#eEnd').value||d.end;editTodo(null,{title:$('#eTitle').value.trim(),date:$('#eDate').value||d.date,time:st,dur:Math.max(15,toMin(en)-toMin(st)),hideTodo:true})};
   $('#eNo').onclick=closeSheet;
   const del=$('#eDel');if(del)del.onclick=()=>{if(ev){S.events=S.events.filter(x=>x.id!==ev.id);save();if(ev.gid)gDelete(ev.gid)}else if(g){gEvents=gEvents.filter(x=>x.gid!==g.gid);gDelete(g.gid)}closeSheet();render()};
   $('#eOk').onclick=()=>{d.title=$('#eTitle').value.trim();if(!d.title){$('#eTitle').focus();return}d.date=$('#eDate').value||today();d.allDay=$('#eAll').checked;d.start=$('#eStart').value||'09:00';d.end=$('#eEnd').value||'10:00';if(!d.allDay&&toMin(d.end)<=toMin(d.start))d.end=fromMin(Math.min(1439,toMin(d.start)+60));

@@ -1,4 +1,5 @@
 const KEY='rutinku-v1';
+const MUSIC_VOL_DEFAULT=35;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nid=()=>Math.random().toString(36).slice(2,9);
@@ -23,42 +24,70 @@ const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asi
 const PAL=['#3b74f0','#2fa37a','#e0703a','#a26bd9','#d6477a','#1c9fb5','#c9a000','#6b7280'];
 const PRIO={asap:{l:'High',c:'#e0493a',r:0},soon:{l:'Medium',c:'#d99500',r:1},chill:{l:'Low',c:'#2fa37a',r:2}};
 const prank=p=>PRIO[p]?.r??3;
-const IC={auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l5 5-5 5M13 7l5 5-5 5"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M8 5v14M16 5v14"/></svg>',resume:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>',check:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',more:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/></svg>',grip:'<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/></svg>'};
+const IC={auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l5 5-5 5M13 7l5 5-5 5"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M8 5v14M16 5v14"/></svg>',resume:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>',check:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',more:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/></svg>',x:'<svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',flame:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.4 3.6-8.3.3 1.7 1.2 3 2.4 3.6C12 7 13.3 4.6 15.6 3c-.3 3 1.3 4.6 2.4 6.4.9 1.4 1.5 2.9 1.5 4.6C19.5 18.2 16.3 21 12 21z"/><path d="M12 21c-1.7 0-2.9-1.2-2.9-2.9 0-1.9 1.6-2.8 2.3-4.4.9 1.2 3.5 2.3 3.5 4.4 0 1.7-1.2 2.9-2.9 2.9z"/></svg>',prev:'<svg class="ico" viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6z"/><path d="M6 5v14"/></svg>',next:'<svg class="ico" viewBox="0 0 24 24"><path d="M6 6l8 6-8 6z"/><path d="M18 5v14"/></svg>',loop:'<svg class="ico" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 12V10a4 4 0 0 1 4-4h12"/><path d="M7 21l-3-3 3-3"/><path d="M20 12v2a4 4 0 0 1-4 4H4"/></svg>',note:'<svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',wave:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>',timer:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',info:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>',chevL:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M15 6l-6 6 6 6"/></svg>',chevR:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M9 6l6 6-6 6"/></svg>',grip:'<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/></svg>'};
 const LIB0=[['Drink a glass of water',60],['Stretching',300],['Make the bed',120],['Shower',900],['Brush teeth',180],['Skincare',300],['Journal',600],['Meditate',300],['Plan the day',300],['Read',1200],['Check calendar',120],['Pray',600]];
+
+/* ---------- examples for a new device ----------
+   A few example items show how the app works. Each is marked demo with a signature of what it looked like,
+   so it still counts as an example only while you haven't changed it. Example to-do dates stay relative to
+   today (one due today, one overdue from yesterday), and untouched example to-dos are removed when you sign in. */
+const demoSig=x=>JSON.stringify([x.title??x.name,x.done??x.state,x.cat,x.prio,x.time,(x.steps||[]).map(s=>[s.name,s.sec])]);
+const asDemo=(o,rel=null)=>{o.demo={rel};o.demo.sig=demoSig(o);return o};
+const isDemo=x=>!!x?.demo&&demoSig(x)===x.demo.sig;
+function refreshDemo(o=S){(o.todos||[]).forEach(t=>{if(isDemo(t)&&t.demo.rel!==null)t.date=addDays(today(),t.demo.rel)})}
+/* nothing on this device but untouched examples */
+const pristine=()=>S.todos.every(isDemo)&&S.routines.every(isDemo)&&S.subjects.every(s=>s.items.every(isDemo))&&!S.logs.length&&!S.events.length&&!S.acts.length&&!S.musicLib.length;
+const dropDemoTodos=()=>{const n=S.todos.length;S.todos=S.todos.filter(t=>!isDemo(t));return n!==S.todos.length};
 
 function seed(){
   const t=today();
   const cats=[{id:'c1',name:'Work',color:'#3b74f0'},{id:'c2',name:'Study',color:'#2fa37a'},{id:'c4',name:'Personal',color:'#a26bd9'}];
-  const T=(title,cat,prio='',date='',time='',dur=0)=>({id:nid(),title,cat,prio,date,time,dur,done:false,doneAt:'',gid:''});
-  return {v:2,cats,
-    todos:[T('Reply to emails','c1','soon',t),T('Prepare weekly report','c1','asap',addDays(t,1)),
-      T('Review lecture notes','c2','',addDays(t,2),'10:00',60),T('Read one article','c2','chill'),
-      T('Buy groceries','c4','chill',t)],
+  const T=(title,cat,prio,rel)=>asDemo({id:nid(),title,cat,prio,date:addDays(t,rel),time:'',dur:0,done:false,doneAt:'',gid:''},rel);
+  return withDefaults({v:2,cats,
+    todos:[T('Buy groceries','c4','chill',0),T('Reply to emails','c1','soon',-1)],
     events:[],
-    subjects:[{id:'s1',name:'Study',color:'#3b74f0',items:[{id:nid(),title:'Read chapter 1',state:'todo',spent:0},{id:nid(),title:'Practice questions',state:'todo',spent:0}]},{id:'s2',name:'Work',color:'#2fa37a',items:[]}],
+    subjects:[{id:'s1',name:'Study',color:'#3b74f0',items:[asDemo({id:nid(),title:'Read chapter 1',state:'todo',spent:0})]},{id:'s2',name:'Work',color:'#2fa37a',items:[]}],
     logs:[],
-    routines:[{id:'r1',name:'Morning routine',time:'06:00',autoAll:true,voiceHalf:false,voice30:true,music:'',steps:[{id:nid(),name:'Stretch and drink a glass of water',sec:120,auto:true},{id:nid(),name:'Make the bed',sec:120,auto:true},{id:nid(),name:'Check the weather and today\'s plan',sec:120,auto:true}]},
-      {id:'r2',name:'Deep work session',time:'',autoAll:true,voiceHalf:true,voice30:true,music:'',steps:[{id:nid(),name:'Clear the desk',sec:120,auto:true},{id:nid(),name:'Focus block',sec:2700,auto:true},{id:nid(),name:'Short walk',sec:300,auto:false}]}],
+    routines:[asDemo({id:'r1',name:'Morning routine',time:'06:00',days:[0,1,2,3,4,5,6],autoAll:true,voiceHalf:false,voice30:true,music:'',steps:[{id:nid(),name:'Drink a glass of water',sec:60,auto:true},{id:nid(),name:'Stretching',sec:300,auto:true},{id:nid(),name:'Make the bed',sec:120,auto:true}]})],
     stepLib:LIB0.map(([name,sec])=>({name,sec})),
-    focus:{run:null,mode:'stop'},music:'',calSel:t,calView:'week',tab:'routines',todoView:'sections',filter:'all',collapsed:{},gClientId:'',gSyncTasks:true,savedAt:0};
+    focus:{run:null,mode:'stop'},music:'',calSel:t,calView:'week',tab:'routines',todoView:'sections',filter:'all',collapsed:{},gClientId:'',gSyncTasks:true,savedAt:0});
 }
 function migrate(o){
   if(!o)return null;
-  if(o.v===2)return o;
+  if(o.v===2)return withDefaults(o);
   if(o.v===1){
     o.v=2;o.events=[];o.stepLib=LIB0.map(([name,sec])=>({name,sec}));o.calView='week';o.todoView='sections';o.collapsed={};o.gClientId='';o.gSyncTasks=true;
     const tm={rutinitas:'routines',todo:'todo',focus:'focus',kalender:'calendar'};o.tab=tm[o.tab]||'routines';
     o.routines.forEach(r=>r.steps.forEach(s=>{s.sec=(s.min||5)*60;delete s.min;s.auto=!!(s.auto&&r.autoAll)}));
     o.todos.forEach(t=>{t.prio=t.prio||'';t.gid=t.gid||''});
-    return o}
+    return withDefaults(o)}
   return null;
 }
 let S;
 try{S=migrate(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=null}
 if(!S)S=seed();
+refreshDemo();
 if(!S.musicLib){S.musicLib=[];[S.music,...S.routines.map(r=>r.music)].filter(u=>/^https:\/\//.test(u||'')).forEach(u=>{if(!S.musicLib.some(x=>x.url===u))S.musicLib.push({url:u,name:''})});S.musicLib.forEach(m=>{if(!m.name)m.name=''})}
+/* defaults for newer fields (old saves get them on load) */
+function withDefaults(o){
+  o.musicLib=o.musicLib||[];o.musicLoop=o.musicLoop||'off';o.musicVol=o.musicVol??MUSIC_VOL_DEFAULT;
+  o.acts=o.acts||[];o.rcats=o.rcats||[];o.activity=o.activity||{};o.streakFix=o.streakFix||[];
+  return o}
+withDefaults(S);
 const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof sbQueue==='function')sbQueue()};
 const cat=id=>S.cats.find(c=>c.id===id)||{name:'No section',color:'#9a9ba4'};
+
+/* ---------- toast: small message in the corner ---------- */
+const TOAST_MS=3200;
+function toast(html,{ms=TOAST_MS,action,onAction,icon}={}){let box=document.getElementById('toasts');if(!box){box=document.createElement('div');box.id='toasts';box.setAttribute('role','status');box.setAttribute('aria-live','polite');document.body.appendChild(box)}
+  const t=document.createElement('div');t.className='toast';t.innerHTML=`${icon?`<span class="tic">${icon}</span>`:''}<span class="ttx">${html}</span>${action?`<button class="tact">${esc(action)}</button>`:''}`;
+  const close=()=>{t.classList.add('out');setTimeout(()=>t.remove(),250)};
+  if(action)t.querySelector('.tact').onclick=()=>{close();onAction&&onAction()};
+  box.appendChild(t);setTimeout(close,ms);return close}
+
+/* ---------- info button: tap the (i) to show or hide a short explanation ---------- */
+const infoBtn=(id,label='More info')=>`<button type="button" class="infob" data-info="${id}" aria-expanded="false" aria-controls="${id}" aria-label="${label}">${IC.info}</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(!b)return;const el=document.getElementById(b.dataset.info);if(!el)return;el.hidden=!el.hidden;b.setAttribute('aria-expanded',!el.hidden)});
 
 /* ---------- sheets ---------- */
 /* back button: close the top popup instead of leaving the app */

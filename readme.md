@@ -1,54 +1,95 @@
 # MyRoutine
 
-Routines, to-do, focus timer and calendar in one app. Built this for my AuDHD brain.
+Routines, to-do, focus timer and calendar in one app. Built this for my AuDHD.
 
-Still under development, project for my personal use. If you want to try you can email your Gmail address to najwa2484@gmail.com and I'll add you as a tester (login only works for added accounts). Sign in from the profile icon at the top right. Work best on mobile (in my opinion).
+Still under development, a project for my personal use. If you want to try it, email your Gmail address to najwa2484@gmail.com and I'll add you as a tester (login only works for added accounts). You can also use it without an account, your data then stays on that device. Works best on mobile (haven't fix desktop interface yet).
 
 **Link:** https://todolist-routine-web.vercel.app/
 
 ## Features
 
 ### Today
-- Everything for today in one place: routines, tasks and events, grouped into Morning, Daytime, Evening and Anytime
+- Everything for the day in one place: routines, activities, tasks, events and focus subtasks due that day
+- **By time** (Morning, Afternoon, Evening, Anytime) or **By type** (Routines, Activities, To-do, Focus, Events)
 - Overdue tasks at the top
-- Choose which tab the app opens on
+- Arrows or swipe to see yesterday, tomorrow or any other day, and "Back to today"
 
 ### Routines
 - Start a whole routine with one tap. When a step is done, the next one starts right away, so there's no gap to get distracted (works best for my ADHD tbh)
-- Visual timer for each step, with optional **auto-next**
-- Voice reminders at halftime and 30 seconds left
+- Visual timer for each step, with optional **auto-next** per step or for the whole routine
+- Optional **pause between steps** (3 to 15 seconds) with an "Up next" countdown
+- Voice for each step, at halftime and at 30 seconds left. Music gets quieter while the voice talks
 - **Short** version of a routine for busy days
 - Daily checklist: steps get checked as you go and reset the next day. Play starts from the first unchecked step
+- Start time and repeat days (scheduled routines show in Today and Calendar), or no time for flexible ones
+- **Templates**: morning, night wind-down, deep work, study session, workout
+- **Activities**: one timed step (like laundry) to play alone, schedule, or add to a routine
+- **Categories** (self-care, exercise, ...) to filter routines and activities
+- Saved steps, drag to reorder, duplicate and archive
 
 ### To-do
-- Tasks grouped in sections, or sorted by date or priority (High / Medium / Low)
-- Due dates and times, synced to Google Calendar
+- Tasks in sections, or sorted by date or priority (High / Medium / Low)
+- Due date, time and duration, synced to Google Calendar
+- Tasks made from the calendar stay calendar-only unless you turn on "Show in To-do list"
 - **Hide details** mode for when the list feels like too much
 
 ### Focus
-- Subjects split into subtasks. Tap a subject or subtask to start the timer
-- Logs how long you spent on each subtask, plus a daily focus log
-- Stopwatch or Pomodoro
-- Music from YouTube or Spotify (songs and playlists, with cover and title), saved music library
-- Built-in sounds: white, pink and brown noise, rain, waves, fan
-- Your own photo as the timer background (adjust darkness, position and zoom)
+- Subjects split into subtasks with estimated time, deadline and status (not done, half-done, done)
+- Tap a subject or subtask to start. **Stopwatch** or **Pomodoro 25/5**
+- **Pause** a session: subject time and the day's total stop until you resume (a forgotten pause ends by itself after an hour)
+- Show the day's total or the current timer as the big number
+- Focus log for any day (arrows, swipe, or History for the last 60 days)
+- Your own photo or a gradient as the timer background (adjust darkness, position and zoom)
+
+### Music and sounds
+- Save YouTube and Spotify links in a library split into **Songs** and **Playlists**. The title and cover fill in by themselves
+- Each group plays top to bottom (drag to reorder), with loop off / all / one. Previous and next also move inside a YouTube playlist
+- Separate music volume
+- YouTube songs and your own YouTube playlists play in full. Spotify plays in full only on a computer with Premium signed in; on phones it opens the Spotify app. YouTube Mix opens in YouTube
+- Sounds: rain, waves, river, forest, night, cave water (recordings, looped with no gap), plus fan and white, pink and brown noise. All levelled to the same loudness
 
 ### Calendar
 - Day, 3-day, week, month and list views
 - Two-way sync with Google Calendar
-- Add tasks or events from the calendar. Tap a slot, or hold and drag to pick the time
+- Add tasks or events: tap a slot, or hold and drag to pick the time
+- Show focus sessions on the calendar
+
+### Progress
+- **Streak** in the top bar: a day counts when you finish a task, a routine step or a minute of focus. A small note shows on the first open of the day
+- A missed day can be restored within 48 hours, once a week
+- This week per day, and this week vs last week (things done or focus time)
+
+### Settings
+- Theme (system, light, dark), accent colour, font and text size
+- Which tab the app opens on
+- Backup to a file and restore
+- Google sign-in to sync between phone and laptop
 
 ## Coming soon
 
-- **Progress**: see what you did each day (routines, tasks, focus time) and how it changes over time
 - **Desktop**: a better layout for laptop and desktop screens
 - **Advanced settings**: choose which tabs show in the bottom bar and reorder them
+- **Recurring tasks** (every day, week or month) and **subtasks** in To-do
+- **One thing at a time**: a calm screen that shows only the next task, for when everything feels like too much
+- **Monthly view in Progress**: a calendar heatmap of active days
+
+### In the phone app (Flutter)
+- **Notifications and alarms** that work when the app is closed: routine reminders, deadlines, end of a pomodoro
+- **Home screen widget**: streak, next routine, and a button to start focusing
+
+### Social (small and supportive)
+- **Focus together**: see who's focusing right now and join, so your timers run side by side. Open rooms too, so you don't need friends to use it
+- **Friends and nudges**: add friends with a link or code and send a nudge ("let's focus"), a few per day at most
+- **Shared lists**: to-do lists you share (group projects, groceries), with a notification when someone finishes or changes a task
+- **Streak together**: a day counts when both of you were active, and you can save a friend's streak
+- **Share a routine**: send a routine as a link that others can add in one tap
 
 ## Built with
 
 - **HTML, CSS, JavaScript** (no framework, no build step)
 - **Supabase**: Google login and data sync across devices
 - **Google Calendar API**: reads and writes your calendar events
+- **YouTube IFrame API and Spotify iFrame API**: music player
 - **Vercel**: web hosting
 
-Inspired by Routinery, Todoist and YPT.
+Sounds are from Pixabay (see `web/sounds/README.md`). Inspired by Routinery, Todoist and YPT. I've tried tons of productivity apps.

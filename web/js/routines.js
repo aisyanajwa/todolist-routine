@@ -1,31 +1,44 @@
 /* ---------- routines list ---------- */
 const rTotal=r=>r.steps.reduce((a,s)=>a+(+s.sec||0),0);
-let RV='all';
+let RV='all',RC='';
+const rcat=id=>S.rcats.find(c=>c.id===id);
+const catOk=x=>!RC||x.cat===RC;
 $('#rView').onclick=e=>{const b=e.target.closest('[data-v]');if(b){RV=b.dataset.v;renderRoutines()}};
-function routineCard(r,o={}){const col=S.rcol?.[r.id],dn=rDone(r),nd=r.steps.filter(s=>dn.has(s.id)).length;return `<div class="rcard" data-ropen="${r.id}"><div class="rhead"><button class="tg ${col?'shut':''}" data-rcol="${r.id}" aria-label="${col?'Show steps':'Hide steps'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><div class="rtt"><h3>${esc(r.name)}</h3><div class="rmeta">${r.time&&!o.noTime?esc(r.time)+' · ':''}${daysLabel(r)&&daysLabel(r)!=='Daily'?esc(daysLabel(r))+' · ':''}${Math.round(rTotal(r)/60)}m · ${nd?(nd===r.steps.length?'<b class="alld">All done today</b>':`${nd}/${r.steps.length} done`):`${r.steps.length} steps`}</div></div><div class="racts"><button class="edb" data-short="${r.id}">${r.short?.length?'<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor"><path d="M7 5v14l12-7z"/></svg>Short · '+Math.round(shortTotal(r)/60)+'m':'+ Short'}</button><button class="play" data-play="${r.id}" aria-label="Start ${esc(r.name)}">${IC.play}</button></div></div>
-  ${col?'':`<ul class="steps">${r.steps.map(s=>stepRow(r,s,dn)).join('')}</ul>`}</div>`}
+function routineCard(r,o={}){const col=S.rcol?.[r.id],dn=o.plain?new Set():rDone(r),c=rcat(r.cat),nd=r.steps.filter(s=>dn.has(s.id)).length;return `<div class="rcard" data-ropen="${r.id}"><div class="rhead"><button class="tg ${col?'shut':''}" data-rcol="${r.id}" aria-label="${col?'Show steps':'Hide steps'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><div class="rtt"><h3>${esc(r.name)}</h3><div class="rmeta">${c?`<span class="rct" style="--c:${esc(c.color)}">${esc(c.name)}</span>`:''}${r.time&&!o.noTime?esc(r.time)+' · ':''}${daysLabel(r)&&daysLabel(r)!=='Daily'?esc(daysLabel(r))+' · ':''}${Math.round(rTotal(r)/60)}m · ${nd?(nd===r.steps.length?'<b class="alld">All done today</b>':`${nd}/${r.steps.length} done`):`${r.steps.length} steps`}</div></div><div class="racts"><button class="edb" data-short="${r.id}">${r.short?.length?'<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor"><path d="M7 5v14l12-7z"/></svg>Short · '+Math.round(shortTotal(r)/60)+'m':'+ Short'}</button><button class="play" data-play="${r.id}" aria-label="Start ${esc(r.name)}">${IC.play}</button></div></div>
+  ${col?'':`<ul class="steps">${r.steps.map(s=>stepRow(r,s,dn,o.plain)).join('')}</ul>`}</div>`}
 function renderRoutines(){
-  const L=$('#routineList'),act=S.routines.filter(r=>!r.archived&&(RV==='all'||(RV==='sched'?!!r.time:!r.time))),arc=S.routines.filter(r=>r.archived);document.querySelectorAll('#rView button').forEach(b=>b.classList.toggle('on',b.dataset.v===RV));$('#rSub').textContent=`${act.length} routine${act.length===1?'':'s'} · tap one to open`;
-  let out=act.map(r=>routineCard(r)).join('')||`<div class="empty">${RV==='sched'?'No scheduled routines. Give a routine a start time to see it here.':RV==='flex'?'No flexible routines. Routines without a start time show here.':'No routines yet. Add one, like a morning routine.'}</div>`;
+  const L=$('#routineList'),viewOk=r=>RV==='all'||(RV==='sched'?!!r.time:!r.time),act=S.routines.filter(r=>!r.archived&&viewOk(r)&&catOk(r)),arc=S.routines.filter(r=>r.archived);
+  if(RC&&!rcat(RC))RC='';renderRcats();document.querySelectorAll('#rView button').forEach(b=>b.classList.toggle('on',b.dataset.v===RV));$('#rSub').textContent=`${act.length} routine${act.length===1?'':'s'} · tap one to open`;
+  let out=act.map(r=>routineCard(r)).join('')||`<div class="empty">${RV==='sched'?'No scheduled routines. Give a routine a start time to see it here.':RV==='flex'?'No flexible routines. Routines without a start time show here.':'No routines yet. Add one, or <button class="lk" data-tplopen>start from a template</button>.'}</div>`;
   if(arc.length)out+=`<details class="donebox"><summary>Archived (${arc.length})</summary>${arc.map(r=>`<div class="task"><div class="tb"><div class="tt">${esc(r.name)}</div><div class="tm">${r.steps.length} steps</div></div><button class="edb" data-unarc="${r.id}">Unarchive</button></div>`).join('')}</details>`;
+  const acts=S.acts.filter(a=>viewOk(a)&&catOk(a));
+  out+=`<div class="grp"><h2>Activities</h2><span class="c">${acts.length||''}</span><span class="sp"></span><button class="edb" data-newact>+ Activity</button></div>`+(acts.map(actRow).join('')||`<div class="empty">One timed step, like laundry or a walk. Play it on its own, schedule it, or add it to a routine.</div>`);
   L.innerHTML=out;
 }
+/* category chips above the list (only when categories exist) */
+function renderRcats(){const el=$('#rCats');if(!el)return;if(!S.rcats.length){el.innerHTML='';el.hidden=true;return}el.hidden=false;
+  el.innerHTML=`<button class="pill ${RC?'':'on'}" data-rc="">All</button>${S.rcats.map(c=>`<button class="pill ${RC===c.id?'on':''}" data-rc="${c.id}"><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')}<button class="pill ghostp" data-rcedit>Edit</button>`}
+$('#rCats').onclick=e=>{if(e.target.closest('[data-rcedit]')){manageCats();return}const b=e.target.closest('[data-rc]');if(!b)return;RC=b.dataset.rc;renderRoutines()};
 const rDone=r=>{const x=S.rdone?.[r.id];return new Set(x&&x.d===today()?x.ids:[])};
-const setDone=(rid,sid,on)=>{S.rdone=S.rdone||{};const t=today();let x=S.rdone[rid];if(!x||x.d!==t)x=S.rdone[rid]={d:t,ids:[]};x.ids=x.ids.filter(i=>i!==sid);if(on)x.ids.push(sid);save()};
-const stepRow=(r,s,dn)=>`<li class="${dn.has(s.id)?'sdone':''}"><button class="sck ${dn.has(s.id)?'on':''}" data-sck="${r.id}|${s.id}" aria-label="Mark ${esc(s.name)} done">${dn.has(s.id)?IC.check:''}</button><span class="sn">${esc(s.name)}</span>${s.auto&&s.sec?`<span class="ai" title="Auto-next: goes to the next step by itself">${IC.auto}</span>`:''}<span class="m">${fm(s.sec)}</span></li>`;
+const setDone=(rid,sid,on)=>{S.rdone=S.rdone||{};const t=today();let x=S.rdone[rid];if(!x||x.d!==t)x=S.rdone[rid]={d:t,ids:[]};const had=x.ids.includes(sid);x.ids=x.ids.filter(i=>i!==sid);if(on)x.ids.push(sid);if(had!==on)logActivity('step',on?1:-1);save()};
+const stepRow=(r,s,dn,plain)=>`<li class="${dn.has(s.id)?'sdone':''}">${plain?'<span class="sck ghostck" aria-hidden="true"></span>':`<button class="sck ${dn.has(s.id)?'on':''}" data-sck="${r.id}|${s.id}" aria-label="Mark ${esc(s.name)} done">${dn.has(s.id)?IC.check:''}</button>`}<span class="sn">${esc(s.name)}</span>${s.auto&&s.sec?`<span class="ai" title="Auto-next: goes to the next step by itself">${IC.auto}</span>`:''}<span class="m">${fm(s.sec)}</span></li>`;
 const shortSteps=r=>(r.short||[]).map(x=>{const s=r.steps.find(y=>y.id===x.id);return s?{...s,sec:x.sec}:null}).filter(Boolean);
 const shortTotal=r=>shortSteps(r).reduce((a,s)=>a+s.sec,0);
 $('#routineList').addEventListener('click',e=>{const rc=e.target.closest('[data-rcol]');if(rc){S.rcol=S.rcol||{};S.rcol[rc.dataset.rcol]=!S.rcol[rc.dataset.rcol];save();renderRoutines();return}
   const p=e.target.closest('[data-play]');if(p){startRoutine(p.dataset.play);return}
   const sc=e.target.closest('[data-sck]');if(sc){toggleStep(sc);return}
   const sh=e.target.closest('[data-short]');if(sh){const r=S.routines.find(x=>x.id===sh.dataset.short);if(r.short?.length)startRoutine(r.id,true);else editShort(r.id);return}
+  if(e.target.closest('[data-newact]')){editActivity(null);return}
+  if(e.target.closest('[data-tplopen]')){pickTemplate();return}
+  const ap=e.target.closest('[data-aplay]');if(ap){startRoutine(ap.dataset.aplay);return}
+  const ao=e.target.closest('[data-aopen]');if(ao){editActivity(ao.dataset.aopen);return}
   const ua=e.target.closest('[data-unarc]');if(ua){S.routines.find(x=>x.id===ua.dataset.unarc).archived=false;save();renderRoutines();return}
   const o=e.target.closest('[data-ropen]');if(o)routineDetail(o.dataset.ropen)});
-dragSort($('#routineList'),{rowSel:'.rcard',findList:()=>$('#routineList'),onDrop:()=>{const ids=[...document.querySelectorAll('#routineList .rcard')].map(e=>e.dataset.ropen);const vis=S.routines.filter(r=>ids.includes(r.id));const slots=S.routines.map((r,i)=>ids.includes(r.id)?i:-1).filter(i=>i>=0);const sorted=ids.map(id=>vis.find(r=>r.id===id));const out=S.routines.slice();slots.forEach((s,k)=>out[s]=sorted[k]);S.routines=out;save();renderRoutines()}});
+dragSort($('#routineList'),{rowSel:'.rcard',skip:'.arow',findList:()=>$('#routineList'),onDrop:()=>{const ids=[...document.querySelectorAll('#routineList .rcard')].map(e=>e.dataset.ropen);const vis=S.routines.filter(r=>ids.includes(r.id));const slots=S.routines.map((r,i)=>ids.includes(r.id)?i:-1).filter(i=>i>=0);const sorted=ids.map(id=>vis.find(r=>r.id===id));const out=S.routines.slice();slots.forEach((s,k)=>out[s]=sorted[k]);S.routines=out;save();renderRoutines()}});
 function toggleStep(b){const[rid,sid]=b.dataset.sck.split('|');const on=!b.classList.contains('on');setDone(rid,sid,on);b.classList.toggle('on',on);b.innerHTML=on?IC.check:'';b.closest('li').classList.toggle('sdone',on);renderRoutines();if(S.tab==='today')renderToday()}
 function routineDetail(id){const r=S.routines.find(x=>x.id===id);if(!r)return;const tot=rTotal(r),st=r.time?toMin(r.time):null;
-  openSheet(`<div class="dhead"><h3 style="margin:0">${esc(r.name)}</h3><button class="ib" id="rdMore" aria-label="More">${IC.more}</button><div class="menu" id="rdMenu" hidden><button data-m="edit">Edit routine</button><button data-m="dup">Duplicate</button><button data-m="arc">Archive</button><button data-m="del" class="danger">Delete</button></div></div>
-  <p class="sub" style="margin:2px 0 10px">${st!==null?`${fromMin(st)} – ${fromMin((st+Math.round(tot/60))%1440)} · `:''}${Math.round(tot/60)}m · ${r.steps.length} steps</p>
+  openSheet(`<div class="dhead"><h3>${esc(r.name)}</h3><button class="ib" id="rdMore" aria-label="More">${IC.more}</button><div class="menu" id="rdMenu" hidden><button data-m="edit">Edit routine</button><button data-m="dup">Duplicate</button><button data-m="arc">Archive</button><button data-m="del" class="danger">Delete</button></div></div>
+  <p class="sub shint">${st!==null?`${fromMin(st)} – ${fromMin((st+Math.round(tot/60))%1440)} · `:''}${Math.round(tot/60)}m · ${r.steps.length} steps</p>
   <button class="shortbtn" id="rdShort">${r.short?.length?`Short · ${shortSteps(r).length} steps · ${Math.round(shortTotal(r)/60)}m`:'+ Short version'}</button>
   <ul class="steps" id="rdSteps" style="margin-top:8px">${(()=>{const dn=rDone(r);return r.steps.map(s=>stepRow(r,s,dn)).join('')})()}</ul>
   <div class="act" style="margin-top:16px">${r.short?.length?`<button class="ghost" id="rdGoShort">${IC.resume}Start short</button>`:''}<button class="yb grow" id="rdGo" style="justify-content:center;min-height:52px">${IC.resume}Start timer · ends ${hhmm(Date.now()+tot*1000)}</button></div>`);
@@ -50,7 +63,22 @@ function editShort(id){const r=S.routines.find(x=>x.id===id);const cur=new Map((
     $('#shOk').onclick=()=>{r.short=st.filter(s=>s.on).map(s=>({id:s.id,sec:s.sec}));save();SH2.close();refresh()}};
   const refresh=()=>{render();if(scrim.classList.contains('show')&&$('#rdShort'))routineDetail(id)};
   draw()}
-$('#addRoutine').onclick=()=>editRoutine(null);
+function addChooser(){openSheet(`<h3>Add</h3><div class="opt optsplit"><button class="optmain" id="nRt">Routine<br><span class="sub">A group of steps that play one after another</span></button><button class="edb" id="nTpl">+ Add from template</button></div><button class="opt" id="nAct">Activity<br><span class="sub">Just one timed step, like laundry or a walk</span></button>`);
+  $('#nRt').onclick=()=>editRoutine(null);$('#nTpl').onclick=pickTemplate;$('#nAct').onclick=()=>editActivity(null)}
+
+/* ---------- routine templates ---------- */
+const MIN=60;
+const ROUTINE_TEMPLATES=[
+  {name:'Morning routine',time:'06:00',steps:[['Drink a glass of water',1],['Stretching',5],['Make the bed',2],['Shower',10],['Plan the day',5]]},
+  {name:'Night wind-down',time:'21:30',steps:[['Tidy up',5],['Skincare',5],['Journal',5],['Read',15]]},
+  {name:'Deep work',time:'',gap:5,steps:[['Clear the desk',2],['Focus block',45],['Short walk',5]]},
+  {name:'Study session',time:'',gap:5,steps:[['Review notes',10],['Practice questions',25],['Break',5],['Summarise what you learned',10]]},
+  {name:'Workout',time:'',gap:10,steps:[['Warm-up',5],['Workout',25],['Cool down',5],['Drink water',1]]}];
+const tplMin=t=>t.steps.reduce((a,[,m])=>a+m,0);
+function pickTemplate(){openSheet(`<h3>Templates</h3><p class="sub shint">Pick one, then change the steps and times to fit you.</p>${ROUTINE_TEMPLATES.map((t,i)=>`<button class="opt tpl" data-tpl="${i}"><span class="tpln">${esc(t.name)}<small>${t.steps.length} steps · ${tplMin(t)} min${t.time?' · '+t.time:''}</small></span><span class="sub">${esc(t.steps.map(([n])=>n).join(', '))}</span></button>`).join('')}`);
+  sheet.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{const t=ROUTINE_TEMPLATES[+b.dataset.tpl];
+    editRoutine(null,{name:t.name,time:t.time,days:t.time?[0,1,2,3,4,5,6]:[],gap:t.gap||0,steps:t.steps.map(([name,m])=>({id:nid(),name,sec:m*MIN,auto:true}))})})}
+$('#addRoutine').onclick=addChooser;
 
 /* ---------- duration picker ---------- */
 function pickDuration(sec,cb){
@@ -70,9 +98,9 @@ const WD=[[1,'M'],[2,'T'],[3,'W'],[4,'T'],[5,'F'],[6,'S'],[0,'S']],WDN=['Sun','M
 const rDays=r=>Array.isArray(r.days)?r.days:(r.time?[0,1,2,3,4,5,6]:[]);
 const routineOn=(r,day)=>!r.archived&&rDays(r).includes(pd(day).getDay());
 function daysLabel(r){const a=[...rDays(r)].sort();if(!a.length)return'';if(a.length===7)return'Daily';if(a.join()==='1,2,3,4,5')return'Weekdays';if(a.join()==='0,6')return'Weekends';return WD.filter(([d])=>a.includes(d)).map(([d])=>WDN[d]).join(', ')}
-function editRoutine(id){
+function editRoutine(id,preset){
   const r=S.routines.find(x=>x.id===id);
-  draft=r?JSON.parse(JSON.stringify(r)):{id:nid(),name:'',time:'',autoAll:true,voiceHalf:false,voice30:true,music:'',steps:[]};
+  draft=r?JSON.parse(JSON.stringify(r)):{id:nid(),name:'',time:'',autoAll:true,voiceHalf:false,voice30:true,music:'',steps:[],...(preset||{})};
   draft._exists=!!r;qSec=300;drawRoutineSheet();
 }
 const libFind=n=>S.stepLib.find(x=>x.name.toLowerCase()===n.trim().toLowerCase());
@@ -81,14 +109,16 @@ function drawRoutineSheet(){
   openSheet(`<h3>${d._exists?'Edit routine':'New routine'}</h3>
   <div class="two"><label class="fld">Name<input id="rName" value="${esc(d.name)}" placeholder="Morning routine" ${d._exists?'':'data-focus'}></label><label class="fld">Start time<input id="rTime" type="time" value="${esc(d.time)}"></label></div>
   <div class="fld" style="margin-top:2px">Repeat on<div class="dayp" id="rDays">${WD.map(([i,l])=>`<button type="button" data-d="${i}" class="${rDays(d).includes(i)?'on':''}" aria-label="${WDN[i]}">${l}</button>`).join('')}</div><small class="sub" id="rDaysHint" style="margin:4px 0 0"></small></div>
+  ${catField(d)}
   <div class="grp" style="margin-top:6px"><h2>Steps</h2><span class="c">${d.steps.length} · ${Math.round(rTotal(d)/60)} min</span><span class="sp"></span><button class="lk" id="fromSaved" style="font-size:14px;min-height:36px">+ From saved steps</button></div>
-  <div class="rsteps" id="rSteps">${d.steps.map(s=>`<div class="srow" data-id="${s.id}"><span class="grip" aria-label="Hold and drag to reorder">${IC.grip}</span><input class="nm" data-k="name" value="${esc(s.name)}" aria-label="Step name"><button class="dchip" data-dur>${fsec(s.sec)}</button><button class="anx ${s.auto?'on':''}" data-anx aria-pressed="${s.auto}" title="Go to the next step automatically">Auto-next</button><button class="xb" data-del aria-label="Remove step">×</button></div>`).join('')||'<div class="empty" style="padding:12px">Add your first step below.</div>'}</div>
+  <div class="rsteps" id="rSteps">${d.steps.map(s=>`<div class="srow" data-id="${s.id}"><span class="grip" aria-label="Hold and drag to reorder">${IC.grip}</span><input class="nm" data-k="name" value="${esc(s.name)}" aria-label="Step name"><button class="dchip" data-dur>${fsec(s.sec)}</button><button class="anx ${s.auto?'on':''}" data-anx aria-pressed="${s.auto}" title="Go to the next step automatically">Auto-next</button><button class="xb" data-del aria-label="Remove ${esc(s.name)}">${IC.x}</button></div>`).join('')||'<div class="empty" style="padding:12px">Add your first step below.</div>'}</div>
   <div class="qbar"><input id="qName" placeholder="Add a step…" autocomplete="off" ${d._exists?'':''}><button class="dchip" id="qDur">${fsec(qSec)}</button><button class="yb" id="qAdd" style="min-height:40px;padding:0 14px">Add</button></div>
   <div class="sugg" id="sugg"></div>
   <div class="setc">
    <label class="srx"><span>Auto start all<small>Every step moves on by itself</small></span><input type="checkbox" class="swi" id="rAuto" ${d.steps.length&&d.steps.every(s=>s.auto)?'checked':''}></label>
    <label class="srx"><span>Voice at halftime</span><input type="checkbox" class="swi" id="vHalf" ${d.voiceHalf?'checked':''}></label>
    <label class="srx"><span>Voice at 30 sec left</span><input type="checkbox" class="swi" id="v30" ${d.voice30?'checked':''}></label>
+   <div class="srx stack"><span>Pause between steps<small>A short countdown before the next step starts</small></span>${gapTog(d.gap||0)}</div>
    <div class="srx"><span>Music</span><button class="edb" id="rMusic">${d.music?esc(mName(d.music)):'Choose'}</button></div>
   </div>
   <div class="act">${d._exists?'<button class="ghost danger" id="rDel">Delete</button>':''}<span class="grow"></span><button class="ghost" id="rCancel">Cancel</button><button class="yb" id="rSave">Save</button></div>`);
@@ -121,6 +151,7 @@ function drawRoutineSheet(){
   $('#rAuto').onchange=e=>{sync();d.steps.forEach(s=>s.auto=e.target.checked);sheet.querySelectorAll('[data-anx]').forEach(c=>c.classList.toggle('on',e.target.checked))};
   $('#rMusic').onclick=()=>musicPicker(d.music,u=>{d.music=u;$('#rMusic').textContent=u?mName(u):'Choose'});
   $('#vHalf').onchange=e=>{d.voiceHalf=e.target.checked};
+  bindGap(v=>d.gap=v);bindCat(d,()=>{sync();drawRoutineSheet()});
   $('#v30').onchange=e=>{d.voice30=e.target.checked};
   $('#rCancel').onclick=closeSheet;
   if(d._exists)$('#rDel').onclick=e=>{if(e.currentTarget.dataset.sure){S.routines=S.routines.filter(x=>x.id!==d.id);save();closeSheet();render()}else{e.currentTarget.dataset.sure=1;e.currentTarget.textContent='Tap again to delete'}};
@@ -133,42 +164,55 @@ function drawRoutineSheet(){
 
 /* ---------- audio + voice ---------- */
 let AC=null;
-const chime=(f=880)=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;[f,f*1.5].forEach((fr,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=fr;o.type='sine';g.gain.setValueAtTime(0,t+k*.18);g.gain.linearRampToValueAtTime(.25,t+k*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+k*.18+.9);o.connect(g).connect(AC.destination);o.start(t+k*.18);o.stop(t+k*.18+1)})}catch(e){}};
+const chime=(f=880)=>{duckFor(CHIME_MS);try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;[f,f*1.5].forEach((fr,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=fr;o.type='sine';g.gain.setValueAtTime(0,t+k*.18);g.gain.linearRampToValueAtTime(.25,t+k*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+k*.18+.9);o.connect(g).connect(AC.destination);o.start(t+k*.18);o.stop(t+k*.18+1)})}catch(e){}};
 let VOICE=null;const pickVoice=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const pref=['Google US English','Samantha','Microsoft Aria','Microsoft Jenny','Microsoft Zira','Karen','Victoria','Susan','Hazel','Google UK English Female','Female'];for(const p of pref){const v=vs.find(x=>x.name.includes(p));if(v){VOICE=v;return}}VOICE=vs[0]||null}catch(e){}};
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-const say=txt=>{try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(VOICE)u.voice=VOICE;u.pitch=1.1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+/* the voice and chimes always sit above the music: music is lowered while they play */
+const VOICE_MS_PER_CHAR=75,VOICE_MS_MIN=900,CHIME_MS=1200;
+const say=txt=>{try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(VOICE)u.voice=VOICE;u.pitch=1.1;duckFor(VOICE_MS_MIN+txt.length*VOICE_MS_PER_CHAR);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
 let wake=null;
 const keepAwake=async on=>{try{if(on&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}if(!on&&wake){await wake.release();wake=null}}catch(e){}};
 
 /* ---------- player ---------- */
 let P=null;const C=2*Math.PI*44;$('#pArc').style.strokeDasharray=C;
-function startRoutine(id,short){const r=S.routines.find(x=>x.id===id);if(!r||!r.steps.length)return;let list=short&&r.short?.length?shortSteps(r):r.steps;const dn=rDone(r),left=list.filter(s=>!dn.has(s.id));if(left.length)list=left;
+const liveR=id=>S.routines.find(x=>x.id===id)||S.acts.find(x=>x.id===id);
+/* an activity plays like a one-step routine */
+const actAsRoutine=a=>({...a,steps:[{id:a.id,name:a.name,sec:a.sec,auto:false}]});
+function startRoutine(id,short){const a=S.acts.find(x=>x.id===id);const r=a?actAsRoutine(a):S.routines.find(x=>x.id===id);if(!r||!r.steps.length)return;let list=short&&r.short?.length?shortSteps(r):r.steps;const dn=rDone(r),left=list.filter(s=>!dn.has(s.id));if(left.length)list=left;
   chime(660);
   P={r,steps:list.map(s=>({...s,ms:s.sec*1000})),i:0,doneN:0,t0:Date.now(),paused:0,pauseAt:0,flags:{},started:Date.now()};
   $('#pFin').style.display='none';$('#pMain').style.display='contents';if(!$('#player').classList.contains('show'))histPush();$('#player').classList.add('show');keepAwake(true);beginStep();drawPlayer()}
 const stepEl=()=>P.paused?P.pauseAt-P.t0:Date.now()-P.t0;
-function beginStep(){P.t0=Date.now();P.paused=0;P.flags={};const s=P.steps[P.i];$('#pName').textContent=s.name;if(!P.mute)say(s.name)}
+function beginStep(quiet){P.wait=null;P.t0=Date.now();P.paused=0;P.flags={};const s=P.steps[P.i];$('#pName').textContent=s.name;$('#player').classList.remove('waiting');if(!P.mute&&!quiet)say(s.name)}
+/* optional countdown between steps (routine setting "Pause between steps") */
+function beginWait(sec){P.wait={ms:sec*1000,t0:Date.now()};P.paused=0;const s=P.steps[P.i];$('#pName').textContent=s.name;$('#player').classList.add('waiting');if(!P.mute)say('Next, '+s.name)}
+const waitLeft=()=>P.wait.ms-((P.paused?P.pauseAt:Date.now())-P.wait.t0);
 const autoOn=s=>s.auto&&s.ms>0;
-function nextStep(skipped){P.doneN+=skipped?0:1;if(!skipped&&P.steps[P.i])setDone(P.r.id,P.steps[P.i].id,true);P.i++;if(P.i>=P.steps.length){finish();return}chime(880);beginStep();drawPlayer()}
-function finish(){const mins=Math.round((Date.now()-P.started)/60000);$('#pMain').style.display='none';$('#pFin').style.display='block';$('#pFinTxt').textContent=`${P.r.name}: ${P.doneN} of ${P.steps.length} steps in ${mins} min.`;if(!P.mute)say('Routine complete. Nice work.');chime(990);keepAwake(false);P.over=true;drawProg()}
+function nextStep(skipped){P.doneN+=skipped?0:1;if(!skipped&&P.steps[P.i])setDone(P.r.id,P.steps[P.i].id,true);P.i++;if(P.i>=P.steps.length){finish();return}chime(880);const gap=+P.r.gap||0;if(gap>0)beginWait(gap);else beginStep();drawPlayer()}
+function finish(){P.wait=null;$('#player').classList.remove('waiting');const mins=Math.round((Date.now()-P.started)/60000);$('#pMain').style.display='none';$('#pFin').style.display='block';$('#pFinTxt').textContent=`${P.r.name}: ${P.doneN} of ${P.steps.length} steps in ${mins} min.`;if(!P.mute)say('Routine complete. Nice work.');chime(990);keepAwake(false);P.over=true;drawProg()}
 function drawProg(){$('#pProg').innerHTML=P.steps.map((s,i)=>`<i class="${i<P.i||P.over?'d':''}"></i>`).join('');$('#pCount').textContent=P.over?'':`${P.i+1}/${P.steps.length}`}
 function drawPlayer(){if(!P)return;drawProg();const s=P.steps[P.i];
   $('#pDur').textContent=s.ms?fsec(Math.round(s.ms/1000)):'No limit';{const on=!!s.auto;const b=$('#pAuto');b.textContent=on?'On':'Off';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!s.ms;b.title=s.ms?'Tap to switch auto-next for this step':'No time limit on this step'}
-  const nx=P.steps[P.i+1];$('#pNext').textContent=nx?`Next: ${nx.name}`:'This is the last step';
+  const nx=P.steps[P.i+1];$('#pNext').textContent=P.wait?'Get ready. Tap the check to start now.':nx?`Next: ${nx.name}`:'This is the last step';
   $('#pPause').innerHTML=P.paused?IC.resume:IC.pause;$('#pPause').setAttribute('aria-label',P.paused?'Resume':'Pause');
   $('#pTools').innerHTML=`<div class="tog"><button id="pVoice" class="${P.mute?'':'on'}">Voice</button><button id="pHalf" class="${P.r.voiceHalf?'on':''}">At halftime</button><button id="p30" class="${P.r.voice30?'on':''}">30 sec left</button><button id="pSnd" class="${P.showSnd||SND.cur?'on':''}">≋ ${SND.cur?SNDL[SND.cur]:'Sounds'}</button><button id="pMus" class="${P.showMusic?'on':''}" title="${(P.r.music||S.music)?'Show or hide the music player':'Choose music for this routine'}">${(P.r.music||S.music)&&mThumb(P.r.music||S.music)?mthumbHtml(P.r.music||S.music,'mth xs'):'♪ '}${esc((P.r.music||S.music)?mName(P.r.music||S.music):'Add music')}</button></div>`;
-  const live=()=>S.routines.find(x=>x.id===P.r.id);
+  const live=()=>liveR(P.r.id);
   $('#pSnd').onclick=()=>{P.showSnd=!P.showSnd;drawPlayer()};$('#pSound').innerHTML=P.showSnd?soundRow():'';
   $('#pVoice').onclick=()=>{P.mute=!P.mute;if(P.mute)try{speechSynthesis.cancel()}catch(e){}drawPlayer()};
   $('#pHalf').onclick=()=>{P.r.voiceHalf=!P.r.voiceHalf;const r=live();if(r){r.voiceHalf=P.r.voiceHalf;save()}drawPlayer()};
   $('#p30').onclick=()=>{P.r.voice30=!P.r.voice30;const r=live();if(r){r.voice30=P.r.voice30;save()}drawPlayer()};
-  const live2=()=>S.routines.find(x=>x.id===P.r.id);const setPM=u=>{P.r.music=u;const r=live2();if(r){r.music=u;save()}P.showMusic=!!u;$('#pMusic').dataset.k='x';drawPlayer()};
-  $('#pMus').onclick=()=>{const m=P.r.music||S.music;if(!/^https:\/\//.test(m)){musicPicker('',setPM);return}P.showMusic=!P.showMusic;drawPlayer()};
-  const mu=P.r.music||S.music,box=$('#pMusic'),key=P.showMusic?mu:'';
-  if(box.dataset.k!==key){box.dataset.k=key;const em=P.showMusic&&embedUrl(mu);box.innerHTML=P.showMusic?(em?`<iframe src="${esc(em.src)}" height="${em.h}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="Music"></iframe>`:'')+(isMix(mu)?mixNote:'')+`<p class="note" style="text-align:center"><a href="${esc(mu)}" target="_blank" rel="noopener">Open in new tab</a> · <button class="lk" id="pmChange">Change link</button></p>`:'';
-    const ch=$('#pmChange');if(ch)ch.onclick=()=>musicPicker(mu,u=>{P.r.music=u;const r=S.routines.find(x=>x.id===P.r.id);if(r){r.music=u;save()}P.showMusic=!!u;box.dataset.k='x';drawPlayer()})}
+  $('#pMus').onclick=()=>{if(!/^https:\/\//.test(P.r.music||S.music)){musicPicker('',setPlayerMusic);return}P.showMusic=!P.showMusic;drawPlayer()};
+  playerMusic();
   tickPlayer()}
-function tickPlayer(){if(!P||P.over)return;const s=P.steps[P.i],el=stepEl();
+let pDeck=null;
+function setPlayerMusic(u){if(!P)return;P.r.music=u;const r=liveR(P.r.id);if(r){r.music=u;save()}P.showMusic=!!u;P.musicAuto=!!u;drawPlayer()}
+function playerMusic(){const box=$('#pMusic');box.hidden=!P.showMusic;
+  if(!pDeck)pDeck=new MusicDeck({now:$('#pMusicNow'),frame:$('#pMusicFrame'),ctl:$('#pMusicCtl')},{get:()=>P?(P.r.music||S.music):'',set:u=>{if(!P)return;P.r.music=u;const r=liveR(P.r.id);if(r){r.music=u;save()}}});
+  pDeck.load(P.showMusic?(P.r.music||S.music||''):'',{autoplay:!!P.musicAuto});P.musicAuto=false}
+$('#pmChange').onclick=()=>P&&musicPicker(P.r.music||S.music,setPlayerMusic);
+function tickPlayer(){if(!P||P.over)return;
+  if(P.wait){const rem=waitLeft();$('#pTime').textContent=clock(Math.max(0,rem)+999);$('#pTime').classList.remove('over');$('#pArc').style.strokeDashoffset=C*(1-Math.max(0,rem)/P.wait.ms);if(!P.paused&&rem<=0){beginStep(true);drawPlayer()}return}
+  const s=P.steps[P.i],el=stepEl();
   if(!s.ms){$('#pTime').textContent=clock(el);$('#pTime').classList.remove('over');$('#pArc').style.strokeDashoffset=0;const rest=P.steps.slice(P.i+1).reduce((a,x)=>a+x.ms,0);$('#pEnd').textContent=hhmm(Date.now()+rest);return}
   const rem=s.ms-el,t=$('#pTime');t.textContent=(rem<0?'+':'')+clock(Math.abs(rem));t.classList.toggle('over',rem<0);
   $('#pArc').style.strokeDashoffset=C*(1-Math.max(0,rem)/s.ms);
@@ -177,14 +221,72 @@ function tickPlayer(){if(!P||P.over)return;const s=P.steps[P.i],el=stepEl();
   if(P.r.voiceHalf&&!P.flags.h&&s.ms>=120000&&rem<=s.ms/2){P.flags.h=1;v('Halfway there')}
   if(P.r.voice30&&!P.flags.t&&s.ms>60000&&rem<=30000){P.flags.t=1;v('Thirty seconds left')}
   if(rem<=0&&!P.flags.e){P.flags.e=1;if(autoOn(s))nextStep(false);else{chime(520);v('Time is up. Tap the check when you are done.')}}}
-$('#pPause').onclick=()=>{if(!P)return;if(P.paused){P.t0+=Date.now()-P.pauseAt;P.paused=0}else{P.paused=1;P.pauseAt=Date.now()}drawPlayer()};
+$('#pPause').onclick=()=>{if(!P)return;if(P.paused){const d=Date.now()-P.pauseAt;P.t0+=d;if(P.wait)P.wait.t0+=d;P.paused=0}else{P.paused=1;P.pauseAt=Date.now()}drawPlayer()};
 $('#pAuto').onclick=()=>{if(!P||P.over)return;const s=P.steps[P.i];if(!s.ms)return;s.auto=!s.auto;const r=S.routines.find(x=>x.id===P.r.id),rs=r?.steps.find(x=>x.id===s.id);if(rs){rs.auto=s.auto;save()}if(s.auto&&s.ms-stepEl()<=0){P.flags.e=0}drawPlayer()};
-$('#pDone').onclick=()=>P&&!P.over&&nextStep(false);
+$('#pDone').onclick=()=>{if(!P||P.over)return;if(P.wait){beginStep(true);drawPlayer();return}nextStep(false)};
 $('#pPlus').onclick=()=>{if(!P)return;const s=P.steps[P.i];if(!s.ms)return;s.ms+=60000;P.flags.e=0;drawPlayer()};
 $('#pMinus').onclick=()=>{if(!P)return;const s=P.steps[P.i];if(!s.ms)return;s.ms=Math.max(60000,s.ms-60000);drawPlayer()};
 $('#pSkip').onclick=()=>{if(!P||P.over)return;openSheet(`<h3>Skip this step?</h3><button class="opt" id="skEnd">Move it to the end</button><button class="opt" id="skSkip">Skip</button><button class="opt" id="skNo">Cancel</button>`);
   $('#skEnd').onclick=()=>{const s=P.steps.splice(P.i,1)[0];s.ms=s.sec*1000;P.steps.push(s);P.i--;closeSheet();nextStep(true)};
   $('#skSkip').onclick=()=>{closeSheet();nextStep(true)};$('#skNo').onclick=closeSheet};
-const closePlayer=()=>{if($('#player').classList.contains('show')&&!backing)histPop();setTimeout(renderRoutines,0);$('#player').classList.remove('show');P=null;sndStop();$('#pSound').innerHTML='';$('#pMusic').innerHTML='';$('#pMusic').dataset.k='';keepAwake(false);try{speechSynthesis.cancel()}catch(e){}};
+const closePlayer=()=>{if($('#player').classList.contains('show')&&!backing)histPop();setTimeout(renderRoutines,0);$('#player').classList.remove('show');P=null;sndStop();$('#pSound').innerHTML='';if(pDeck)pDeck.load('');$('#pMusic').hidden=true;$('#player').classList.remove('waiting');keepAwake(false);try{speechSynthesis.cancel()}catch(e){}};
 $('#pClose').onclick=closePlayer;$('#pFinBtn').onclick=closePlayer;
 
+
+/* ---------- pause between steps ---------- */
+const GAP_OPTIONS=[0,3,5,10,15];
+const gapTog=v=>`<div class="tog" id="rGap" role="group" aria-label="Pause between steps">${GAP_OPTIONS.map(g=>`<button type="button" data-gap="${g}" class="${v===g?'on':''}">${g?g+'s':'Off'}</button>`).join('')}</div>`;
+function bindGap(set){const el=$('#rGap');if(!el)return;el.onclick=e=>{const b=e.target.closest('[data-gap]');if(!b)return;set(+b.dataset.gap);el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}}
+
+/* ---------- categories (routines and activities) ---------- */
+const CAT_SUGGEST=['Self-care','Exercise','Study','Chores','Work'];
+const catField=d=>`<div class="fld">Category<div class="tog" id="rCat"><button type="button" data-cat="" class="${d.cat?'':'on'}">None</button>${S.rcats.map(c=>`<button type="button" data-cat="${c.id}" class="${d.cat===c.id?'on':''}"><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('')}<button type="button" data-newcat>+ New</button></div></div>`;
+function bindCat(d,redraw){const el=$('#rCat');if(!el)return;el.onclick=e=>{if(e.target.closest('[data-newcat]')){newCat(c=>{d.cat=c.id;redraw()});return}const b=e.target.closest('[data-cat]');if(!b)return;d.cat=b.dataset.cat;el.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x===b))}}
+function newCat(cb){const unused=CAT_SUGGEST.filter(n=>!S.rcats.some(c=>c.name.toLowerCase()===n.toLowerCase()));
+  SH3.open(`<h3>New category</h3><input id="ncName" placeholder="e.g. Self-care" data-focus maxlength="30">${unused.length?`<div class="presets" style="margin:10px 0 0">${unused.map(n=>`<button data-sug="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}<div class="act"><span class="grow"></span><button class="ghost" id="ncNo">Cancel</button><button class="yb" id="ncOk">Add</button></div>`);
+  const ok=name=>{name=(name||'').trim();if(!name){$('#ncName').focus();return}const c={id:nid(),name,color:PAL[S.rcats.length%PAL.length]};S.rcats.push(c);save();SH3.close();cb&&cb(c);renderRoutines()};
+  sheet3.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>ok(b.dataset.sug));$('#ncNo').onclick=()=>SH3.close();$('#ncOk').onclick=()=>ok($('#ncName').value);$('#ncName').onkeydown=e=>{if(e.key==='Enter')ok(e.target.value)}}
+function manageCats(){const draw=()=>{openSheet(`<h3>Categories</h3><p class="sub shint">Group routines and activities, like self-care or exercise.</p>
+  <div class="pick catl">${S.rcats.map(c=>`<div class="catr" data-id="${c.id}"><button class="cdotb" data-color style="background:${esc(c.color)}" aria-label="Change colour of ${esc(c.name)}"></button><input value="${esc(c.name)}" data-name aria-label="Category name" maxlength="30"><button class="xb" data-del aria-label="Delete ${esc(c.name)}">${IC.x}</button></div>`).join('')||'<p class="note mempty">No categories yet.</p>'}</div>
+  <div class="act"><button class="ghost" id="mcAdd">+ New category</button><span class="grow"></span><button class="yb" id="mcOk">Done</button></div>`);
+    const list=sheet.querySelector('.catl');
+    list.oninput=e=>{const r=e.target.closest('.catr');if(!r||!e.target.matches('[data-name]'))return;const c=S.rcats.find(x=>x.id===r.dataset.id);if(c)c.name=e.target.value};
+    list.onclick=e=>{const r=e.target.closest('.catr');if(!r)return;const c=S.rcats.find(x=>x.id===r.dataset.id);
+      if(e.target.closest('[data-color]')){c.color=PAL[(PAL.indexOf(c.color)+1)%PAL.length];e.target.closest('[data-color]').style.background=c.color;save()}
+      if(e.target.closest('[data-del]')){S.rcats=S.rcats.filter(x=>x!==c);[...S.routines,...S.acts].forEach(x=>{if(x.cat===c.id)x.cat=''});save();draw()}};
+    $('#mcAdd').onclick=()=>newCat(()=>draw());$('#mcOk').onclick=()=>{S.rcats.forEach(c=>c.name=c.name.trim()||'Untitled');save();closeSheet();renderRoutines()}};
+  draw()}
+
+/* ---------- activities: one timed step ---------- */
+function actMeta(a){const parts=[fm(a.sec)];const dl=daysLabel(a);if(a.time)parts.push(a.time);if(dl)parts.push(dl);return parts.join(' · ')}
+function actRow(a,o={}){const c=rcat(a.cat),done=!o.plain&&rDone(actAsRoutine(a)).has(a.id);
+  return `<div class="arow ${done?'adone':''}" data-aopen="${a.id}" role="button" tabindex="0"><div class="tb2"><b>${esc(a.name)}</b><small>${c?`<span class="rct" style="--c:${esc(c.color)}">${esc(c.name)}</span>`:''}${esc(actMeta(a))}${done?' · <span class="okt">Done today</span>':''}</small></div><button class="play" data-aplay="${a.id}" aria-label="Start ${esc(a.name)}">${IC.play}</button></div>`}
+function editActivity(id){const a=S.acts.find(x=>x.id===id);const d=a?JSON.parse(JSON.stringify(a)):{id:nid(),name:'',sec:1800,time:'',days:[],cat:RC||'',voiceHalf:false,voice30:true,music:''};
+  const draw=()=>{openSheet(`<h3>${a?'Edit activity':'New activity'}</h3>
+  <label class="fld">Name<input id="aName" value="${esc(d.name)}" placeholder="e.g. Laundry" ${a?'':'data-focus'}></label>
+  <div class="two"><div class="fld">Duration<button class="dchip" id="aDur" type="button" style="justify-self:start">${fsec(d.sec)}</button></div><label class="fld">Start time<input id="aTime" type="time" value="${esc(d.time)}"></label></div>
+  <div class="fld">Repeat on<div class="dayp" id="aDays">${WD.map(([i,l])=>`<button type="button" data-d="${i}" class="${rDays(d).includes(i)?'on':''}" aria-label="${WDN[i]}">${l}</button>`).join('')}</div><small class="sub" id="aDaysHint" style="margin:4px 0 0"></small></div>
+  ${catField(d)}
+  <div class="setc"><label class="srx"><span>Voice at 30 sec left</span><input type="checkbox" class="swi" id="aV30" ${d.voice30?'checked':''}></label></div>
+  ${a?`<button class="opt" id="aToR" style="margin-top:12px">Add to a routine<br><span class="sub">Copies it as a step into a routine</span></button>`:''}
+  <div class="act">${a?'<button class="ghost danger" id="aDel">Delete</button>':''}<span class="grow"></span><button class="ghost" id="aNo">Cancel</button><button class="yb" id="aOk">Save</button></div>`);
+    const grab=()=>{d.name=$('#aName').value;d.time=$('#aTime').value};
+    const hint=()=>{const n=rDays(d);$('#aDaysHint').textContent=!n.length?'Not shown in Today or Calendar':n.length===7?'Shows in Today every day':'Shows in Today on '+daysLabel(d)};hint();
+    $('#aDays').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=+b.dataset.d,set=new Set(rDays(d));set.has(k)?set.delete(k):set.add(k);d.days=[...set];b.classList.toggle('on',set.has(k));hint()};
+    $('#aTime').onchange=()=>{const had=d.time;d.time=$('#aTime').value;if(!had&&!d.days.length&&d.time){d.days=[0,1,2,3,4,5,6];draw()}};
+    $('#aDur').onclick=()=>{grab();pickDuration(d.sec,v=>{d.sec=Math.max(60,v||60);draw()})};
+    $('#aV30').onchange=e=>d.voice30=e.target.checked;
+    bindCat(d,()=>{grab();draw()});
+    $('#aNo').onclick=closeSheet;
+    const del=$('#aDel');if(del)del.onclick=e=>{if(e.currentTarget.dataset.sure){S.acts=S.acts.filter(x=>x.id!==d.id);save();closeSheet();render()}else{e.currentTarget.dataset.sure=1;e.currentTarget.textContent='Tap again to delete'}};
+    const tr=$('#aToR');if(tr)tr.onclick=()=>{grab();addActToRoutine(d)};
+    $('#aOk').onclick=()=>{grab();d.name=d.name.trim();if(!d.name){$('#aName').focus();return}
+      S.stepLib=S.stepLib.filter(x=>x.name.toLowerCase()!==d.name.toLowerCase());S.stepLib.unshift({name:d.name,sec:d.sec});
+      const i=S.acts.findIndex(x=>x.id===d.id);if(i<0)S.acts.push(d);else S.acts[i]=d;save();closeSheet();render()}};
+  draw()}
+/* "Select routine": copy an activity into a routine as its last step */
+function addActToRoutine(a){const list=S.routines.filter(r=>!r.archived);let pick='';
+  SH2.open(`<h3>Select routine</h3>${list.length?`<div class="pick" id="arList">${list.map(r=>`<label><input type="radio" name="ar" value="${r.id}">${esc(r.name)}<span>${r.steps.length} steps</span></label>`).join('')}</div>`:'<p class="note">No routines yet. Make one first.</p>'}<div class="act"><span class="grow"></span><button class="ghost" id="arNo">Cancel</button><button class="yb" id="arOk" disabled>Select</button></div>`);
+  const L=$('#arList');if(L)L.onchange=e=>{pick=e.target.value;$('#arOk').disabled=!pick};
+  $('#arNo').onclick=()=>SH2.close();
+  $('#arOk').onclick=()=>{const r=S.routines.find(x=>x.id===pick);if(!r)return;r.steps.push({id:nid(),name:a.name.trim()||'Activity',sec:a.sec,auto:false});save();SH2.close();render();toast(`Added to <b>${esc(r.name)}</b>`,{icon:IC.check})}}

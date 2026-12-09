@@ -30,7 +30,7 @@ function renderTodo(){
 $('#todoView').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.todoView=b.dataset.v;save();renderTodo()}};
 $('#catChips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;save();renderTodo()}});
 $('#todoList').addEventListener('click',e=>{const as=e.target.closest('[data-addsec]');if(as){editTodo(null,{cat:as.dataset.addsec});return}const c=e.target.closest('[data-ck]'),ed=e.target.closest('[data-ed]'),col=e.target.closest('[data-col]'),sec=e.target.closest('[data-sec]');
-  if(c){const x=S.todos.find(y=>y.id===c.dataset.ck);x.done=!x.done;x.doneAt=x.done?today():'';if(x.done)chime(990);save();gPushTask(x);const row=c.closest('.task');if(x.done&&row){c.classList.add('on');c.innerHTML=IC.check;row.style.height=row.offsetHeight+'px';row.classList.add('leaving');setTimeout(()=>{row.classList.add('gone')},260);setTimeout(render,520)}else render()}
+  if(c){const x=S.todos.find(y=>y.id===c.dataset.ck);x.done=!x.done;x.doneAt=x.done?today():'';logActivity('task',x.done?1:-1);if(x.done)chime(990);save();gPushTask(x);const row=c.closest('.task');if(x.done&&row){c.classList.add('on');c.innerHTML=IC.check;row.style.height=row.offsetHeight+'px';row.classList.add('leaving');setTimeout(()=>{row.classList.add('gone')},260);setTimeout(render,520)}else render()}
   if(ed)editTodo(ed.dataset.ed);
   if(col){S.collapsed[col.dataset.col]=!S.collapsed[col.dataset.col];save();renderTodo()}
   if(sec)sectionMenu(sec.dataset.sec);
