@@ -1,2 +1,2 @@
-# original downloads (processed copies live in web/sounds)
-Sounds/
+# original sound downloads in the project root only (processed copies live in web/sounds and are committed)
+/Sounds/

@@ -92,4 +92,4 @@ Still under development, a project for my personal use. If you want to try it, e
 - **YouTube IFrame API and Spotify iFrame API**: music player
 - **Vercel**: web hosting
 
-Sounds are from Pixabay (see `web/sounds/README.md`). Inspired by Routinery, Todoist and YPT. I've tried tons of productivity apps.
+Sounds are from Pixabay (see `web/sounds/README.md`). Inspired by Routinery, Todoist and YPT. I've tried tons of productivity apps
