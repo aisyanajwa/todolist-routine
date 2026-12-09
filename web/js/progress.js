@@ -7,9 +7,9 @@ const PROG={
   RESTORE_WINDOW_DAYS:2,    // a missed day can be restored for 48 hours after it ends
   RESTORE_EVERY_DAYS:7,     // one restore per week, so the streak still means something
   WEEK_START:1};            // Monday
-const AKEY={task:'t',step:'r',focus:'f'};
+const AKEY={task:'t',step:'r',focus:'f',routine:'c'};/* c = whole routines finished */
 
-function actDay(day){S.activity=S.activity||{};return S.activity[day]||(S.activity[day]={t:0,r:0,f:0})}
+function actDay(day){S.activity=S.activity||{};const a=S.activity[day]||(S.activity[day]={t:0,r:0,f:0,c:0});a.c=a.c||0;return a}
 const isActive=day=>{const a=S.activity?.[day];return !!a&&(a.t>0||a.r>0||a.f>=PROG.MIN_FOCUS_MS)};
 const counts=day=>isActive(day)||(S.streakFix||[]).includes(day);
 
@@ -48,9 +48,9 @@ function dailyStreakNote(){const t=today();if(S.streakSeen===t)return;S.streakSe
    One view at a time: Week (bars per day), Month (calendar heatmap) or Year (GitHub-style heatmap).
    Arrows move to the previous or next week / month / year; the label shows the dates. */
 const weekStart=day=>{const d=pd(day);const k=(d.getDay()-PROG.WEEK_START+7)%7;d.setDate(d.getDate()-k);return ymd(d)};
-const ZERO={t:0,r:0,f:0};
+const ZERO={t:0,r:0,f:0,c:0};
 const actOn=day=>S.activity?.[day]||ZERO;
-const METRICS=[['done','Things done',a=>a.t+a.r,v=>String(v)],['focus','Focus time',a=>a.f,v=>v?short(v):'0m']];
+const METRICS=[['done','Things done',a=>a.t+(a.c||0),v=>String(v)],['focus','Focus time',a=>a.f,v=>v?short(v):'0m']];
 const PVIEWS=[['week','Week'],['month','Month'],['year','Year']];
 const HEAT_LEVELS=4;
 let PM='done',PV='week',PO=0;/* metric, view, how many periods back (0 = current) */
@@ -98,7 +98,7 @@ function openProgress(){const s=streak(),t=today(),[,label,get,fmt]=METRICS.find
   /* tap a day: what was done that day */
   sheet.querySelector('#prgSheet').addEventListener('click',e=>{const c=e.target.closest('[data-day]');if(!c)return;const d=c.dataset.day,a=actOn(d);
     sheet.querySelectorAll('[data-day].sel').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');
-    const parts=[[a.t,'task','tasks'],[a.r,'routine step','routine steps'],[a.f?short(a.f):'0m','focus','focus']];
+    const parts=[[a.t,'task','tasks'],[a.c||0,'routine','routines'],[a.f?short(a.f):'0m','focus','focus']];
     $('#prDay').innerHTML=`<div class="pdh"><b>${esc(fmtLong(d))}</b>${counts(d)?`<span class="pdok">${IC.flame}Counted</span>`:''}</div>
       <ul class="pdl">${parts.map(([v,one,many])=>`<li><b>${v}</b><span>${v===1?one:many}</span></li>`).join('')}</ul>
       ${counts(d)?'':'<p class="note">Nothing here counted for the streak.</p>'}`});

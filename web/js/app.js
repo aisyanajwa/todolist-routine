@@ -109,4 +109,4 @@ document.addEventListener('click',e=>{if(!e.target.closest('#todoMenu,#todoMore'
 $('#todoMenu').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;$('#todoMenu').hidden=true;if(b.dataset.tm==='sec')sectionMenu(null);else hideDetails()};
 applyLite();
 setTimeout(()=>(S.musicLib||[]).forEach(m=>fillMeta(m)),1500);
-applyUI();applyFbg();setTab(S.ui?.start||'routines');renderAvatars();sbInit();syncBarColor();{const o=applyUI;applyUI=function(){o.apply(this,arguments);setTimeout(syncBarColor,30)}}try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncBarColor,50))}catch(e){}
+applyUI();applyFbg();setTab(S.ui?.start==='focusmode'?'focus':S.ui?.start||'routines');applyTabs();if(S.ui?.start==='focusmode')openFM();renderAvatars();sbInit();syncBarColor();{const o=applyUI;applyUI=function(){o.apply(this,arguments);setTimeout(syncBarColor,30)}}try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncBarColor,50))}catch(e){}

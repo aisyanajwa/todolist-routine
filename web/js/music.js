@@ -12,7 +12,8 @@ const MUSIC={
   YT_API:'https://www.youtube.com/iframe_api',
   YT_HOST:'https://www.youtube-nocookie.com',
   SP_API:'https://open.spotify.com/embed/iframe-api/v1'};
-const LOOP_MODES=[['off','Off','Stops after the last item'],['all','All','Starts the list again'],['one','One','Repeats the same item']];
+/* [key, chip label, what happens when a song ends] */
+const LOOP_MODES=[['off','Off','Plays the next song, and stops after the last one'],['all','Repeat all','Plays the next song, and starts the list again after the last one'],['one','Repeat one','Plays the same song again']];
 const MGROUPS=[['song','Songs'],['playlist','Playlists']];
 const NAME_LOOKUP_MS=600;
 /* YouTube player error codes, in plain words */
@@ -48,7 +49,9 @@ document.addEventListener('error',e=>{const im=e.target;if(im?.tagName==='IMG'&&
 async function musicMeta(u){const tries=[/spotify\.com/.test(u)?'https://open.spotify.com/oembed?url='+encodeURIComponent(u):'https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u),'https://noembed.com/embed?url='+encodeURIComponent(u)];
   for(const t of tries){try{const r=await fetch(t);if(!r.ok)continue;const j=await r.json();if(j.error)continue;if(j.title||j.thumbnail_url)return{title:j.title||'',thumb:j.thumbnail_url||''}}catch(e){}}
   const id=ytId(u);return id?{title:'',thumb:`https://i.ytimg.com/vi/${id}/mqdefault.jpg`}:null}
-async function fillMeta(m,force){if(!m||(m.metaTried&&!force))return;m.metaTried=true;const r=await musicMeta(m.url);if(!r)return;
+/* titles are looked up once per session; a link still showing its default name gets another try next time */
+const metaTried=new Set();
+async function fillMeta(m,force){if(!m||(metaTried.has(m.url)&&!force))return;metaTried.add(m.url);delete m.metaTried;if(AS_FILE)return;const r=await musicMeta(m.url);if(!r)return;
   if(r.thumb)m.thumb=r.thumb;if(r.title&&(m.auto!==false&&(m.auto||!m.name||m.name===mKind(m.url))))m.name=r.title;save();
   document.querySelectorAll('.mrow[data-u]').forEach(row=>{if(row.dataset.u!==m.url)return;const th=row.querySelector('.mth');if(th&&m.thumb)th.innerHTML=`<img src="${esc(m.thumb)}" alt="" loading="lazy">`;const b=row.querySelector('.mn b');if(b)b.textContent=m.name||mKind(m.url)});
   DECKS.forEach(d=>d.paint())}
@@ -81,7 +84,7 @@ class MusicDeck{
     else loadSP().then(api=>{if(tok!==this.token)return;
       api.createController(slot,{uri:src.uri,width:'100%',height:MUSIC.FRAME_H.sp},c=>{if(tok!==this.token){try{c.destroy()}catch(e){}return}this.sp=c;
         c.addListener('ready',()=>{if(autoplay)try{c.play()}catch(e){}});
-        c.addListener('playback_update',e=>{const d=e.data||{};const near=this.spDur>0&&this.spPos>=this.spDur-MUSIC.END_SLACK_MS;
+        c.addListener('playback_update',e=>{const d=e.data||{};this.spPaused=!!d.isPaused;const near=this.spDur>0&&this.spPos>=this.spDur-MUSIC.END_SLACK_MS;
           if(d.isPaused&&near&&(d.position===0||d.position>=d.duration-MUSIC.END_SLACK_MS)){this.spPos=0;this.onEnded();return}this.spPos=d.position||0;this.spDur=d.duration||0})})}).catch(fail);
     this.paint()}
   teardown(){this.token++;try{this.yt?.destroy()}catch(e){}try{this.sp?.destroy()}catch(e){}this.yt=null;this.sp=null;this.spPos=this.spDur=0}
@@ -105,7 +108,7 @@ class MusicDeck{
     now.innerHTML=`<div class="mnow">${mthumbHtml(u,'mth md')}<span class="mn"><b>${esc(mName(u))}</b><small>${grp}${q.length>1&&i>=0?` · ${i+1} of ${q.length}`:''}</small></span>${playsHere(u)?`<a class="lk mext" href="${esc(u)}" target="_blank" rel="noopener">${openLabel(u)}</a>`:''}</div>${isMix(u)?mixNote:''}`;
     if(!playsHere(u)||this.failed){ctl.innerHTML='';return}
     ctl.innerHTML=`<div class="mctl"><button class="ib" data-mc="prev" aria-label="Previous" ${q.length>1||mSource(u)?.list?'':'disabled'}>${IC.prev}</button><button class="ib" data-mc="next" aria-label="Next" ${q.length>1||mSource(u)?.list?'':'disabled'}>${IC.next}</button>
-      <div class="mloop" role="group" aria-label="Loop">${LOOP_MODES.map(([k,l,t])=>`<button data-mloop="${k}" class="${S.musicLoop===k?'on':''}" title="${t}" aria-pressed="${S.musicLoop===k}">${k==='off'?'':IC.loop}${l}</button>`).join('')}</div></div>
+      <div class="mloop" role="group" aria-label="When a song ends">${LOOP_MODES.map(([k,l,t])=>`<button data-mloop="${k}" class="${S.musicLoop===k?'on':''}" title="${t}" aria-pressed="${S.musicLoop===k}">${l}</button>`).join('')}</div></div>
       <label class="svol"><span class="vlab">${IC.note}Music</span><input type="range" min="0" max="100" value="${S.musicVol??MUSIC_VOL_DEFAULT}" data-mvol aria-label="Music volume" ${sp?'disabled':''}>${sp?infoBtn('spInfo'+this.token,'About Spotify'):''}</label>
       ${sp?`<p class="note infot" id="spInfo${this.token}" hidden>Full songs need Spotify Premium signed in on this browser, otherwise 30-second previews. Volume is set in Spotify.</p>`:''}`;
     ctl.querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>this.step(b.dataset.mc==='next'?1:-1));

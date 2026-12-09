@@ -12,6 +12,8 @@ const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fromMin=m=>`${pad(Math.floor(m/60)%24)}:${pad(m%60)}`;
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${pad(m)}:${pad(x)}`};
 const hms=ms=>{const s=Math.max(0,Math.floor(ms/1000));return `${Math.floor(s/3600)}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`};
+/* time spent on a subtask: minutes and seconds (hours and minutes past an hour) */
+const mss=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h ${m}m`:m?`${m}m ${x}s`:`${x}s`};
 const short=ms=>{const m=Math.round(ms/60000);return m<60?`${m}m`:`${Math.floor(m/60)}h${m%60?' '+m%60+'m':''}`};
 const hhmm=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const fm=s=>!s?'–':s<60?`${s}s`:`${Math.floor(s/60)}m${s%60?' '+s%60+'s':''}`;
@@ -24,7 +26,7 @@ const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asi
 const PAL=['#3b74f0','#2fa37a','#e0703a','#a26bd9','#d6477a','#1c9fb5','#c9a000','#6b7280'];
 const PRIO={asap:{l:'High',c:'#e0493a',r:0},soon:{l:'Medium',c:'#d99500',r:1},chill:{l:'Low',c:'#2fa37a',r:2}};
 const prank=p=>PRIO[p]?.r??3;
-const IC={auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l5 5-5 5M13 7l5 5-5 5"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M8 5v14M16 5v14"/></svg>',resume:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>',check:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',more:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/></svg>',x:'<svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',flame:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.4 3.6-8.3.3 1.7 1.2 3 2.4 3.6C12 7 13.3 4.6 15.6 3c-.3 3 1.3 4.6 2.4 6.4.9 1.4 1.5 2.9 1.5 4.6C19.5 18.2 16.3 21 12 21z"/><path d="M12 21c-1.7 0-2.9-1.2-2.9-2.9 0-1.9 1.6-2.8 2.3-4.4.9 1.2 3.5 2.3 3.5 4.4 0 1.7-1.2 2.9-2.9 2.9z"/></svg>',prev:'<svg class="ico" viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6z"/><path d="M6 5v14"/></svg>',next:'<svg class="ico" viewBox="0 0 24 24"><path d="M6 6l8 6-8 6z"/><path d="M18 5v14"/></svg>',loop:'<svg class="ico" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 12V10a4 4 0 0 1 4-4h12"/><path d="M7 21l-3-3 3-3"/><path d="M20 12v2a4 4 0 0 1-4 4H4"/></svg>',note:'<svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',wave:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>',timer:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',info:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>',stop:'<svg class="ico" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none"/></svg>',gcal:'<svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>',chevL:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M15 6l-6 6 6 6"/></svg>',chevR:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M9 6l6 6-6 6"/></svg>',grip:'<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/></svg>'};
+const IC={auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l5 5-5 5M13 7l5 5-5 5"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',pause:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M8 5v14M16 5v14"/></svg>',resume:'<svg class="ico" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>',check:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',more:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/></svg>',x:'<svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',flame:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.4 3.6-8.3.3 1.7 1.2 3 2.4 3.6C12 7 13.3 4.6 15.6 3c-.3 3 1.3 4.6 2.4 6.4.9 1.4 1.5 2.9 1.5 4.6C19.5 18.2 16.3 21 12 21z"/><path d="M12 21c-1.7 0-2.9-1.2-2.9-2.9 0-1.9 1.6-2.8 2.3-4.4.9 1.2 3.5 2.3 3.5 4.4 0 1.7-1.2 2.9-2.9 2.9z"/></svg>',prev:'<svg class="ico" viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6z"/><path d="M6 5v14"/></svg>',next:'<svg class="ico" viewBox="0 0 24 24"><path d="M6 6l8 6-8 6z"/><path d="M18 5v14"/></svg>',loop:'<svg class="ico" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 12V10a4 4 0 0 1 4-4h12"/><path d="M7 21l-3-3 3-3"/><path d="M20 12v2a4 4 0 0 1-4 4H4"/></svg>',note:'<svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',wave:'<svg class="ico" viewBox="0 0 24 24"><path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>',timer:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',info:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>',stop:'<svg class="ico" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none"/></svg>',gcal:'<svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>',chevL:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M15 6l-6 6 6 6"/></svg>',chevR:'<svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M9 6l6 6-6 6"/></svg>',sort:'<svg class="ico" viewBox="0 0 24 24"><path d="M8 20V4M4.5 7.5 8 4l3.5 3.5M16 4v16M12.5 16.5 16 20l3.5-3.5"/></svg>',repeat:'<svg class="ico" viewBox="0 0 24 24"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 0 1 5-5h11"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 0 1-5 5H4"/></svg>',grip:'<svg class="ico" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/></svg>'};
 const LIB0=[['Drink a glass of water',60],['Stretching',300],['Make the bed',120],['Shower',900],['Brush teeth',180],['Skincare',300],['Journal',600],['Meditate',300],['Plan the day',300],['Read',1200],['Check calendar',120],['Pray',600]];
 
 /* ---------- examples for a new device ----------
@@ -71,11 +73,25 @@ if(!S.musicLib){S.musicLib=[];[S.music,...S.routines.map(r=>r.music)].filter(u=>
 /* defaults for newer fields (old saves get them on load) */
 function withDefaults(o){
   o.musicLib=o.musicLib||[];o.musicLoop=o.musicLoop||'off';o.musicVol=o.musicVol??MUSIC_VOL_DEFAULT;
-  o.acts=o.acts||[];o.rcats=o.rcats||[];o.activity=o.activity||{};o.streakFix=o.streakFix||[];
+  o.acts=o.acts||[];o.lists=o.lists||[];o.rcats=o.rcats||[];o.activity=o.activity||{};o.streakFix=o.streakFix||[];
   return o}
 withDefaults(S);
 const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof sbQueue==='function')sbQueue()};
 const cat=id=>S.cats.find(c=>c.id===id)||{name:'No section',color:'#9a9ba4'};
+
+/* ---------- smooth open and close ----------
+   slide() animates blocks between 0 and their natural height. toggleBlock() closes with the animation first
+   (then re-renders), or re-renders first and then opens with the animation. */
+const SLIDE_MS=230,SLIDE_EASE='cubic-bezier(.2,.7,.2,1)';
+const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function slide(els,open){els=[...(els||[])].filter(Boolean);if(!els.length||reduceMotion())return Promise.resolve();
+  return Promise.all(els.map(el=>{const h=el.scrollHeight,k=[{height:h+'px',opacity:1},{height:'0px',opacity:0}];el.style.overflow='hidden';
+    const a=el.animate(open?k.reverse():k,{duration:SLIDE_MS,easing:SLIDE_EASE,fill:open?'none':'forwards'});
+    return a.finished.then(()=>{if(open)el.style.overflow=''}).catch(()=>{})}))}
+async function toggleBlock(getEls,openNow,flip){if(openNow){await slide(getEls(),false);flip()}else{flip();await slide(getEls(),true)}}
+/* every "Completed" / "Show as table" box opens and closes smoothly too */
+document.addEventListener('click',e=>{const sm=e.target.closest('details.donebox>summary,details.sgrp>summary');if(!sm||reduceMotion())return;e.preventDefault();const d=sm.parentNode,body=[...d.children].filter(x=>x!==sm);
+  if(d.open)slide(body,false).then(()=>{d.open=false;body.forEach(x=>{x.getAnimations().forEach(a=>a.cancel());x.style.overflow=''})});else{d.open=true;slide(body,true)}});
 
 /* ---------- toast: small message in the corner ---------- */
 const TOAST_MS=3200;
@@ -92,11 +108,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-info]');if
 /* ---------- sheets ---------- */
 /* back button: close the top popup instead of leaving the app */
 let histDepth=0,histSkip=0;
-function histPush(){try{history.pushState({mr:1},'');histDepth++}catch(e){}}
+/* a push made while a back() is still in flight waits for it, or the back would undo the push */
+let histPending=0;
+function histPush(){if(histSkip>0){histPending++;histDepth++;return}try{history.pushState({mr:1},'');histDepth++}catch(e){}}
 function histPop(){if(histDepth>0){histDepth--;histSkip++;try{history.back()}catch(e){histSkip--}}}
-addEventListener('popstate',()=>{if(histSkip>0){histSkip--;return}if(histDepth>0)histDepth--;
+addEventListener('popstate',()=>{if(histSkip>0){histSkip--;if(!histSkip)for(;histPending>0;histPending--)try{history.pushState({mr:1},'')}catch(e){}return}if(histDepth>0)histDepth--;
   const sc3=document.getElementById('scrim3'),sc2=document.getElementById('scrim2'),sc1=document.getElementById('scrim'),pl=document.getElementById('player');
-  backing=true;try{if(sc3&&sc3.classList.contains('show'))SH3.close();else if(sc2&&sc2.classList.contains('show')){SH2.close();sc2.classList.remove('clear');try{heroDrag(false)}catch(e){}}else if(sc1&&sc1.classList.contains('show'))closeSheet();else if(pl&&pl.classList.contains('show'))closePlayer();else{const m=document.getElementById('mPick');if(m&&!m.hidden){m.hidden=true;stickyTops()}}}finally{backing=false}});
+  backing=true;try{if(sc3&&sc3.classList.contains('show'))SH3.close();else if(sc2&&sc2.classList.contains('show')){SH2.close();sc2.classList.remove('clear');try{heroDrag(false)}catch(e){}}else if(sc1&&sc1.classList.contains('show'))closeSheet();else if(document.getElementById('noteEd')?.classList.contains('show'))closeK();else if(document.getElementById('fmode')?.classList.contains('show'))closeFM();else if(pl&&pl.classList.contains('show'))closePlayer();else{const m=document.getElementById('mPick');if(m&&!m.hidden){m.hidden=true;stickyTops()}}}finally{backing=false}});
 let backing=false;
 const mkSheet=(sc,sh)=>{
   // swipe down to close
@@ -124,8 +142,8 @@ function dragSort(root,o){let suppress=false;const noDrag='input,select,textarea
   root.addEventListener('pointerdown',e=>{if(e.button>0||(o.canStart&&!o.canStart()))return;if(o.skip&&e.target.closest(o.skip))return;const row=e.target.closest(o.rowSel);if(!row||!root.contains(row))return;
     const onGrip=!!e.target.closest('.grip');if(!onGrip&&e.target.closest(noDrag))return;if(onGrip)e.preventDefault();
     const sx=e.clientX,sy=e.clientY,touch=e.pointerType!=='mouse';let hold=null,ghost=null,ox=0,oy=0,active=false,lx=sx,ly=sy;
-    const scroller=root.closest('.sheet');
-    const begin=()=>{active=true;hold=null;o.before&&o.before();const r=row.getBoundingClientRect();ox=lx-r.left;oy=ly-r.top;ghost=row.parentNode.cloneNode(false);ghost.removeAttribute('id');ghost.appendChild(row.cloneNode(true));ghost.classList.add('ghost-drag');const br=getComputedStyle(row).borderRadius;const flat=!br||/^0px/.test(br);ghost.style.cssText+=`;padding:0;list-style:none;background:var(--card);overflow:hidden;border-radius:${flat?'4px':br}`;const z=+(S.ui?.size||0.9);ghost.dataset.z=z;ghost.style.zoom=z;ghost.style.width=r.width/z+'px';ghost.style.left=r.left/z+'px';ghost.style.top=r.top/z+'px';document.body.appendChild(ghost);row.classList.add('ph');document.body.classList.add('dragging');dragActive=true;try{navigator.vibrate?.(12)}catch(x){}};
+    const scroller=root.closest('.sheet,.ned-body');
+    const begin=()=>{active=true;hold=null;o.before&&o.before(row);const r=row.getBoundingClientRect();ox=lx-r.left;oy=ly-r.top;ghost=row.parentNode.cloneNode(false);ghost.removeAttribute('id');ghost.appendChild(row.cloneNode(true));ghost.classList.add('ghost-drag');const br=getComputedStyle(row).borderRadius;const flat=!br||/^0px/.test(br);ghost.style.cssText+=`;padding:0;list-style:none;background:var(--card);overflow:hidden;border-radius:${flat?'4px':br}`;const z=+(S.ui?.size||0.9);ghost.dataset.z=z;ghost.style.zoom=z;ghost.style.width=r.width/z+'px';ghost.style.left=r.left/z+'px';ghost.style.top=r.top/z+'px';document.body.appendChild(ghost);row.classList.add('ph');document.body.classList.add('dragging');dragActive=true;try{navigator.vibrate?.(12)}catch(x){}};
     if(touch&&onGrip)begin();else if(touch)hold=setTimeout(begin,300);
     const mv=ev=>{lx=ev.clientX;ly=ev.clientY;if(!active){if(Math.hypot(lx-sx,ly-sy)>6){if(touch){end();return}begin()}else return}
       ev.preventDefault();const z=+ghost.dataset.z;ghost.style.left=(lx-ox)/z+'px';ghost.style.top=(ly-oy)/z+'px';
@@ -134,6 +152,7 @@ function dragSort(root,o){let suppress=false;const noDrag='input,select,textarea
       const sc=scroller||null,lim=sc?sc.getBoundingClientRect():{top:0,bottom:innerHeight-80};if(ly>lim.bottom-50)(sc||window).scrollBy(0,14);else if(ly<lim.top+50)(sc||window).scrollBy(0,-14)};
     const end=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);clearTimeout(hold);
       dragActive=false;if(!active)return;ghost.remove();row.classList.remove('ph');document.body.classList.remove('dragging');suppress=true;setTimeout(()=>suppress=false,60);o.onDrop()};
+      /* (o.before runs when a drag starts, o.onDrop when it ends) */
     window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end)});
   root.addEventListener('click',e=>{if(suppress){e.stopPropagation();e.preventDefault()}},true)}
 
@@ -148,26 +167,74 @@ function pickSaved(used,cb){const sel=new Set();
   $('#pkOk').onclick=()=>{cb(S.stepLib.filter(x=>sel.has(x.name)));SH2.close()}}
 
 /* ---------- appearance ---------- */
-const ACC=[['Sunflower','#f4cf2c'],['Tangerine','#ff9f43'],['Coral','#ff6b6b'],['Rose','#f06595'],['Lavender','#9775fa'],['Sky','#4dabf7'],['Mint','#38d9a9'],['Lime','#a9e34b']];
+const ACC=[['Sunflower','#f4cf2c'],['Tangerine','#ff9f43'],['Coral','#ff6b6b'],['Rose','#f06595'],['Lavender','#9775fa'],['Sky','#4dabf7'],['Mint','#38d9a9'],['Lime','#a9e34b'],['Cream','#ead8b5']];
+/* ---------- colour contrast (WCAG relative luminance) ---------- */
+const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const PAGE_BG={light:'#ffffff',dark:'#141518'};
+const ACCENT_MIN_CONTRAST=1.4;/* an accent-filled button must still stand out from the page */
+const hexToHsl=h=>{let[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let hh=0,s=0;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);hh=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;hh/=6}return[hh,s,l]};
+const hslToHex=(h,s,l)=>{const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)};
+/* the same hue, only lighter or darker, until it stands out from that page colour */
+function accentFor(c,bg){if(contrast(c,bg)>=ACCENT_MIN_CONTRAST)return c;const[h,s,l]=hexToHsl(c),up=lum(bg)<.5;
+  for(let k=1;k<=50;k++){const x=hslToHex(h,s,Math.max(0,Math.min(1,up?l+k*.01:l-k*.01)));if(contrast(x,bg)>=ACCENT_MIN_CONTRAST)return x}return c}
+/* what a swatch shows: the shade the app will really use in light and in dark */
+const accShown=c=>`light-dark(${accentFor(c,PAGE_BG.light)},${accentFor(c,PAGE_BG.dark)})`;
+/* colour picker with a code field: saturation/brightness square, hue slider, and #code.
+   onPick runs live (preview); done(true) on Done, done(false) after Cancel restored the start colour */
+const hsvToHex=(h,sv,v)=>{const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*sv*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')};return '#'+f(5)+f(3)+f(1)};
+const hexToHsv=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(h*60+360)%360}return[h,mx?d/mx:0,mx]};
+function pickColour(start,onPick,done){let[h,sv,v]=hexToHsv(start),cur=start;
+  SH2.open(`<h3>Your own colour</h3><div class="cpk-sv" id="cpSV" role="slider" aria-label="Saturation and brightness" tabindex="0"><span class="cpk-dot" id="cpDot"></span></div>
+    <input type="range" class="cpk-hue" id="cpH" min="0" max="359" aria-label="Hue">
+    <div class="cpk-row"><span class="cpk-prev" id="cpP"></span><label class="hexf cpk-hex"><span>#</span><input id="cpHex" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Colour code"></label></div>
+    <div class="act"><span class="grow"></span><button class="ghost" id="cpNo">Cancel</button><button class="yb" id="cpOk">Done</button></div>`);
+  const SV=$('#cpSV');
+  const paint=(fromHex)=>{cur=hsvToHex(h,sv,v);SV.style.setProperty('--hue',`hsl(${h} 100% 50%)`);$('#cpDot').style.left=sv*100+'%';$('#cpDot').style.top=(1-v)*100+'%';$('#cpDot').style.background=cur;$('#cpH').value=Math.round(h);$('#cpP').style.background=cur;if(!fromHex)$('#cpHex').value=cur.slice(1);onPick(cur)};
+  const at=e=>{const r=SV.getBoundingClientRect();sv=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));v=1-Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));paint()};
+  SV.onpointerdown=e=>{e.preventDefault();SV.setPointerCapture(e.pointerId);at(e);SV.onpointermove=at};SV.onpointerup=SV.onpointercancel=()=>{SV.onpointermove=null};
+  SV.onkeydown=e=>{const k={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,.02],ArrowDown:[0,-.02]}[e.key];if(!k)return;e.preventDefault();sv=Math.max(0,Math.min(1,sv+k[0]));v=Math.max(0,Math.min(1,v+k[1]));paint()};
+  $('#cpH').oninput=e=>{h=+e.target.value;paint()};
+  $('#cpHex').oninput=e=>{let x=e.target.value.replace(/[^0-9a-f]/gi,'');if(x!==e.target.value)e.target.value=x;if(x.length===3&&e.type==='change')x=x.replace(/./g,'$&$&');if(/^[0-9a-f]{6}$/i.test(x)){[h,sv,v]=hexToHsv('#'+x.toLowerCase());paint(e.type!=='change')}};
+  $('#cpHex').onchange=e=>{$('#cpHex').oninput(e);e.target.value=cur.slice(1)};
+  $('#cpNo').onclick=()=>{onPick(start);SH2.close();done(false)};$('#cpOk').onclick=()=>{SH2.close();done(true)};
+  paint()}
+const inkOn=c=>contrast(c,'#1d1e23')>=contrast(c,'#ffffff')?'#1d1e23':'#ffffff';
 const FONTS={jakarta:'"Plus Jakarta Sans"',inter:'Inter',nunito:'Nunito',dm:'"DM Sans"'};
-function applyUI(){const u=S.ui||(S.ui={theme:'system',accent:'#f4cf2c',font:'jakarta',size:0.9});const r=document.documentElement;
+function applyUI(){const u=S.ui||(S.ui={theme:'system',accent:'#f4cf2c',font:'jakarta',size:0.9});if(u.accent==='#f3e6cc'||u.accent==='#fbf6ea')u.accent='#ead8b5';/* earlier Cream and Ivory */const r=document.documentElement;
   if(u.theme==='system')r.removeAttribute('data-theme');else r.setAttribute('data-theme',u.theme);
-  r.style.setProperty('--y',u.accent);const c=u.accent.replace('#','');const L=(0.299*parseInt(c.slice(0,2),16)+0.587*parseInt(c.slice(2,4),16)+0.114*parseInt(c.slice(4,6),16))/255;r.style.setProperty('--ony',L>0.62?'#1d1e23':'#ffffff');
+  const aL=accentFor(u.accent,PAGE_BG.light),aD=accentFor(u.accent,PAGE_BG.dark);
+  r.style.setProperty('--y',`light-dark(${aL},${aD})`);r.style.setProperty('--ony',`light-dark(${inkOn(aL)},${inkOn(aD)})`);
   document.body.style.fontFamily=(FONTS[u.font]||FONTS.jakarta)+',system-ui,sans-serif';r.style.setProperty('--z',u.size||0.9)}
+/* ---------- bottom bar: choose which tabs show ---------- */
+/* where Settings › Send feedback goes */
+const FEEDBACK_EMAIL='najwa2484@gmail.com',FEEDBACK_SUBJECT='MyRoutine feedback';
+const TAB_LIST=[['today','Today'],['routines','Routines'],['todo','To-do'],['focus','Focus'],['calendar','Calendar']];
+const shownTabs=()=>TAB_LIST.filter(([k])=>!(S.ui.hideTabs||[]).includes(k));
+function applyTabs(){const hide=S.ui.hideTabs||[];document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.hidden=hide.includes(b.dataset.tab));
+  const vis=shownTabs().map(([k])=>k);if(S.ui.start&&!vis.includes(S.ui.start)&&!(S.ui.start==='focusmode'&&vis.includes('focus')))S.ui.start=vis[0];if(!vis.includes(S.tab))setTab(vis[0]);try{navH()}catch(e){}}
+/* ---------- settings: groups you can open and close ---------- */
 function openSettings(){const u=S.ui;const tg=(id,opts,val)=>`<div class="tog" id="${id}">${opts.map(([k,l])=>`<button data-k="${k}" class="${String(val)===String(k)?'on':''}">${l}</button>`).join('')}</div>`;
-  openSheet(`<h3>Settings</h3>
-  <div class="k2" style="margin-top:0">Open app on</div>${tg('uStart',[['today','Today'],['routines','Routines'],['todo','To-do'],['focus','Focus'],['calendar','Calendar']],u.start||'routines')}
-  <div class="k2">Theme</div>${tg('uTheme',[['system','System'],['light','Light'],['dark','Dark']],u.theme)}
-  <div class="k2">Accent colour</div><div style="display:flex;gap:10px;flex-wrap:wrap" id="uAcc">${ACC.map(([n,c])=>`<button class="swatch ${c===u.accent?'on':''}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('')}</div>
-  <div class="k2">Font</div>${tg('uFont',[['jakarta','Jakarta'],['inter','Inter'],['nunito','Nunito'],['dm','DM Sans']],u.font)}
-  <div class="k2">Text and layout size</div><div class="zrow"><span class="sub" style="margin:0">A</span><input type="range" id="uSize" min="75" max="125" step="5" value="${Math.round((u.size||0.9)/0.9*100)}" aria-label="Text and layout size"><span style="font-size:20px;font-weight:700">A</span><b id="uSizeV">${Math.round((u.size||0.9)/0.9*100)}%</b></div>
-  <div class="k2">Data</div><div class="act" style="margin-top:0"><button class="ghost" id="uExp">Download backup</button><button class="ghost" id="uImp">Restore</button></div>
-  <div class="k2">Feedback and help</div><p class="sub" style="margin:0 0 8px">For feedback, suggestions or bug reports, send an email.</p><div class="act" style="margin-top:0"><a class="ghost" href="mailto:najwa2484@gmail.com?subject=MyRoutine%20feedback">Email najwa2484@gmail.com</a></div>
+  const grp=(key,title,body)=>`<details class="sgrp" data-g="${key}" ${(u.openGroups||['start']).includes(key)?'open':''}><summary>${title}</summary><div class="sgb">${body}</div></details>`;
+  const draw=()=>{openSheet(`<h3>Settings</h3>
+  ${grp('start','Start and bottom bar',`<div class="k2" style="margin-top:0">Open app on</div>${tg('uStart',[...shownTabs(),...(shownTabs().some(([k])=>k==='focus')?[['focusmode','Focus mode']]:[])],u.start||'routines')}
+    <div class="k2">Show in the bottom bar</div><div class="tog" id="uTabs">${TAB_LIST.map(([k,l])=>`<button data-k="${k}" class="${(u.hideTabs||[]).includes(k)?'':'on'}" aria-pressed="${!(u.hideTabs||[]).includes(k)}">${l}</button>`).join('')}</div><p class="note" style="margin:6px 2px 0">At least one tab stays on.</p>`)}
+  ${grp('look','Appearance',`<div class="k2" style="margin-top:0">Theme</div>${tg('uTheme',[['system','System'],['light','Light'],['dark','Dark']],u.theme)}
+    <div class="k2">Accent colour</div><div style="display:flex;gap:10px;flex-wrap:wrap" id="uAcc">${ACC.map(([n,c])=>`<button class="swatch ${c===u.accent?'on':''}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${accShown(c)}"></button>`).join('')}<button type="button" class="swatch cust ${ACC.some(([,c])=>c===u.accent)?'':'on'}" id="uAccC" title="Your own colour" aria-label="Pick your own colour" style="${ACC.some(([,c])=>c===u.accent)?'':`--cc:${accShown(u.accent)}`}"></button></div><p class="acc-note" id="uAccN" ${ACC.some(([,c])=>c===u.accent)?'':'hidden'}>The last one picks your own colour.</p>
+    <div class="k2">Font</div>${tg('uFont',[['jakarta','Jakarta'],['inter','Inter'],['nunito','Nunito'],['dm','DM Sans']],u.font)}
+    <div class="k2">Text and layout size</div><div class="zrow"><span class="sub" style="margin:0">A</span><input type="range" id="uSize" min="75" max="125" step="5" value="${Math.round((u.size||0.9)/0.9*100)}" aria-label="Text and layout size"><span style="font-size:20px;font-weight:700">A</span><b id="uSizeV">${Math.round((u.size||0.9)/0.9*100)}%</b></div>`)}
+  ${grp('help','Help and feedback',`<p class="sub" style="margin:0 0 8px">Found a bug or have an idea? Send it by email, a screenshot helps.</p><a class="ghost" id="uFb" href="mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(FEEDBACK_SUBJECT)}">Send feedback</a>`)}
+  ${grp('data','Data',`<div class="act" style="margin-top:0"><button class="ghost" id="uExp">Download backup</button><button class="ghost" id="uImp">Restore</button></div>`)}
   <div class="act"><span class="grow"></span><button class="yb" id="uOk">Done</button></div>`);
   const bind=(id,f)=>$('#'+id).onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;f(b.dataset.k);$('#'+id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));applyUI();save()};
   bind('uTheme',v=>u.theme=v);bind('uStart',v=>u.start=v);bind('uFont',v=>u.font=v);$('#uSize').oninput=e=>{const pct=+e.target.value;u.size=+(pct/100*0.9).toFixed(4);$('#uSizeV').textContent=pct+'%';applyUI()};$('#uSize').onchange=save;
-  $('#uAcc').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;u.accent=b.dataset.c;$('#uAcc').querySelectorAll('.swatch').forEach(x=>x.classList.toggle('on',x===b));applyUI();save()};
-  $('#uExp').onclick=doExport;$('#uImp').onclick=doImport;$('#uOk').onclick=closeSheet}
+  const markOwn=on=>{const cu=$('#uAcc .cust');if(on)cu.style.setProperty('--cc',accShown(u.accent));else cu.style.removeProperty('--cc');$('#uAcc').querySelectorAll('.swatch').forEach(x=>x.classList.toggle('on',on?x===cu:x.dataset.c===u.accent));$('#uAccN').hidden=on};
+  $('#uAcc').onclick=e=>{if(e.target.closest('#uAccC'))return pickColour(u.accent,c=>{u.accent=c;markOwn(true);applyUI()},ok=>{if(ok)save()});
+    const b=e.target.closest('[data-c]');if(!b)return;u.accent=b.dataset.c;markOwn(false);applyUI();save()};
+  $('#uTabs').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const h=new Set(u.hideTabs||[]),k=b.dataset.k;if(h.has(k))h.delete(k);else{if(TAB_LIST.length-h.size<=1){toast('Keep at least one tab in the bottom bar.');return}h.add(k)}u.hideTabs=[...h];save();applyTabs();draw()};
+  sheet.querySelectorAll('details.sgrp').forEach(d=>d.addEventListener('toggle',()=>{const g=new Set(u.openGroups||['start']);d.open?g.add(d.dataset.g):g.delete(d.dataset.g);u.openGroups=[...g];save()}));
+  $('#uExp').onclick=doExport;$('#uImp').onclick=doImport;$('#uOk').onclick=closeSheet};draw()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-settings]'))openSettings();else if(e.target.closest('[data-account]'))openAccount()});
 function openAccount(){openSheet(`<h3>Account</h3><div id="syncBox" class="setc" style="padding:10px 14px"></div>
   <div class="k2">Google Calendar</div><p class="sub" style="margin:0 0 8px">Signing in with Google also connects your calendar.</p><button class="ghost" id="uG">Calendar sync settings</button>

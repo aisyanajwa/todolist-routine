@@ -28,7 +28,7 @@ const dayTotal=day=>S.logs.filter(l=>l.day===day).reduce((a,l)=>a+l.end-l.start,
 const stTxt=sid=>hms(subjTotal(sid));
 const subjTotal=sid=>S.logs.filter(l=>l.day===today()&&l.sid===sid).reduce((a,l)=>a+l.end-l.start,0)+(F().run?.sid===sid?runEl():0);
 function focusItemLi(s,i,r,inToday){const run=r&&r.sid===s.id&&r.iid===i.id&&r.phase!=='break';const cls=run?'run':i.state==='done'?'dn':i.state==='half'?'half':i.state==='prog'||i.spent?'prog':'';
-    return `<li data-id="${i.id}" class="${run?'running':''} ${i.state==='done'?'dn':''}"><button class="sq ${cls}" data-go="${s.id}|${i.id}" aria-label="${run?'Stop':'Start'} ${esc(i.title)}"></button><button class="it" data-dragok data-go="${s.id}|${i.id}"><span class="nm">${esc(i.title)}</span>${(()=>{const sp=i.spent||run?`<span class="sp" ${run?'data-live="1"':''}>${short((i.spent||0)+(run?runEl():0))}</span>`:'';const es=i.est?`<span class="es">${sp?'/ ':'Est '}${short(i.est*60000)}</span>`:'';const tt=today();const du=i.due&&!(inToday&&i.due===tt)?`<span class="du ${i.due<tt&&i.state!=='done'?'late':i.due===tt?'tod':''}">${dLabel(i.due)}</span>`:'';return sp||es||du?`<span class="im">${sp}${es}${du}</span>`:''})()}</button><button class="more" data-imore="${s.id}|${i.id}" aria-label="Status">${IC.more}</button></li>`}
+    return `<li data-id="${i.id}" class="${run?'running':''} ${i.state==='done'?'dn':''}"><button class="sq ${cls}" data-go="${s.id}|${i.id}" aria-label="${run?'Stop':'Start'} ${esc(i.title)}"></button><button class="it" data-dragok data-go="${s.id}|${i.id}"><span class="nm">${esc(i.title)}</span>${(()=>{const sp=i.spent||run?`<span class="sp" ${run?'data-live="1"':''}>${mss((i.spent||0)+(run?runEl():0))}</span>`:'';const es=i.est?`<span class="es">${sp?'/ ':'Est '}${short(i.est*60000)}</span>`:'';const tt=today();const du=i.due&&!(inToday&&i.due===tt)?`<span class="du ${i.due<tt&&i.state!=='done'?'late':i.due===tt?'tod':''}">${dLabel(i.due)}</span>`:'';return sp||es||du?`<span class="im">${sp}${es}${du}</span>`:''})()}</button><button class="more" data-imore="${s.id}|${i.id}" aria-label="Status">${IC.more}</button></li>`}
 function renderFocus(){const t=today(),r=F().run;$('#fSub').textContent=r?`${S.subjects.length} subjects · ${short(dayTotal(t))} today`:`${short(dayTotal(t))} today · Tap a subject or subtask to start`;
   document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===F().mode));
   S.subjects.forEach(s=>s.items.forEach(i=>{if(i.state==='done'&&i.doneDay&&i.doneDay<t)i.hidden=true}));
@@ -57,10 +57,11 @@ $('#logHist').onclick=logHistory;
 function tickFocus(){const r=F().run,tot=hms(dayTotal(today())),showT=F().show==='timer',pomo=F().mode==='pomo';
   const big=showT?(r?sessClock(r):pomo?clock(POMO):'00:00'):tot;
   $('#fTotal').textContent=big;
-  $('#fLbl').innerHTML=showT?`${pomo?(r?.phase==='break'?'Break':'Pomodoro'):'Stopwatch'}<span class="lsep" aria-hidden="true">·</span>Today <b class="ltot">${tot}</b>`:'Total focus today';
+  /* the mode is already shown by the switch below, so the label only says the day's total (and Break during a break) */
+  $('#fLbl').innerHTML=showT?`${r?.phase==='break'?'Break<span class="lsep" aria-hidden="true">·</span>':''}Today <b class="ltot">${tot}</b>`:'Total focus today';
   $('#fShow').textContent=showT?'Show total':pomo?'Show pomodoro':'Show stopwatch';
   document.querySelectorAll('[data-st]').forEach(e=>e.textContent=stTxt(e.dataset.st));
-  const live=document.querySelector('[data-live]');if(live&&r){const[,it]=findItem(r.sid,r.iid);live.textContent=short((it?.spent||0)+runEl())}
+  const live=document.querySelector('[data-live]');if(live&&r){const[,it]=findItem(r.sid,r.iid);live.textContent=mss((it?.spent||0)+runEl())}
   let now='',bar=null,tv='';
   if(r){const[s,it]=findItem(r.sid,r.iid);const nm=esc(it?.title||'');const lab=it?`${esc(s?.name)} · ${nm}`:esc(s?.name);
     if(r.paused){const left=sessClock(r)+(pomo&&r.phase!=='break'?' left':'');tv='· paused '+clock(Date.now()-r.pausedAt);now=`<span class="dot paused"></span><span class="what">${lab}${showT?'':' · '+left}</span><span class="t">${tv}</span>`;bar=['Paused · '+(it?.title||s?.name||'Focus'),sessClock(r)+(pomo&&r.phase!=='break'?' left':'')]}
@@ -74,7 +75,7 @@ function tickFocus(){const r=F().run,tot=hms(dayTotal(today())),showT=F().show==
   $('#runbar').classList.toggle('show',!!r&&S.tab!=='focus');if(document.body.classList.contains('rb')!==(!!r&&S.tab!=='focus')){document.body.classList.toggle('rb',!!r&&S.tab!=='focus');stickyTops()}if(bar){$('#rbTitle').textContent=bar[0];$('#rbTime').textContent=bar[1]}}
 $('#rbStop').onclick=()=>stopFocus();$('#rbPause').onclick=togglePause;$('#fPause').onclick=togglePause;$('#fShow').onclick=()=>{F().show=F().show==='timer'?'total':'timer';save();tickFocus()};$('#fStop').onclick=()=>stopFocus();
 document.querySelector('.modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;if(F().run)stopFocus(true);F().mode=b.dataset.mode;save();render()};
-$('#subjList').addEventListener('click',e=>{const fc=e.target.closest('[data-fcol]');if(fc){S.fcol=S.fcol||{};S.fcol[fc.dataset.fcol]=!S.fcol[fc.dataset.fcol];save();renderFocus();return}const g=e.target.closest('[data-go]'),im=e.target.closest('[data-imore]'),sm=e.target.closest('[data-smore]');
+$('#subjList').addEventListener('click',e=>{const fc=e.target.closest('[data-fcol]');if(fc){const id=fc.dataset.fcol;S.fcol=S.fcol||{};toggleBlock(()=>document.querySelectorAll(`.subj[data-sid="${id}"] .items,.subj[data-sid="${id}"] .additem`),!S.fcol[id],()=>{S.fcol[id]=!S.fcol[id];save();renderFocus()});return}const g=e.target.closest('[data-go]'),im=e.target.closest('[data-imore]'),sm=e.target.closest('[data-smore]');
   if(g){const[s,i]=g.dataset.go.split('|');startItem(s,i)}
   if(im){const[sid,iid]=im.dataset.imore.split('|');itemMenu(sid,iid)}
   if(sm)subjMenu(sm.dataset.smore)});
@@ -129,16 +130,20 @@ $('#addSubj').onclick=()=>subjMenu(null);
 
 
 /* ---------- focus background ---------- */
-const FBG=[['Ocean','#2456c9','#5b8ff5'],['Sunset','#ff7a59','#ffb347'],['Berry','#c2255c','#7048e8'],['Forest','#1b5e3a','#3fae6a'],['Night','#141a33','#3b4a8a'],['Peach','#f783ac','#ffc078'],['Teal','#0b7285','#38d9a9'],['Graphite','#212529','#495057']];
+/* the first one is the default: a calm dusk, quieter than a bright blue */
+const FBG=[['Dusk','#2c3250','#86749f'],['Sunset','#ff7a59','#ffb347'],['Berry','#c2255c','#7048e8'],['Forest','#1b5e3a','#3fae6a'],['Night','#141a33','#3b4a8a'],['Peach','#f783ac','#ffc078'],['Teal','#0b7285','#38d9a9'],['Graphite','#212529','#495057'],['Cream','#f7efe0','#ead9bb'],['Ivory','#fffdf6','#efe8d6'],['Sage','#2f4a43','#86a594'],['Lagoon','#1f3b57','#4f8a9a'],['Ocean','#2456c9','#5b8ff5']];
+/* light backgrounds get dark text: pick whichever ink has more contrast (WCAG luminance; the two meet near 0.22) */
+const LIGHT_BG_LUM=.22;
+const isLightBg=(a,b)=>(lum(a)+lum(b))/2>LIGHT_BG_LUM;
 let fbgDim=null;
 function applyFbg(){const f=S.fbg||{type:'preset',i:0},el=$('#fhero');if(!el)return;
-  if(f.type==='photo'&&f.img){const d=(f.dim??30)/100,z=(f.zoom??100)/100;
+  if(f.type==='photo'&&f.img){el.classList.remove('lightbg');const d=(f.dim??30)/100,z=(f.zoom??100)/100;
     el.style.backgroundImage=`linear-gradient(rgba(0,0,0,${(d*.8).toFixed(3)}),rgba(0,0,0,${Math.min(.95,d*1.2).toFixed(3)})),url("${f.img}")`;
     el.style.backgroundPosition=`center, ${f.px??50}% ${f.py??50}%`;
     const size=()=>{const w=el.offsetWidth,h=el.offsetHeight;if(!w||!fbgDim||fbgDim.src!==f.img){el.style.backgroundSize='cover';return}const k=Math.max(w/fbgDim.w,h/fbgDim.h)*z;el.style.backgroundSize=`cover, ${Math.round(fbgDim.w*k)}px ${Math.round(fbgDim.h*k)}px`};
     if(!fbgDim||fbgDim.src!==f.img){const im=new Image();im.onload=()=>{fbgDim={src:f.img,w:im.naturalWidth,h:im.naturalHeight};size()};im.onerror=()=>{el.style.backgroundImage='';el.style.backgroundSize='';el.style.backgroundPosition=''};im.src=f.img}size();return}
   el.style.backgroundPosition='';el.style.backgroundSize='';
-  {const c=f.type==='custom'?[f.c1,f.c2]:FBG[f.i||0].slice(1);el.style.backgroundImage=`linear-gradient(${f.type==='custom'?(f.a??160):160}deg,${c[0]},${c[1]})`}}
+  {const c=f.type==='custom'?[f.c1,f.c2]:(FBG[f.i||0]||FBG[0]).slice(1);el.classList.toggle('lightbg',isLightBg(c[0],c[1]));el.style.backgroundImage=`linear-gradient(${f.type==='custom'?(f.a??160):160}deg,${c[0]},${c[1]})`}}
 function heroDrag(on){const el=$('#fhero');el.classList.toggle('bgedit',on);if(!on||el.dataset.dragOk)return;el.dataset.dragOk=1;
   const pts=new Map();let start=null;
   const geo=()=>{const f=S.fbg,w=el.offsetWidth,h=el.offsetHeight;if(!fbgDim)return{ex:0,ey:0};const k=Math.max(w/fbgDim.w,h/fbgDim.h)*((f.zoom??100)/100);return{ex:fbgDim.w*k-w,ey:fbgDim.h*k-h}};
@@ -170,12 +175,12 @@ async function photoToJpeg(file){const MAX=1400;
   return null}
 function bgSheet(){const f=S.fbg||(S.fbg={type:'preset',i:0});const cu={c1:f.c1||'#7048e8',c2:f.c2||'#f06595',a:f.a??160};
   openSheet(`<h3>Timer background</h3>
-  <div class="k2" style="margin-top:0">Gradients</div><div class="bgp" id="bgPre">${FBG.map(([n,a,b],i)=>`<button data-i="${i}" class="${f.type==='preset'&&(f.i||0)===i?'on':''}" style="background-image:linear-gradient(160deg,${a},${b})">${n}</button>`).join('')}</div>
+  <div class="k2" style="margin-top:0">Gradients</div><div class="bgp" id="bgPre">${FBG.map(([n,a,b],i)=>`<button data-i="${i}" class="${f.type==='preset'&&(f.i||0)===i?'on':''} ${isLightBg(a,b)?'lt':''}" style="background-image:linear-gradient(160deg,${a},${b})">${n}</button>`).join('')}</div>
   <div class="k2">Your own gradient</div><div class="cg2"><input type="color" id="bgC1" value="${cu.c1}" aria-label="First colour"><input type="color" id="bgC2" value="${cu.c2}" aria-label="Second colour"><input type="range" id="bgA" min="0" max="360" value="${cu.a}" aria-label="Angle"><button class="ghost" id="bgUse">Use</button></div>
   <div class="k2">Photo</div><div class="act" style="margin-top:0"><label class="ghost" style="cursor:pointer">Upload photo<input type="file" id="bgFile" accept="image/*" hidden></label>${f.type==='photo'?'<button class="ghost" id="bgAdj">Adjust photo</button><button class="ghost danger" id="bgRm">Remove</button>':''}</div><p class="sub danger" id="bgErr"></p>
 
   <div class="act"><span class="grow"></span><button class="yb" id="bgOk">Done</button></div>`);
-  const prev=()=>{const el=$('#fhero');el.style.backgroundImage=`linear-gradient(${$('#bgA').value}deg,${$('#bgC1').value},${$('#bgC2').value})`};
+  const prev=()=>{const el=$('#fhero');el.style.backgroundImage=`linear-gradient(${$('#bgA').value}deg,${$('#bgC1').value},${$('#bgC2').value})`;el.classList.toggle('lightbg',isLightBg($('#bgC1').value,$('#bgC2').value))};
   ['bgC1','bgC2','bgA'].forEach(id=>$('#'+id).oninput=prev);
   $('#bgUse').onclick=()=>{S.fbg={type:'custom',c1:$('#bgC1').value,c2:$('#bgC2').value,a:+$('#bgA').value};save();applyFbg();sheet.querySelectorAll('#bgPre button').forEach(b=>b.classList.remove('on'))};
   $('#bgPre').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;S.fbg={type:'preset',i:+b.dataset.i};save();applyFbg();sheet.querySelectorAll('#bgPre button').forEach(x=>x.classList.toggle('on',x===b))};
@@ -188,4 +193,4 @@ function bgSheet(){const f=S.fbg||(S.fbg={type:'preset',i:0});const cu={c1:f.c1|
   const adj=$('#bgAdj');if(adj)adj.onclick=()=>{closeSheet();setTimeout(bgAdjust,220)};
   const rm=$('#bgRm');if(rm)rm.onclick=()=>{S.fbg={type:'preset',i:0};save();applyFbg();bgSheet()};
   $('#bgOk').onclick=()=>{applyFbg();closeSheet()}}
-$('#fBg').onclick=bgSheet;
+$('#fBg').onclick=bgSheet;$('#fFull').onclick=()=>openFM();

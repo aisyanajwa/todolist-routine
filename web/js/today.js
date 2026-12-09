@@ -49,7 +49,7 @@ $('#todayList').addEventListener('click',e=>{
   const gf=e.target.closest('[data-gofocus]');if(gf){scrollTo(0,0);setTab('focus');save();return}
   const fgo=e.target.closest('[data-go]');if(fgo){const[sid,iid]=fgo.dataset.go.split('|');startItem(sid,iid);renderToday();return}
   const im=e.target.closest('[data-imore]');if(im){const[sid,iid]=im.dataset.imore.split('|');itemMenu(sid,iid);return}
-  const c=e.target.closest('[data-ck]');if(c){const x=S.todos.find(y=>y.id===c.dataset.ck);if(!x)return;x.done=!x.done;x.doneAt=x.done?today():'';logActivity('task',x.done?1:-1);if(x.done)chime(990);save();gPushTask(x);render();return}
+  const c=e.target.closest('[data-ck]');if(c){const x=S.todos.find(y=>y.id===c.dataset.ck);if(!x)return;if(x.rep&&x.date&&!x.done){rollTask(x);save();gPushTask(x);render();return}x.done=!x.done;x.doneAt=x.done?today():'';logActivity('task',x.done?1:-1);if(x.done)chime(990);save();gPushTask(x);render();return}
   const ed=e.target.closest('[data-ed]');if(ed){editTodo(ed.dataset.ed);return}
   const o=e.target.closest('[data-open]');if(o){const[k,id]=o.dataset.open.split('|');openItem(k,id);return}
   const ro=e.target.closest('[data-ropen]');if(ro)routineDetail(ro.dataset.ropen)});

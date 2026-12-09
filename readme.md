@@ -30,8 +30,10 @@ Still under development, a project for my personal use. If you want to try it, e
 ### To-do
 - Tasks in sections, or sorted by date or priority (High / Medium / Low)
 - Due date, time and duration, synced to Google Calendar
+- **Repeat** like Google Calendar: every day, week, month, year, weekdays, or custom (every few days or weeks, on chosen weekdays, ending on a date or after a number of times). Ticking a repeating task moves it to its next date
 - Tasks made from the calendar stay calendar-only unless you turn on "Show in To-do list"
-- **Hide details** mode for when the list feels like too much
+- **Hide details**: choose what shows under each task (date, priority, section, duration, Google Calendar mark)
+- **Lists and notes** (Lists view), like Google Keep: coloured cards in a grid, opened full screen with a big title. Lists you tick off (books to read, anime to watch) or free-text notes. Pin, colour, reorder items, and turn a note into a list or back. No dates, so they stay out of Today, Calendar and Progress
 
 ### Focus
 - Subjects split into subtasks with estimated time, deadline and status (not done, half-done, done)
@@ -39,7 +41,8 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Pause** a session: subject time and the day's total stop until you resume (a forgotten pause ends by itself after an hour)
 - Show the day's total or the current timer as the big number
 - Focus log for any day (arrows, swipe, or History for the last 60 days)
-- Your own photo or a gradient as the timer background (adjust darkness, position and zoom)
+- Your own photo or a gradient as the timer background (adjust darkness, position and zoom). Cream and Ivory too; light backgrounds switch to dark text by themselves
+- **Focus mode**: a calm full-screen view like a wallpaper with only the timer, the subject and its subtasks, and the music. Controls appear when you tap. The screen stays on. Can also be picked in Settings > Open app on
 
 ### Music and sounds
 - Save YouTube and Spotify links in a library split into **Songs** and **Playlists**. The title and cover fill in by themselves
@@ -52,6 +55,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - Day, 3-day, week, month and list views
 - Two-way sync with Google Calendar
 - Add tasks or events: tap a slot, or hold and drag to pick the time
+- Repeating events. Change or delete just one day, or the whole series
 - Show focus sessions on the calendar
 
 ### Progress
@@ -64,19 +68,19 @@ Still under development, a project for my personal use. If you want to try it, e
 - Each view compares with the one before (for example this month vs last month)
 
 ### Settings
-- Theme (system, light, dark), accent colour, font and text size
-- Which tab the app opens on
+- Theme (system, light, dark), accent colour (Cream too, or any colour you pick), font and text size. A very light or very dark colour you pick gets a slightly adjusted shade so buttons stay visible
+- Which tab the app opens on (or straight into Focus mode), and which tabs show in the bottom bar
+- Send feedback by email
 - Backup to a file and restore
 - Google sign-in to sync between phone and laptop
 
 ## Coming soon
 
 - **Desktop**: a better layout for laptop and desktop screens
-- **Advanced settings**: choose which tabs show in the bottom bar and reorder them
-- **Recurring tasks** (every day, week or month) and **subtasks** in To-do
+- **Advanced settings**: reorder the tabs in the bottom bar
+- **Subtasks** in To-do
 - **One thing at a time**: a calm screen that shows only the next task, for when everything feels like too much
 - **Custom Pomodoro**: set your own focus and break lengths, not just 25/5
-- **Focus mode**: a calm full-screen view like a wallpaper, showing only the timer, the subject and its subtasks you're working on, and the music. Settings appear only when you tap. Can also be picked in Settings > Open app on, so the app opens straight into it
 
 ### In the phone app (Flutter)
 - **Notifications and alarms** that work when the app is closed: routine reminders, deadlines, end of a pomodoro

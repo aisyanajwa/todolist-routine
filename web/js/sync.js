@@ -35,15 +35,18 @@ async function gPull(){if(!(await gEnsure())){renderGStatus();return}gBusy=true;
     const j=await gApi('GET',GAPI+q);
     gEvents=(j.items||[]).filter(it=>it.status!=='cancelled').map(it=>{const all=!!it.start.date;let date,st=0,en=0;
       if(all){date=it.start.date}else{const s=new Date(it.start.dateTime),e=new Date(it.end.dateTime);date=ymd(s);st=s.getHours()*60+s.getMinutes();en=ymd(e)===date?e.getHours()*60+e.getMinutes():1440;if(en<=st)en=st+15}
-      return{gid:it.id,title:it.summary||'(no title)',date,allDay:all,start:st,end:en,link:it.htmlLink||'',endDate:all?it.end.date:''}});
+      return{gid:it.id,base:it.recurringEventId||'',title:it.summary||'(no title)',date,allDay:all,start:st,end:en,link:it.htmlLink||'',endDate:all?it.end.date:''}});
     gLast=Date.now();gErr=''}catch(e){gErr=e.message}
   gBusy=false;if(S.tab==='calendar'){const later=()=>{if(Date.now()-calScrollAt<900||document.querySelector('.csel')){setTimeout(later,500);return}renderCal()};later()}renderGStatus()}
 let gpT=null;const gPullSoon=()=>{if(!gCan())return;clearTimeout(gpT);gpT=setTimeout(gPull,400)};
-const evBody=e=>e.allDay?{summary:e.title,start:{date:e.date},end:{date:addDays(e.date,1)}}:{summary:e.title,start:{dateTime:`${e.date}T${e.start}:00`,timeZone:TZ},end:{dateTime:`${e.date}T${e.end}:00`,timeZone:TZ}};
+const exDates=e=>(e.skip||[]).map(s=>e.allDay?`EXDATE;VALUE=DATE:${s.replace(/-/g,'')}`:`EXDATE;TZID=${TZ}:${s.replace(/-/g,'')}T${e.start.replace(':','')}00`);
+const withRep=(b,x)=>{const r=repRule(x.rep,x.date);b.recurrence=r?[...r,...exDates(x)]:[];return b};
+const evBody=e=>withRep(e.allDay?{summary:e.title,start:{date:e.date},end:{date:addDays(e.date,1)}}:{summary:e.title,start:{dateTime:`${e.date}T${e.start}:00`,timeZone:TZ},end:{dateTime:`${e.date}T${e.end}:00`,timeZone:TZ}},e);
 async function gPushEvent(e){if(!gCan())return;try{if(e.gid)await gApi('PATCH',`${GAPI}/${encodeURIComponent(e.gid)}`,evBody(e));else{const r=await gApi('POST',GAPI,evBody(e));e.gid=r.id;save()}gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
 async function gPushTask(t){if(!gCan()||!S.gSyncTasks)return;if(!t.date){if(t.gid){await gDelete(t.gid);t.gid='';save()}return}
   const st=t.time||'',dur=t.dur||30;const body=st?{summary:(t.done?'Done: ':'')+t.title,description:'MyRoutine task · '+cat(t.cat).name,start:{dateTime:`${t.date}T${st}:00`,timeZone:TZ},end:{dateTime:`${t.date}T${fromMin(Math.min(1439,toMin(st)+dur))}:00`,timeZone:TZ}}
     :{summary:(t.done?'Done: ':'')+t.title,description:'MyRoutine task · '+cat(t.cat).name,start:{date:t.date},end:{date:addDays(t.date,1)}};
+  withRep(body,{...t,start:st,allDay:!st});
   try{if(t.gid)await gApi('PATCH',`${GAPI}/${encodeURIComponent(t.gid)}`,body);else{const r=await gApi('POST',GAPI,body);t.gid=r.id;save()}gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
 async function gDelete(gid){if(!gCan()||!gid)return;try{await gApi('DELETE',`${GAPI}/${encodeURIComponent(gid)}`);gPullSoon()}catch(x){gErr=x.message;renderGStatus()}}
 function renderGStatus(){const el=$('#gStatus');if(!el)return;const on=gCan();el.classList.toggle('on',on);
