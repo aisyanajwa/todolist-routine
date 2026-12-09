@@ -72,6 +72,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Recurring tasks** (every day, week or month) and **subtasks** in To-do
 - **One thing at a time**: a calm screen that shows only the next task, for when everything feels like too much
 - **Monthly view in Progress**: a calendar heatmap of active days
+- **Custom Pomodoro**: set your own focus and break lengths, not just 25/5
 
 ### In the phone app (Flutter)
 - **Notifications and alarms** that work when the app is closed: routine reminders, deadlines, end of a pomodoro
