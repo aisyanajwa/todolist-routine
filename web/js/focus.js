@@ -44,7 +44,11 @@ function renderLog(){const t=today();if(LD===t)LD='';const day=logDay(),logs=log
   $('#logTitle').textContent=day===t?"Today's log":dLabel(day);
   $('#logPrev').innerHTML=IC.chevL;$('#logNext').innerHTML=IC.chevR;$('#logNext').disabled=day>=t;
   $('#logList').innerHTML=logs.map(l=>`<li><span class="h">${hhmm(l.start)}–${hhmm(l.end)}</span><span class="lt"><span class="cdot" style="background:${esc(l.color)}"></span>${esc(l.subj)}${l.title&&l.title!==l.subj?' · '+esc(l.title):''}</span><span class="d">${short(l.end-l.start)}</span></li>`).join('')||`<li class="lempty">${day===t?'No sessions yet today. Tap a subject to start.':'No focus sessions this day.'}</li>`;
-  $('#logSum').textContent=logs.length?`${logs.length} · ${short(tot)}`:''}
+  $('#logSum').textContent=logs.length?`${logs.length} · ${short(tot)}`:'';
+  /* folded by default; the title and the day's total still show */
+  const shut=!S.ui.logOpen,tg=$('#logTg');tg.classList.toggle('shut',shut);tg.setAttribute('aria-expanded',!shut);tg.setAttribute('aria-label',shut?'Show log':'Hide log');
+  $('#logList').hidden=shut;['logPrev','logNext','logHist'].forEach(id=>$('#'+id).hidden=shut)}
+$('#logTg').onclick=()=>toggleBlock(()=>[$('#logList')],!!S.ui.logOpen,()=>{S.ui.logOpen=!S.ui.logOpen;save();renderLog()});
 const logGo=n=>{const d=addDays(logDay(),n);if(d>today())return;LD=d;renderLog()};
 $('#logPrev').onclick=()=>logGo(-1);$('#logNext').onclick=()=>logGo(1);
 {const SWIPE_MIN=60,SWIPE_RATIO=1.6;let x0=null,y0=0;const L=$('#logList');
@@ -136,7 +140,9 @@ const FBG=[['Dusk','#2c3250','#86749f'],['Sunset','#ff7a59','#ffb347'],['Berry',
 const LIGHT_BG_LUM=.22;
 const isLightBg=(a,b)=>(lum(a)+lum(b))/2>LIGHT_BG_LUM;
 let fbgDim=null;
-function applyFbg(){const f=S.fbg||{type:'preset',i:0},el=$('#fhero');if(!el)return;
+function applyFbg(){paintFbg($('#fhero'));if(typeof fmOpen==='function'&&fmOpen())fmBgSync()}
+/* paints the chosen background on one element (the Focus card, or focus mode's full screen) */
+function paintFbg(el){const f=S.fbg||{type:'preset',i:0};if(!el)return;
   if(f.type==='photo'&&f.img){el.classList.remove('lightbg');const d=(f.dim??30)/100,z=(f.zoom??100)/100;
     el.style.backgroundImage=`linear-gradient(rgba(0,0,0,${(d*.8).toFixed(3)}),rgba(0,0,0,${Math.min(.95,d*1.2).toFixed(3)})),url("${f.img}")`;
     el.style.backgroundPosition=`center, ${f.px??50}% ${f.py??50}%`;
@@ -173,24 +179,28 @@ async function photoToJpeg(file){const MAX=1400;
     const im=new Image();im.src=url;await (im.decode?im.decode():new Promise((res,rej)=>{im.onload=res;im.onerror=rej}));
     const c=toCanvas(im,im.naturalWidth,im.naturalHeight);if(!blank(c))return c.toDataURL('image/jpeg',0.8)}catch(e){}
   return null}
-function bgSheet(){const f=S.fbg||(S.fbg={type:'preset',i:0});const cu={c1:f.c1||'#7048e8',c2:f.c2||'#f06595',a:f.a??160};
+/* choosing only previews; Save keeps it, Cancel (or closing) goes back to what it was */
+let bgOrig=null;
+function bgSheet(keep){const f=S.fbg||(S.fbg={type:'preset',i:0});if(!keep)bgOrig=JSON.stringify(f);const cu={c1:f.c1||'#7048e8',c2:f.c2||'#f06595',a:f.a??160};
   openSheet(`<h3>Timer background</h3>
   <div class="k2" style="margin-top:0">Gradients</div><div class="bgp" id="bgPre">${FBG.map(([n,a,b],i)=>`<button data-i="${i}" class="${f.type==='preset'&&(f.i||0)===i?'on':''} ${isLightBg(a,b)?'lt':''}" style="background-image:linear-gradient(160deg,${a},${b})">${n}</button>`).join('')}</div>
   <div class="k2">Your own gradient</div><div class="cg2"><input type="color" id="bgC1" value="${cu.c1}" aria-label="First colour"><input type="color" id="bgC2" value="${cu.c2}" aria-label="Second colour"><input type="range" id="bgA" min="0" max="360" value="${cu.a}" aria-label="Angle"><button class="ghost" id="bgUse">Use</button></div>
   <div class="k2">Photo</div><div class="act" style="margin-top:0"><label class="ghost" style="cursor:pointer">Upload photo<input type="file" id="bgFile" accept="image/*" hidden></label>${f.type==='photo'?'<button class="ghost" id="bgAdj">Adjust photo</button><button class="ghost danger" id="bgRm">Remove</button>':''}</div><p class="sub danger" id="bgErr"></p>
 
-  <div class="act"><span class="grow"></span><button class="yb" id="bgOk">Done</button></div>`);
+  <div class="act"><span class="grow"></span><button class="ghost" id="bgNo">Cancel</button><button class="yb" id="bgOk">Save</button></div>`);
   const prev=()=>{const el=$('#fhero');el.style.backgroundImage=`linear-gradient(${$('#bgA').value}deg,${$('#bgC1').value},${$('#bgC2').value})`;el.classList.toggle('lightbg',isLightBg($('#bgC1').value,$('#bgC2').value))};
   ['bgC1','bgC2','bgA'].forEach(id=>$('#'+id).oninput=prev);
-  $('#bgUse').onclick=()=>{S.fbg={type:'custom',c1:$('#bgC1').value,c2:$('#bgC2').value,a:+$('#bgA').value};save();applyFbg();sheet.querySelectorAll('#bgPre button').forEach(b=>b.classList.remove('on'))};
-  $('#bgPre').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;S.fbg={type:'preset',i:+b.dataset.i};save();applyFbg();sheet.querySelectorAll('#bgPre button').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#bgUse').onclick=()=>{S.fbg={type:'custom',c1:$('#bgC1').value,c2:$('#bgC2').value,a:+$('#bgA').value};applyFbg();sheet.querySelectorAll('#bgPre button').forEach(b=>b.classList.remove('on'))};
+  $('#bgPre').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;S.fbg={type:'preset',i:+b.dataset.i};applyFbg();sheet.querySelectorAll('#bgPre button').forEach(x=>x.classList.toggle('on',x===b))};
   $('#bgFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;$('#bgErr').textContent='Loading photo…';
     const data=await photoToJpeg(file);
     if(!data){$('#bgErr').textContent='Could not read that photo. Try another one, or a screenshot of it.';return}
     const old=S.fbg;S.fbg={type:'photo',img:data,v:Date.now(),dim:30,px:50,py:50,zoom:100};fbgDim=null;
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){S.fbg=old;$('#bgErr').textContent='That photo is too big to save. Try a smaller one.';return}
-    save();applyFbg();bgSheet()};
-  const adj=$('#bgAdj');if(adj)adj.onclick=()=>{closeSheet();setTimeout(bgAdjust,220)};
-  const rm=$('#bgRm');if(rm)rm.onclick=()=>{S.fbg={type:'preset',i:0};save();applyFbg();bgSheet()};
-  $('#bgOk').onclick=()=>{applyFbg();closeSheet()}}
+    applyFbg();bgSheet(true)};
+  const adj=$('#bgAdj');if(adj)adj.onclick=()=>{bgOrig=null;save();closeSheet();setTimeout(bgAdjust,220)};
+  const rm=$('#bgRm');if(rm)rm.onclick=()=>{S.fbg={type:'preset',i:0};applyFbg();bgSheet(true)};
+  $('#bgNo').onclick=()=>{bgRevert();closeSheet()};
+  $('#bgOk').onclick=()=>{bgOrig=null;save();applyFbg();closeSheet()}}
+function bgRevert(){if(bgOrig==null)return;S.fbg=JSON.parse(bgOrig);bgOrig=null;fbgDim=null;save();applyFbg()}
 $('#fBg').onclick=bgSheet;$('#fFull').onclick=()=>openFM();

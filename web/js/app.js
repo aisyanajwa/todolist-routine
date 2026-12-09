@@ -87,7 +87,8 @@ $('#fab').onclick=()=>{const b=document.getElementById(FABT[S.tab]);b&&b.click()
 const navH=()=>document.documentElement.style.setProperty('--navh',$('nav.tabs').getBoundingClientRect().height+'px');navH();addEventListener('resize',navH);
 
 /* keep the phone's status bar the same colour as the app */
-function syncBarColor(){try{const c=getComputedStyle(document.body).backgroundColor;let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}m.content=c}catch(e){}}
+/* the phone's status bar colour now comes from paintBars() in core.js */
+function syncBarColor(){paintBars()}
 
 /* shrink the page title into a small sticky bar after scrolling */
 addEventListener('scroll',()=>{const y=scrollY,on=document.body.classList.contains('hdmini');if(!on&&y>64)document.body.classList.add('hdmini');else if(on&&y<8)document.body.classList.remove('hdmini')},{passive:true});

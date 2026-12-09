@@ -9,7 +9,7 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
   e.innerHTML=`<div class="fm-bg" id="fmBg"></div>
   <div class="fm-top fm-ui"><button class="fm-ib" id="fmClose" aria-label="Leave focus mode">${IC.x}</button><span class="grow"></span>
     <div class="fm-modes" role="group" aria-label="Timer"><button data-fmm="stop">Stopwatch</button><button data-fmm="pomo">Pomodoro</button></div>
-    <span class="grow"></span><button class="fm-ib" id="fmBgBtn" aria-label="Change background"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg></button></div>
+    <span class="grow"></span><button class="fm-ib" id="fmAwake" aria-pressed="true"></button><button class="fm-ib" id="fmBgBtn" aria-label="Change background"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg></button></div>
   <div class="fm-main">
     <div class="fm-subj" id="fmSubj"></div>
     <div class="fm-clock" id="fmClock">00:00</div>
@@ -22,6 +22,7 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
   document.body.appendChild(e);
   $('#fmClose').onclick=ev=>{ev.stopPropagation();closeFM()};
   $('#fmBgBtn').onclick=ev=>{ev.stopPropagation();bgSheet()};
+  $('#fmAwake').onclick=ev=>{ev.stopPropagation();S.ui.fmSleep=!S.ui.fmSleep;save();fmKeepAwake(!S.ui.fmSleep);fmPaintAwake();toast(S.ui.fmSleep?'The screen can turn off and lock as usual.':'The screen stays on while focus mode is open.');fmWake()};
   $('#fmPause').onclick=ev=>{ev.stopPropagation();const r=F().run;if(r)togglePause();else{const s=S.subjects[0];if(s)startItem(s.id,'')}fmPaint();fmWake()};
   $('#fmStop').onclick=ev=>{ev.stopPropagation();stopFocus();fmPaint();fmWake()};
   e.querySelectorAll('[data-fmm]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const m=b.dataset.fmm;if(F().mode===m)return;
@@ -29,14 +30,13 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
   $('#fmToggle').onclick=ev=>{ev.stopPropagation();S.ui.fmHide=!S.ui.fmHide;save();fmPaint()};
   $('#fmMusic').onclick=ev=>{ev.stopPropagation();const b=ev.target.closest('[data-fmus]');if(b)return fmMusicCmd(b.dataset.fmus);if(!ev.target.closest('a'))fmMusicSheet()};
   $('#fmItems').onclick=ev=>{const b=ev.target.closest('[data-fmgo]');if(!b)return;ev.stopPropagation();const[sid,iid]=b.dataset.fmgo.split('|');startItem(sid,iid);fmPaint();fmWake()};
+  e.addEventListener('pointerdown',fmFull);
   e.addEventListener('click',ev=>{if(ev.target.closest('.fm-ui'))return fmWake();if(ev.target.closest('#fmPanel'))return;e.classList.contains('ui')?fmSleep():fmWake()});
   return e}
 function fmWake(){const e=fmEl();e.classList.add('ui');clearTimeout(fmIdle);fmIdle=setTimeout(fmSleep,FM_IDLE_MS)}
 function fmSleep(){clearTimeout(fmIdle);fmEl()?.classList.remove('ui')}
 /* same wallpaper as the timer card on the Focus tab */
-function fmBgSync(){const src=$('#fhero'),bg=$('#fmBg');if(!src||!bg)return;const cs=src.style;fmEl().classList.toggle('lightbg',src.classList.contains('lightbg'));
-  bg.style.backgroundImage=cs.backgroundImage||getComputedStyle(src).backgroundImage;
-  const photo=S.fbg?.type==='photo';bg.style.backgroundSize=photo?'cover':'';bg.style.backgroundPosition=photo?`center, ${S.fbg.px??50}% ${S.fbg.py??50}%`:''}
+function fmBgSync(){const bg=$('#fmBg');if(!bg)return;bg.classList.remove('lightbg');paintFbg(bg);const f=S.fbg||{type:'preset',i:0},c=f.type==='custom'?[f.c1,f.c2]:f.type==='photo'?['#000000','#000000']:(FBG[f.i||0]||FBG[0]).slice(1);setBarColour(c[0]);fmEl().classList.toggle('lightbg',bg.classList.contains('lightbg'))}
 function fmPaint(){if(!fmOpen())return;fmBgSync();const r=F().run,pomo=F().mode==='pomo';
   const[s,it]=r?findItem(r.sid,r.iid):[null,null];const subj=s||S.subjects[0];
   $('#fmClock').textContent=r?sessClock(r):pomo?clock(POMO):'00:00';
@@ -79,10 +79,15 @@ function fmMusicSheet(){const now=$('#musicNow'),ctl=$('#musicCtl'),snd=$('#fSou
   fmPaintMusic()}
 function fmMusicHomeIfClosed(force){const h=fmMusicHome;if(!h)return;if(!force&&document.getElementById('scrim')?.classList.contains('show')&&document.getElementById('fmsNow'))return;
   h.frame.before(h.now);h.frame.after(h.ctl);h.ctl.after(h.snd);fmMusicHome=null}
-async function fmKeepAwake(on){try{if(on&&'wakeLock' in navigator&&document.visibilityState==='visible')fmLock=await navigator.wakeLock.request('screen');else if(!on&&fmLock){await fmLock.release();fmLock=null}}catch(e){fmLock=null}}
+/* keep the screen on (default) or let it sleep and lock as usual */
+const SUN='<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',MOON='<svg class="ico" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+function fmPaintAwake(){const b=$('#fmAwake'),on=!S.ui.fmSleep;b.innerHTML=on?SUN:MOON;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Screen stays on. Tap to let it sleep':'Screen can sleep. Tap to keep it on')}
+async function fmKeepAwake(on){if(on&&S.ui.fmSleep)on=false;try{if(on&&'wakeLock' in navigator&&document.visibilityState==='visible')fmLock=await navigator.wakeLock.request('screen');else if(!on&&fmLock){await fmLock.release();fmLock=null}}catch(e){fmLock=null}}
 document.addEventListener('visibilitychange',()=>{if(fmOpen()&&document.visibilityState==='visible')fmKeepAwake(true)});
-function openFM(){const e=fmBuild();if(fmOpen())return;if(S.tab!=='focus')setTab('focus');fmBgSync();
+/* full screen hides the phone's top and bottom bars; needs a tap, so it also tries again on the first tap inside */
+const fmFull=()=>{const d=document.documentElement;if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})};
+function openFM(){const e=fmBuild();if(fmOpen())return;if(S.tab!=='focus')setTab('focus');fmBgSync();fmFull();fmPaintAwake();
   histPush();e.classList.add('show');document.body.classList.add('noscroll');fmPaint();fmWake();clearInterval(fmT);fmT=setInterval(fmPaint,1000);fmKeepAwake(true);
   setTimeout(()=>$('#fmHint')?.classList.add('gone'),FM_IDLE_MS)}
-function closeFM(){const e=fmEl();if(!fmOpen())return;fmMusicHomeIfClosed(true);e.classList.remove('show','ui');document.body.classList.remove('noscroll');clearInterval(fmT);clearTimeout(fmIdle);fmKeepAwake(false);
+function closeFM(){const e=fmEl();if(!fmOpen())return;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});setBarColour('');fmMusicHomeIfClosed(true);e.classList.remove('show','ui');document.body.classList.remove('noscroll');clearInterval(fmT);clearTimeout(fmIdle);fmKeepAwake(false);
   if(!backing)histPop()}

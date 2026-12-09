@@ -47,14 +47,16 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Pause** a session: subject time and the day's total stop until you resume (a forgotten pause ends by itself after an hour)
 - Show the day's total or the current timer as the big number, with today's total above it
 - Time spent on each subtask in minutes and seconds (for example 7m 12s)
-- Focus log for any day (arrows, swipe, or History for the last 60 days)
-- Timer background: gradients (Dusk by default, plus Sage, Lagoon, Cream, Ivory and more), your own two-colour gradient, or your own photo (adjust darkness, position and zoom). Light backgrounds switch to dark text by themselves
+- Focus log for any day (arrows, swipe, or History for the last 60 days). Folded by default, tap to show it
+- Timer background (pick, preview, then Save or Cancel): gradients (Dusk by default, plus Sage, Lagoon, Cream, Ivory and more), your own two-colour gradient, or your own photo (adjust darkness, position and zoom). Light backgrounds switch to dark text by themselves
 - **Focus mode**: a calm full-screen view like a wallpaper, focused on the timer:
   - Shows the subject, the subtask, the timer and today's total
   - Pause, stop, stopwatch or pomodoro, background and music show only after a tap, then hide again
   - Subjects and subtasks in a small glass panel that scrolls and can be folded away, tap one to start it
   - Tap the music bar for the usual music controls and sounds
-  - The screen stays on. Can also be picked in Settings > Open app on
+  - Full screen, hiding the phone's top and bottom bars where the phone allows it
+  - The screen stays on by default (the sun button), or let it sleep and lock as usual (the moon)
+  - Can also be picked in Settings > Open app on
 
 ### Music and sounds
 - Save YouTube and Spotify links in a library split into **Songs** and **Playlists**. The title and cover fill in by themselves

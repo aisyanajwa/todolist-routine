@@ -64,6 +64,8 @@ function addItemAfter(k,afterId){const it={id:nid(),title:'',done:false};const i
 function openK(id,isNew){const k=findK(id);if(!k)return;KE={id,isNew:!!isNew,reorder:false};const e=edEl();
   $('#nedTitle').value=k.title;paintTop();paintMain();
   if(!e.classList.contains('show')){histPush();e.classList.add('show');document.body.classList.add('noscroll')}
+  /* measure the note only once the editor is visible; measured while hidden it came out 0 and long notes were cut off */
+  requestAnimationFrame(()=>{const t=$('#nedText');if(t)grow(t)});
   if(isNew)(k.kind==='list'?addItemAfter(k,null):$('#nedText').focus());
   const M=$('#nedMain');
   M.oninput=ev=>{const r=ev.target.closest('.ned-row');if(!r)return;const it=k.items.find(x=>x.id===r.dataset.iid);if(it){it.title=ev.target.value;touchK(k)}};
@@ -97,3 +99,5 @@ function moreK(){const k=findK(KE.id),other=k.kind==='note'?'list':'note';
 /* ----- clicks ----- */
 document.addEventListener('click',e=>{const nb=e.target.closest('[data-knew]');if(nb){if(scrim.classList.contains('show'))closeSheet();newK(nb.dataset.knew)}});
 $('#todoList').addEventListener('click',e=>{if(S.todoView!=='lists')return;const c=e.target.closest('[data-kopen]');if(c)openK(c.dataset.kopen)});
+
+addEventListener('resize',()=>{const t=document.getElementById('nedText');if(t&&t.offsetParent)grow(t)});

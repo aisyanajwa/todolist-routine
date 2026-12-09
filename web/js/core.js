@@ -129,6 +129,8 @@ const scrim=$('#scrim'),sheet=$('#sheet'),scrim2=$('#scrim2'),sheet2=$('#sheet2'
 const scrim3=$('#scrim3'),sheet3=$('#sheet3');const SH=mkSheet(scrim,sheet),SH2=mkSheet(scrim2,sheet2),SH3=mkSheet(scrim3,sheet3);
 scrim3.addEventListener('click',e=>{if(e.target===scrim3)SH3.close()});
 const openSheet=h=>SH.open(h),closeSheet=()=>{SH.close();try{applyFbg()}catch(e){}};
+/* however the main sheet closes (Cancel, tapping outside, Back), an unsaved background preview is undone */
+{const c=SH.close;SH.close=function(){c.apply(this,arguments);try{bgRevert()}catch(e){}}}
 scrim.addEventListener("click",e=>{if(e.target===scrim)closeSheet()});
 scrim2.addEventListener('click',e=>{if(e.target===scrim2){SH2.close();try{heroDrag(false)}catch(x){}setTimeout(()=>scrim2.classList.remove('clear'),250);try{save()}catch(x){}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(scrim2.classList.contains('show'))SH2.close();else closeSheet()}});
@@ -202,8 +204,16 @@ function pickColour(start,onPick,done){let[h,sv,v]=hexToHsv(start),cur=start;
   paint()}
 const inkOn=c=>contrast(c,'#1d1e23')>=contrast(c,'#ffffff')?'#1d1e23':'#ffffff';
 const FONTS={jakarta:'"Plus Jakarta Sans"',inter:'Inter',nunito:'Nunito',dm:'"DM Sans"'};
+/* the phone's status bar (and nav bar where Android allows) takes the page colour, or the focus wallpaper's */
+let barOverride='';
+const isDark=()=>{const t=S.ui?.theme||'system';return t==='dark'||t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches};
+function paintBars(){let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.appendChild(m)}
+  m.content=barOverride||(isDark()?PAGE_BG.dark:PAGE_BG.light)}
+const setBarColour=c=>{barOverride=c||'';paintBars()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paintBars);
 function applyUI(){const u=S.ui||(S.ui={theme:'system',accent:'#f4cf2c',font:'jakarta',size:0.9});if(u.accent==='#f3e6cc'||u.accent==='#fbf6ea')u.accent='#ead8b5';/* earlier Cream and Ivory */const r=document.documentElement;
   if(u.theme==='system')r.removeAttribute('data-theme');else r.setAttribute('data-theme',u.theme);
+  paintBars();
   const aL=accentFor(u.accent,PAGE_BG.light),aD=accentFor(u.accent,PAGE_BG.dark);
   r.style.setProperty('--y',`light-dark(${aL},${aD})`);r.style.setProperty('--ony',`light-dark(${inkOn(aL)},${inkOn(aD)})`);
   document.body.style.fontFamily=(FONTS[u.font]||FONTS.jakarta)+',system-ui,sans-serif';r.style.setProperty('--z',u.size||0.9)}
