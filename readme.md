@@ -13,6 +13,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - **By time** (Morning, Afternoon, Evening, Anytime) or **By type** (Routines, Activities, To-do, Focus, Events)
 - Overdue tasks at the top
 - Arrows or swipe to see yesterday, tomorrow or any other day, and "Back to today"
+- Repeating tasks and events show on every day they happen
 
 ### Routines
 - Start a whole routine with one tap. When a step is done, the next one starts right away, so there's no gap to get distracted (works best for my ADHD tbh)
@@ -33,29 +34,40 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Repeat** like Google Calendar: every day, week, month, year, weekdays, or custom (every few days or weeks, on chosen weekdays, ending on a date or after a number of times). Ticking a repeating task moves it to its next date
 - Tasks made from the calendar stay calendar-only unless you turn on "Show in To-do list"
 - **Hide details**: choose what shows under each task (date, priority, section, duration, Google Calendar mark)
-- **Lists and notes** (Lists view), like Google Keep: coloured cards in a grid, opened full screen with a big title. Lists you tick off (books to read, anime to watch) or free-text notes. Pin, colour, reorder items, and turn a note into a list or back. No dates, so they stay out of Today, Calendar and Progress
+- **Lists and notes** (Lists view), like Google Keep:
+  - Coloured cards in a two-column grid, opened full screen with a big title
+  - Lists you tick off (books to read, anime to watch) or free-text notes. Ticked items move to a folded "ticked items" part
+  - Pin, colour, turn a note into a list or back
+  - Reorder items with the reorder button, and delete an item from its ⋮ menu (with Undo)
+  - No dates, so they stay out of Today, Calendar and Progress
 
 ### Focus
 - Subjects split into subtasks with estimated time, deadline and status (not done, half-done, done)
 - Tap a subject or subtask to start. **Stopwatch** or **Pomodoro 25/5**
 - **Pause** a session: subject time and the day's total stop until you resume (a forgotten pause ends by itself after an hour)
-- Show the day's total or the current timer as the big number
+- Show the day's total or the current timer as the big number, with today's total above it
+- Time spent on each subtask in minutes and seconds (for example 7m 12s)
 - Focus log for any day (arrows, swipe, or History for the last 60 days)
-- Your own photo or a gradient as the timer background (adjust darkness, position and zoom). Cream and Ivory too; light backgrounds switch to dark text by themselves
-- **Focus mode**: a calm full-screen view like a wallpaper with only the timer, the subject and its subtasks, and the music. Controls appear when you tap. The screen stays on. Can also be picked in Settings > Open app on
+- Timer background: gradients (Dusk by default, plus Sage, Lagoon, Cream, Ivory and more), your own two-colour gradient, or your own photo (adjust darkness, position and zoom). Light backgrounds switch to dark text by themselves
+- **Focus mode**: a calm full-screen view like a wallpaper, focused on the timer:
+  - Shows the subject, the subtask, the timer and today's total
+  - Pause, stop, stopwatch or pomodoro, background and music show only after a tap, then hide again
+  - Subjects and subtasks in a small glass panel that scrolls and can be folded away, tap one to start it
+  - Tap the music bar for the usual music controls and sounds
+  - The screen stays on. Can also be picked in Settings > Open app on
 
 ### Music and sounds
 - Save YouTube and Spotify links in a library split into **Songs** and **Playlists**. The title and cover fill in by themselves
-- Each group plays top to bottom (drag to reorder), with loop off / all / one. Previous and next also move inside a YouTube playlist
+- When a song ends the next one plays by itself, top to bottom (drag to reorder). **Off** stops after the last one, **Repeat all** starts the list again, **Repeat one** repeats the same song. Previous and next also move inside a YouTube playlist
 - Separate music volume
-- YouTube songs and your own YouTube playlists play in full. Spotify plays in full only on a computer with Premium signed in; on phones it opens the Spotify app. YouTube Mix opens in YouTube
+- YouTube songs and public or unlisted YouTube playlists play in full. Spotify plays in full only on a computer with Premium signed in; on phones it opens the Spotify app. YouTube Mix and private playlists open in YouTube. If a player can't load, a short note says why
 - Sounds: rain, waves, river, forest, night, cave water, plus fan and white, pink and brown noise. All levelled to the same loudness
 
 ### Calendar
 - Day, 3-day, week, month and list views
 - Two-way sync with Google Calendar
 - Add tasks or events: tap a slot, or hold and drag to pick the time
-- Repeating events. Change or delete just one day, or the whole series
+- **Repeating events** like Google Calendar (every day, week, month, year, weekdays, or custom). Change or delete just one day, or the whole series. Repeats sync to Google Calendar too
 - Show focus sessions on the calendar
 
 ### Progress
@@ -68,8 +80,10 @@ Still under development, a project for my personal use. If you want to try it, e
 - Each view compares with the one before (for example this month vs last month)
 
 ### Settings
-- Theme (system, light, dark), accent colour (Cream too, or any colour you pick), font and text size. A very light or very dark colour you pick gets a slightly adjusted shade so buttons stay visible
-- Which tab the app opens on (or straight into Focus mode), and which tabs show in the bottom bar
+- Theme (system, light, dark), font and text size
+- Accent colour: presets (Cream too) or your own from a colour picker with a colour code. A very light or very dark colour gets a slightly adjusted shade so buttons stay visible
+- Which tab the app opens on (or straight into Focus mode)
+- Which tabs show in the bottom bar. The tabs that show spread evenly
 - Send feedback by email
 - Backup to a file and restore
 - Google sign-in to sync between phone and laptop
@@ -81,6 +95,8 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Subtasks** in To-do
 - **One thing at a time**: a calm screen that shows only the next task, for when everything feels like too much
 - **Custom Pomodoro**: set your own focus and break lengths, not just 25/5
+- **Upload MP3s** to the music library, kept on your device only so the database stays small
+- **Wallpaper photos**: a few free-to-use photos (Unsplash, Pexels) to pick as the timer background
 
 ### In the phone app (Flutter)
 - **Notifications and alarms** that work when the app is closed: routine reminders, deadlines, end of a pomodoro
@@ -96,7 +112,7 @@ Still under development, a project for my personal use. If you want to try it, e
 ## Built with
 
 - **HTML, CSS, JavaScript** (no framework, no build step)
-- **Supabase**: Google login and data sync across devices
+- **Supabase**: Google login and data sync across devices. Without an account, data stays in the browser (localStorage)
 - **Google Calendar API**: reads and writes your calendar events
 - **YouTube IFrame API and Spotify iFrame API**: music player
 - **Vercel**: web hosting
