@@ -1085,3 +1085,7 @@ input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{
 .cpk-hex{margin-left:0;height:40px}
 .cpk-hex input{width:90px;font-size:15px}
 .loghd [hidden],#logList[hidden]{display:none}
+/* the page may draw behind the camera cutout (focus mode in full screen fills it);
+   keep bars and sheets clear of the phone's rounded edges and home indicator */
+nav.tabs{padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.sheet::after{content:"";display:block;height:env(safe-area-inset-bottom,0px)}
