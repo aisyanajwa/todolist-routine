@@ -46,7 +46,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - Each group plays top to bottom (drag to reorder), with loop off / all / one. Previous and next also move inside a YouTube playlist
 - Separate music volume
 - YouTube songs and your own YouTube playlists play in full. Spotify plays in full only on a computer with Premium signed in; on phones it opens the Spotify app. YouTube Mix opens in YouTube
-- Sounds: rain, waves, river, forest, night, cave water (recordings, looped with no gap), plus fan and white, pink and brown noise. All levelled to the same loudness
+- Sounds: rain, waves, river, forest, night, cave water, plus fan and white, pink and brown noise. All levelled to the same loudness
 
 ### Calendar
 - Day, 3-day, week, month and list views
@@ -93,4 +93,4 @@ Still under development, a project for my personal use. If you want to try it, e
 - **YouTube IFrame API and Spotify iFrame API**: music player
 - **Vercel**: web hosting
 
-Sounds are from Pixabay (see `web/sounds/README.md`). Inspired by Routinery, Todoist and YPT. I've tried tons of productivity apps.
+Sounds are from Pixabay (see `web/sounds/README.md`). Inspired by Routinery, Todoist and YPT.
