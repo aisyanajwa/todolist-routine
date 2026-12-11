@@ -36,11 +36,27 @@ function focusItemLi(s,i,r,inToday){const run=r&&r.sid===s.id&&r.iid===i.id&&r.p
 function renderFocus(){const t=today(),r=F().run;$('#fSub').textContent=r?`${S.subjects.length} subjects · ${short(dayTotal(t))} today`:`${short(dayTotal(t))} today · Tap a subject or subtask to start`;
   document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===F().mode));paintPomoBtn();
   S.subjects.forEach(s=>s.items.forEach(i=>{if(i.state==='done'&&i.doneDay&&i.doneDay<t)i.hidden=true}));
-  $('#subjList').innerHTML=S.subjects.map(s=>{const items=s.items.filter(i=>!i.hidden);return `<div class="subj ${r&&r.sid===s.id&&!r.iid&&r.phase!=='break'?'srun':''}" data-sid="${s.id}"><div class="shead"><button class="sbtn" data-dragok data-go="${s.id}|" aria-label="Start ${esc(s.name)}"><span class="sicon" style="background:${esc(s.color)}"></span><h3>${esc(s.name)}</h3></button><span class="st" data-st="${s.id}">${stTxt(s.id)}</span><button class="tg ${S.fcol?.[s.id]?'shut':''}" data-fcol="${s.id}" aria-label="${S.fcol?.[s.id]?'Show subtasks':'Hide subtasks'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-smore="${s.id}" aria-label="Subject options">${IC.more}</button></div>
+  const cards=S.subjects.map(s=>{const items=s.items.filter(i=>!i.hidden);return `<div class="subj ${r&&r.sid===s.id&&!r.iid&&r.phase!=='break'?'srun':''}" data-sid="${s.id}"><div class="shead"><button class="sbtn" data-dragok data-go="${s.id}|" aria-label="Start ${esc(s.name)}"><span class="sicon" style="background:${esc(s.color)}"></span><h3>${esc(s.name)}</h3></button><span class="st" data-st="${s.id}">${stTxt(s.id)}</span><button class="tg ${S.fcol?.[s.id]?'shut':''}" data-fcol="${s.id}" aria-label="${S.fcol?.[s.id]?'Show subtasks':'Hide subtasks'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-smore="${s.id}" aria-label="Subject options">${IC.more}</button></div>
   ${S.fcol?.[s.id]?(items.some(i=>r&&r.iid===i.id)?`<p class="sub" style="padding:0 0 8px 22px;margin:0">Running: ${esc(items.find(i=>r&&r.iid===i.id).title)}</p>`:''):`<ul class="items">${items.map(i=>focusItemLi(s,i,r)).join('')}</ul>
-  <div class="additem"><input placeholder="+ New subtask" data-add="${s.id}" aria-label="New subtask for ${esc(s.name)}" autocomplete="off"><div class="qchips" data-qc="${s.id}"></div></div>`}</div>`}).join('')||'<div class="empty">Add a subject, like Skripsi or Magang.</div>';
+  <div class="additem"><input placeholder="+ New subtask" data-add="${s.id}" aria-label="New subtask for ${esc(s.name)}" autocomplete="off"><div class="qchips" data-qc="${s.id}"></div></div>`}</div>`});
+  /* on a computer: two columns that stack on their own, so there are no empty gaps and a card only moves its own column */
+  /* "+ New subject" under the list, like "+ Add task" in To-do; on a computer it sits in the column the new subject will land in */
+  const addB=`<button class="snew" data-snew>${typeof PLUS_C==='string'?PLUS_C:'+'}<span>New subject</span></button>`;
+  let html=cards.length?cards.join('')+addB:'';
+  if(isDesk()&&cards.length>1){const cols=[{html:''},{html:''}];
+    cards.forEach((h,i)=>cols[i%2].html+=h);cols[cards.length%2].html+=addB;/* fixed: left, right, left, right… so opening one only pushes down its own column */
+    html=`<div class="scols">${cols.map(c=>`<div class="scol">${c.html}</div>`).join('')}</div>`}
+  $('#subjList').innerHTML=html||'<div class="empty">Add a subject, like Skripsi or Magang.</div>';
   renderLog();
   $('#fNow').dataset.k='';renderMusic();tickFocus()}
+/* fold or open a subject: the card grows or shrinks smoothly, the cards under it follow, the other column stays still */
+function foldSubj(id){S.fcol=S.fcol||{};const q=()=>document.querySelector(`#subjList .subj[data-sid="${id}"]`);const old=q();
+  const h0=old?old.offsetHeight:0,rot0=old?getComputedStyle(old.querySelector('[data-fcol] svg')).transform:'none',opening=!!S.fcol[id];
+  S.fcol[id]=!S.fcol[id];save();renderFocus();const el=q();if(!el||!old||reduceMotion())return;
+  const h1=el.offsetHeight,svg=el.querySelector('[data-fcol] svg'),E='cubic-bezier(.22,1,.36,1)',D=opening?340:280;
+  el.style.overflow='hidden';el.animate([{height:h0+'px'},{height:h1+'px'}],{duration:D,easing:E}).finished.then(()=>{el.style.overflow=''}).catch(()=>{});
+  if(svg)svg.animate([{transform:rot0},{transform:getComputedStyle(svg).transform}],{duration:D,easing:E});
+  if(opening)[...el.children].slice(1).forEach(c=>c.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:D,easing:E}))}
 /* focus log: any day, with arrows, swipe, and a history list */
 let LD='';const logDay=()=>LD||today();
 const logRows=day=>S.logs.filter(l=>l.day===day).sort((a,b)=>b.start-a.start);
@@ -100,7 +116,7 @@ function pomoSheet(){const c=pomoCfg();const st=(id,lab,v,[lo,hi])=>`<div class=
   $('#pReset').onclick=()=>{$('#pFoc').value=POMO_DEFAULT.focus;$('#pBrk').value=POMO_DEFAULT.brk;mark()};
   $('#pNo').onclick=closeSheet;
   $('#pOk').onclick=()=>{S.pomo={focus:clamp('pFoc',$('#pFoc').value),brk:clamp('pBrk',$('#pBrk').value)};save();closeSheet();render();if(typeof fmPaint==='function'&&fmOpen())fmPaint()}}
-$('#subjList').addEventListener('click',e=>{const fc=e.target.closest('[data-fcol]');if(fc){const id=fc.dataset.fcol;S.fcol=S.fcol||{};toggleBlock(()=>document.querySelectorAll(`.subj[data-sid="${id}"] .items,.subj[data-sid="${id}"] .additem`),!S.fcol[id],()=>{S.fcol[id]=!S.fcol[id];save();renderFocus()});return}const g=e.target.closest('[data-go]'),im=e.target.closest('[data-imore]'),sm=e.target.closest('[data-smore]');
+$('#subjList').addEventListener('click',e=>{if(e.target.closest('[data-snew]')){subjMenu(null);return}const fc=e.target.closest('[data-fcol]');if(fc){foldSubj(fc.dataset.fcol);return}const g=e.target.closest('[data-go]'),im=e.target.closest('[data-imore]'),sm=e.target.closest('[data-smore]');
   if(g){const[s,i]=g.dataset.go.split('|');startItem(s,i)}
   if(im){const[sid,iid]=im.dataset.imore.split('|');itemMenu(sid,iid)}
   if(sm)subjMenu(sm.dataset.smore)});
@@ -125,7 +141,7 @@ dragSort($('#subjList'),{rowSel:'.items li',findList:(y,row,x)=>{const ss=[...do
     document.querySelectorAll('#subjList .subj').forEach(el=>{const s=S.subjects.find(x=>x.id===el.dataset.sid);const ul=el.querySelector('ul.items');if(!s||!ul)return;const ids=[...ul.querySelectorAll('li')].map(li=>li.dataset.id);
       const keep=s.items.filter(i=>!ids.includes(i.id)&&(i.hidden||!document.querySelector(`#subjList li[data-id="${i.id}"]`)));s.items=[...ids.map(id=>all[id]).filter(Boolean),...keep];if(r&&ids.includes(r.iid))r.sid=s.id});
     save();renderFocus()}});
-dragSort($('#subjList'),{rowSel:'.subj',skip:'.items li,.additem',findList:()=>$('#subjList'),onDrop:()=>{const ids=[...document.querySelectorAll('#subjList .subj')].map(e=>e.dataset.sid);S.subjects.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));save();renderFocus()}});
+dragSort($('#subjList'),{rowSel:'.subj',skip:'.items li,.additem',findList:()=>$('#subjList'),onDrop:()=>{const cols=[...document.querySelectorAll('#subjList .scol')].map(c=>[...c.querySelectorAll(':scope>.subj')]);/* read the columns row by row, left to right */const ids=(cols.length?Array.from({length:Math.max(0,...cols.map(c=>c.length))},(_,i)=>cols.map(c=>c[i])).flat().filter(Boolean):[...document.querySelectorAll('#subjList .subj')]).map(e=>e.dataset.sid);S.subjects.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));save();renderFocus()}});
 function itemMenu(sid,iid){const[s,it]=findItem(sid,iid);if(!it)return;
   const t0=today(),EST=[[0,'None'],[15,'15m'],[25,'25m'],[30,'30m'],[45,'45m'],[60,'1h'],[90,'1.5h'],[120,'2h']];let est=it.est||0,due=it.due||'';
   openSheet(`<h3>${esc(it.title)}</h3><p class="sub shint">Total ${short(it.spent||0)} in ${esc(s.name)}</p>
@@ -234,3 +250,6 @@ function bgSheet(keep,key){if(key)BGK=key;const T=BG_T[BGK];if(!S[BGK]&&T.empty)
   $('#bgOk').onclick=()=>{bgOrig=null;save();applyFbg();closeSheet()}}
 function bgRevert(){if(bgOrig==null)return;S[BGK]=JSON.parse(bgOrig);bgOrig=null;save();applyFbg()}
 $('#fBg').onclick=()=>bgSheet(false,'fbg');$('#fFull').onclick=()=>openFM();
+
+/* switching between phone and computer width redraws the subject columns */
+matchMedia('(min-width:1024px)').addEventListener?.('change',()=>{if(S.tab==='focus')renderFocus()});

@@ -128,6 +128,14 @@ const mkSheet=(sc,sh)=>{
     close(){if(!sc.classList.contains('show')||sc.classList.contains('out'))return;if(!backing)histPop();const desk=matchMedia('(min-width:1024px)').matches;/* a phone sheet slides down; a desktop dialog shrinks and fades */sh.style.transition=desk?'transform .2s cubic-bezier(.4,0,1,1),opacity .2s cubic-bezier(.4,0,1,1)':'transform .24s cubic-bezier(.4,0,1,1)';sh.style.transform=desk?'translateY(8px) scale(.97)':'translateY(100%)';if(desk)sh.style.opacity='0';sc.classList.add('out');clearTimeout(ct);ct=setTimeout(()=>{sc.classList.remove('show','out');sh.style.transition='';sh.style.transform='';sh.style.opacity='';sc.style.background=''},desk?200:240)}}};
 const scrim=$('#scrim'),sheet=$('#sheet'),scrim2=$('#scrim2'),sheet2=$('#sheet2');
 const scrim3=$('#scrim3'),sheet3=$('#sheet3');const SH=mkSheet(scrim,sheet),SH2=mkSheet(scrim2,sheet2),SH3=mkSheet(scrim3,sheet3);
+/* on a computer, Enter in a sheet's text field presses its main button (Save, Done, Add…), like a normal website.
+   Fields that already do something with Enter keep doing that; on a phone the keyboard's Enter stays as it was. */
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.shiftKey||e.altKey||!isDesk())return;
+  const t=e.target;if(!(t instanceof HTMLElement)||t.onkeydown)return;
+  const tag=t.tagName;if(tag==='TEXTAREA'?!(e.ctrlKey||e.metaKey):tag!=='INPUT'||['checkbox','radio','button','submit','range','file','color'].includes(t.type))return;
+  const sh=t.closest('.sheet'),sc=sh&&sh.parentNode;if(!sc||!sc.classList.contains('show')||sc.classList.contains('out'))return;
+  const b=[...sh.querySelectorAll('button.yb')].filter(x=>!x.disabled&&x.offsetParent).pop();if(!b)return;
+  e.preventDefault();b.click()});
 scrim3.addEventListener('click',e=>{if(e.target===scrim3)SH3.close()});
 const openSheet=h=>SH.open(h),closeSheet=()=>{SH.close();try{applyFbg()}catch(e){}};
 /* however the main sheet closes (Cancel, tapping outside, Back), an unsaved background preview is undone */

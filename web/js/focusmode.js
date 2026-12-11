@@ -16,7 +16,7 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
     <div class="fm-state" id="fmState"></div>
     <div class="fm-ctl fm-ui"><button class="fm-big" id="fmPause"></button><button class="fm-ib" id="fmStop" aria-label="Stop">${IC.stop}</button></div>
   </div>
-  <div class="fm-panel" id="fmPanel"><button class="fm-ph" id="fmToggle" aria-expanded="true"><span id="fmPh">Subtasks</span><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 15l6-6 6 6"/></svg></button><div class="fm-list" id="fmItems"></div></div>
+  <div class="fm-panel" id="fmPanel"><button class="fm-ph" id="fmToggle" aria-expanded="true"><span id="fmPh">Subjects</span><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 15l6-6 6 6"/></svg></button><div class="fm-list" id="fmItems"></div></div>
   <div class="fm-music fm-ui" id="fmMusic"></div>
   <p class="fm-hint" id="fmHint">Tap anywhere for controls</p>`;
   document.body.appendChild(e);
@@ -27,7 +27,15 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
   $('#fmStop').onclick=ev=>{ev.stopPropagation();stopFocus();fmPaint();fmWake()};
   e.querySelectorAll('[data-fmm]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const m=b.dataset.fmm;if(m==='pomo'&&F().mode==='pomo'){fmWake();return pomoSheet()}if(F().mode===m)return;
     if(F().run){toast('Stop the timer first to switch between stopwatch and pomodoro.');return}F().mode=m;F().show='timer';save();render();fmPaint();fmWake()});
-  $('#fmToggle').onclick=ev=>{ev.stopPropagation();S.ui.fmHide=!S.ui.fmHide;save();fmPaint()};
+  /* the subtasks panel grows out of its small label and shrinks back into it, instead of snapping */
+  $('#fmToggle').onclick=async ev=>{ev.stopPropagation();const P=$('#fmPanel'),L=$('#fmItems'),E='cubic-bezier(.22,1,.36,1)',closing=!S.ui.fmHide,still=reduceMotion();
+    if(P.dataset.busy)return;P.dataset.busy=1;
+    try{if(closing&&!still)await L.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(6px)'}],{duration:140,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).finished.catch(()=>{});
+      const a=P.getBoundingClientRect();S.ui.fmHide=!S.ui.fmHide;save();fmPaint();L.getAnimations().forEach(x=>x.cancel());
+      if(still)return;const b=P.getBoundingClientRect(),D=closing?300:420;
+      P.animate([{width:a.width+'px',height:a.height+'px'},{width:b.width+'px',height:b.height+'px'}],{duration:D,easing:E});
+      if(!closing)L.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:D,delay:90,easing:E,fill:'backwards'})}
+    finally{delete P.dataset.busy}};
   $('#fmMusic').onclick=ev=>{ev.stopPropagation();const b=ev.target.closest('[data-fmus]');if(b)return fmMusicCmd(b.dataset.fmus);if(!ev.target.closest('a'))fmMusicSheet()};
   $('#fmItems').onclick=ev=>{const b=ev.target.closest('[data-fmgo]');if(!b)return;ev.stopPropagation();const[sid,iid]=b.dataset.fmgo.split('|');startItem(sid,iid);fmPaint();fmWake()};
   e.addEventListener('pointerdown',fmFull);
@@ -50,7 +58,7 @@ function fmPaint(){if(!fmOpen())return;fmBgSync();const r=F().run,pomo=F().mode=
 /* every subject with its open subtasks, in a scrollable glass panel that can be folded away */
 function fmPaintList(r){const hide=!!S.ui.fmHide,P=$('#fmPanel');P.classList.toggle('shut',hide);$('#fmToggle').setAttribute('aria-expanded',!hide);
   const subs=S.subjects.map(x=>({x,items:x.items.filter(i=>!i.hidden&&i.state!=='done')}));const n=subs.reduce((a,g)=>a+g.items.length,0);
-  $('#fmPh').textContent=hide?'Subtasks':r?'Subtasks':'Tap a subject or subtask to start';P.hidden=!S.subjects.length;
+  $('#fmPh').textContent=hide?'Subjects':r?'Subjects':'Tap a subject or subtask to start';P.hidden=!S.subjects.length;
   const key=JSON.stringify([hide,r?.sid,r?.iid,r?.paused,subs.map(g=>[g.x.id,g.x.name,g.x.color,g.items.map(i=>[i.id,i.title,i.spent])])]);const L=$('#fmItems');if(L.dataset.k===key){const lv=L.querySelector('[data-fmlive]');if(lv&&r){const[,it]=findItem(r.sid,r.iid);lv.textContent=mss((it?.spent||0)+runEl())}return}L.dataset.k=key;
   if(hide){L.innerHTML='';return}
   L.innerHTML=subs.map(({x,items})=>{const sOn=r&&r.sid===x.id&&!r.iid;

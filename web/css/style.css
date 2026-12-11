@@ -1169,9 +1169,9 @@ nav.tabs button.dsk{display:none}
   #v-focus .fhero .big{font-size:92px}
 }
 @media(min-width:1280px){
-  #v-focus #subjList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
-  #v-focus #subjList .subj{margin-bottom:0}
-  #v-focus #subjList .empty{grid-column:1/-1}
+  #v-focus #subjList .scols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}
+  #v-focus #subjList .scol{min-height:40px;display:flex;flex-direction:column;gap:12px}
+  #v-focus #subjList .scol>.subj{margin-bottom:0}
 }
 
 /* sidebar bottom: account and settings, set apart by a line */
@@ -1245,7 +1245,8 @@ nav.tabs div.navbot{display:none}
   #routineList .rcols{display:grid;grid-template-columns:repeat(var(--rcols,2),minmax(0,1fr));column-gap:20px;align-items:start}
   #routineList .rcol{min-height:40px;display:flex;flex-direction:column;gap:12px}
   #routineList .rcol>.rcard{margin-bottom:0}
-  #routineList .actl{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;align-items:start}
+  /* activities use the same column widths as the routines above, so one activity never stretches across the page */
+  #routineList .actl{display:grid;grid-template-columns:repeat(var(--rcols,2),minmax(0,1fr));column-gap:20px;row-gap:12px;align-items:start}
   #routineList .actl .arow{margin-bottom:0}
   #routineList .actl .empty{grid-column:1/-1}
 }
@@ -1293,3 +1294,13 @@ section.view.on{animation:viewIn .32s var(--e-out) both}
 .tg svg{transition:transform .28s var(--e-out)}
 nav.tabs button.on .dot{animation:pillIn .34s var(--e-out)}
 @media (prefers-reduced-motion:reduce){.player.closing{display:none}}
+
+/* Focus: "+ New subject" under the subjects, styled like "+ Add task" in To-do */
+#subjList .snew{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 14px 0 11px;/* the + lines up with the subject dots */margin-top:0;border-radius:var(--rL);color:var(--mut);font-size:14px;font-weight:500;background:none}
+#subjList .snew svg{width:18px;height:18px;color:var(--r)}
+@media (hover:hover){#subjList .snew:hover{color:var(--ink);background:var(--card)}}
+
+/* Focus mode subtasks panel: the glass, the label and the arrow change gently while the panel resizes */
+.fm-panel{transition:background-color .32s var(--e-out),border-color .32s var(--e-out),border-radius .32s var(--e-out),-webkit-backdrop-filter .32s var(--e-out),backdrop-filter .32s var(--e-out)}
+.fm-ph{transition:font-size .3s var(--e-out),opacity .3s var(--e-out),min-height .3s var(--e-out),padding .3s var(--e-out)}
+.fm-ph .ico{transition:transform .36s var(--e-out),width .3s var(--e-out),height .3s var(--e-out)}

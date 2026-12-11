@@ -62,7 +62,7 @@ Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a lapto
 - **Focus mode**: a calm full-screen view like a wallpaper, focused on the timer:
   - Shows the subject, the subtask, the timer and today's total
   - Pause, stop, stopwatch or pomodoro, background and music show only after a tap, then hide again
-  - Subjects and subtasks in a small glass panel that scrolls and can be folded away, tap one to start it
+  - Subjects and subtasks in a small glass panel ("Subjects") that scrolls and can be folded away, tap one to start it. It grows out of its label and shrinks back smoothly
   - Tap the music bar for the usual music controls and sounds
   - Full screen, hiding the phone's top and bottom bars where the phone allows it
   - The screen stays on by default (the sun button), or let it sleep and lock as usual (the moon)
@@ -98,12 +98,13 @@ Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a lapto
 - The tabs move to a sidebar on the left, every page uses the full width with its title in the same place, and pop-ups open as centred windows
 - Notes (free-text notes and tick-off lists) has its own item in the sidebar. On a phone, Notes stays inside To-do
 - Account and Settings sit at the bottom of the sidebar, below a line
+- Press Enter in a form (a task, subject, event, …) to save it, like a normal website. Shift+Enter or a field that already uses Enter (like adding a step) works as before
 - To-do as a board, like Todoist:
   - Every section (or Overdue, Today, Upcoming, No date, or High, Medium, Low, No priority) is a column; scroll sideways when there are many
   - Drag a task to another column to change its section, date or priority; drag a section to reorder it
   - Hover between two columns for "Add section" (a line that runs to the bottom of the page), and each column has "+ Add task" at the bottom
 - Routines in columns (2, or 3 on a wide screen) with even heights; drag a routine between columns to reorder
-- Focus with the timer and subjects on the left, the log and music on the right
+- Focus with the timer and subjects on the left, the log and music on the right. Subjects sit in two columns with no empty gaps: when one is folded, the cards below move up
 
 ### Settings
 - Theme (system, light, dark), font and text size
