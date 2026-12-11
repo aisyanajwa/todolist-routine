@@ -52,21 +52,13 @@ async function gDelete(gid){if(!gCan()||!gid)return;try{await gApi('DELETE',`${G
 function renderGStatus(){const el=$('#gStatus');if(!el)return;const on=gCan();el.classList.toggle('on',on);
   el.innerHTML=`<span class="dotc"></span><span>${on?(gBusy?'Google syncing…':'Google synced'+(gLast?' '+hhmm(gLast):'')):'Google not connected'}</span>${gErr?`<span class="danger">· ${esc(gErr)}</span>`:''}${on?'<button class="lk" id="gRef">Refresh</button>':'<button class="lk" id="gCon">Connect</button>'}`;
   const a=$('#gRef'),b=$('#gCon');if(a)a.onclick=gPull;if(b)b.onclick=gConnect}
-function gSettings(){const fileMode=location.protocol==='file:';
-  openSheet(`<h3>Google Calendar sync</h3>
-  ${fileMode?'<p class="sub danger" style="margin:-4px 0 10px">You opened this as a file. Google sign-in only works from http://localhost, so start a local server first (step 5).</p>':''}
-  <label class="fld">OAuth Client ID<input id="gcid" value="${esc(S.gClientId)}" placeholder="1234-abc.apps.googleusercontent.com"></label>
+/* only used if cloud login is unavailable: Google sign-in normally goes through the app's login (Account), which already connects the calendar */
+function gSettings(){
+  openSheet(`<h3>Google Calendar</h3>
+  <p class="sub" style="margin:-4px 0 12px">Sign in with Google in Account to connect your calendar.</p>
   <label class="sw" style="font-size:15px">Also sync tasks that have a date<input type="checkbox" id="gst" ${S.gSyncTasks?'checked':''}></label>
-  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;min-height:40px">How to get a Client ID (free, once)</summary>
-  <ol class="howto"><li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a>, create a project, then enable <b>Google Calendar API</b>.</li>
-  <li><b>OAuth consent screen</b>: choose External, fill the app name, and add your own Gmail under <b>Test users</b>.</li>
-  <li><b>Credentials → Create credentials → OAuth client ID → Web application</b>.</li>
-  <li>Under <b>Authorized JavaScript origins</b> add <code>http://localhost:5500</code> and <code>http://127.0.0.1:5500</code>. Copy the Client ID into the box above.</li>
-  <li>In the MyRoutine folder, run <code>python -m http.server 5500</code> (or VS Code "Live Server"), then open <code>http://localhost:5500/Rutinku.html</code>.</li>
-  <li>Data in the browser is stored per address: before switching, use "Download backup" here and "Restore" on the localhost page.</li></ol></details>
-  <div class="act"><span class="grow"></span><button class="ghost" id="gNo">Close</button><button class="yb" id="gOk">Save and connect</button></div>`);
-  $('#gNo').onclick=closeSheet;
-  $('#gOk').onclick=()=>{const v=$('#gcid').value.trim();if(v!==S.gClientId){S.gClientId=v;gClient=null}S.gSyncTasks=$('#gst').checked;save();closeSheet();if(v)gConnect()}}
+  <div class="act"><span class="grow"></span><button class="yb" id="gOk">Done</button></div>`);
+  $('#gOk').onclick=()=>{S.gSyncTasks=$('#gst').checked;save();closeSheet()}}
 
 
 /* ---------- Supabase: login + cloud sync ---------- */

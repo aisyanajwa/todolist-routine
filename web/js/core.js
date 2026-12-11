@@ -271,8 +271,8 @@ function openSettings(){const u=S.ui;const tg=(id,opts,val)=>`<div class="tog" i
   $('#uExp').onclick=doExport;$('#uImp').onclick=doImport;$('#uOk').onclick=closeSheet};draw()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-settings]'))openSettings();else if(e.target.closest('[data-account]'))openAccount()});
 function openAccount(){openSheet(`<h3>Account</h3><div id="syncBox" class="setc" style="padding:10px 14px"></div>
-  <div class="k2">Google Calendar</div><p class="sub" style="margin:0 0 8px">Signing in with Google also connects your calendar.</p><button class="ghost" id="uG">Calendar sync settings</button>
-  <div class="act"><span class="grow"></span><button class="yb" id="aOk">Done</button></div>`);renderSync();$('#uG').onclick=gSettings;$('#aOk').onclick=closeSheet}
+  <div class="k2">Google Calendar</div><p class="sub" style="margin:0 0 8px">Signing in with Google also connects your calendar.</p><label class="sw" style="font-size:15px">Also sync tasks that have a date<input type="checkbox" id="uGst" ${S.gSyncTasks?'checked':''}></label>
+  <div class="act"><span class="grow"></span><button class="yb" id="aOk">Done</button></div>`);renderSync();$('#uGst').onchange=e=>{S.gSyncTasks=e.target.checked;save()};$('#aOk').onclick=closeSheet}
 
 /* ---------- tabs ---------- */
 const TABS=['today','routines','todo','focus','calendar'];
