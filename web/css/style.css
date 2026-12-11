@@ -489,7 +489,7 @@ nav.tabs button{transition:color .2s}
 @keyframes ckPop{50%{transform:scale(1.18)}}
 .tg svg{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 button,.pill,.chip{transition:background-color .18s,color .18s,border-color .18s,transform .12s}
-button:active{transform:scale(.97)}
+button:active:not(:disabled){scale:.95}
 .ghost-drag{box-shadow:0 14px 30px #0004;transform:scale(1.02);transition:transform .15s}
 .ph{transition:opacity .15s}
 
@@ -498,7 +498,7 @@ button:active{transform:scale(.97)}
   .hact .yb{display:none!important}
   #fab{display:grid;place-items:center;position:fixed;right:16px;bottom:calc(var(--navh,64px) + 16px);z-index:8;width:58px;height:58px;min-height:0;padding:0;border-radius:50%;background:var(--y);color:var(--ony);box-shadow:0 6px 18px rgba(0,0,0,.22);transform:translateZ(0)}
   #fab svg{width:28px;height:28px}
-  #fab:active{transform:scale(.94)}
+  #fab:active{scale:.9}
 }
 
 .opt.rec{border:2px solid var(--y);background:color-mix(in srgb,var(--y) 16%,var(--card));position:relative}
@@ -1153,7 +1153,7 @@ nav.tabs .brand{display:none}
 nav.tabs button.dsk{display:none}
 @media(min-width:1024px){
   nav.tabs button.dsk{display:flex}
-  section.view>header .hact [data-settings]{display:none}
+  section.view>header .hact [data-settings],.ch2 .hact [data-settings]{display:none}
 }
 .tabr .tabn small{color:var(--mut);font-weight:500}
 #v-todo.listpage #todoView,#v-todo.listpage #catChips,#v-todo.listpage .vbar{display:none}
@@ -1182,7 +1182,7 @@ nav.tabs div.navbot{display:none}
   nav.tabs .navacc img{width:26px;height:26px;border-radius:50%;object-fit:cover}
   nav.tabs .navacc .avi{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--y);color:var(--ony);font-size:13px;font-weight:700}
   nav.tabs .navacc .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  section.view>header .hact [data-account]{display:none}
+  section.view>header .hact [data-account],.ch2 .hact [data-account]{display:none}
   /* two-column lists: blocks keep their top spacing in either column */
 }
 
@@ -1257,3 +1257,39 @@ nav.tabs div.navbot{display:none}
 .player.hasbg.lightbg{color-scheme:light;--ink:#2b2418;--mut:#2b2418a6;--card:#ffffffa8;--line:#2b241829;background-color:#fff}
 .player.hasbg .ptop .x{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .bgp .plain{background:var(--bg)!important;color:var(--ink)}
+
+/* ---- motion polish: one set of curves and timings for the whole app ----
+   --e-out: quick start, soft landing (things arriving); --e-in: things leaving; --e-spring: a small bounce for presses and ticks.
+   Presses use the separate `scale` property, so they never fight a transform that positions or drags something. */
+:root{--e-out:cubic-bezier(.22,1,.36,1);--e-in:cubic-bezier(.4,0,1,1);--e-spring:cubic-bezier(.34,1.45,.64,1)}
+html{-webkit-tap-highlight-color:transparent}
+button,.pill,.chip{transition:background-color .2s var(--e-out),color .2s var(--e-out),border-color .2s var(--e-out),box-shadow .2s var(--e-out),opacity .2s var(--e-out),transform .22s var(--e-out),scale .28s var(--e-spring)}
+button:active:not(:disabled){transition-duration:.2s,.2s,.2s,.2s,.2s,.22s,.07s}
+/* cards and rows give a little under the finger (not when a button inside them is the thing pressed) */
+.task,.rcard,.kcard,.opt,.ropt{transition:background-color .2s var(--e-out),border-color .2s var(--e-out),box-shadow .22s var(--e-out),scale .3s var(--e-spring)}
+.task:active:not(:has(button:active)),.rcard:active:not(:has(button:active)),.kcard:active,.opt:active,.ropt:active{scale:.985;transition-duration:.2s,.2s,.22s,.08s}
+@media (hover:hover){
+  .rcard:hover,.kcard:hover{box-shadow:0 4px 16px #00000012}
+  .task:hover{background:color-mix(in srgb,var(--ink) 4%,var(--card))}
+}
+/* pages, player, sheets, menus, toasts */
+section.view.on{animation:viewIn .32s var(--e-out) both}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.player.show{animation:plIn .36s var(--e-out)}
+.player.closing{display:flex;pointer-events:none;animation:plOut .2s var(--e-in) forwards}
+@keyframes plIn{from{opacity:0;transform:translateY(24px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes plOut{to{opacity:0;transform:translateY(16px) scale(.985)}}
+.sheet.up{animation:shUp .4s var(--e-out)}
+.scrim.show{animation:scIn .26s var(--e-out)}
+.scrim.out{transition:opacity .22s var(--e-in)}
+@media (min-width:1024px){
+  .sheet.up{animation:shPop .28s var(--e-out)}
+  @keyframes shPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+}
+.menu:not([hidden]){animation:menuIn .2s var(--e-out)}
+.toast:not(.out){animation-timing-function:var(--e-spring)}
+.ck.on,.steps .sck.on{animation:ckPop .32s var(--e-spring)}
+@keyframes ckPop{40%{transform:scale(1.16)}}
+.tg svg{transition:transform .28s var(--e-out)}
+nav.tabs button.on .dot{animation:pillIn .34s var(--e-out)}
+@media (prefers-reduced-motion:reduce){.player.closing{display:none}}

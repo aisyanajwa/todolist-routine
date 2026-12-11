@@ -194,7 +194,7 @@ const actAsRoutine=a=>({...a,steps:[{id:a.id,name:a.name,sec:a.sec,auto:false}]}
 function startRoutine(id,short){const a=S.acts.find(x=>x.id===id);const r=a?actAsRoutine(a):S.routines.find(x=>x.id===id);if(!r||!r.steps.length)return;let list=short&&r.short?.length?shortSteps(r):r.steps;const dn=rDone(r),left=list.filter(s=>!dn.has(s.id));if(left.length)list=left;
   chime(660);
   P={r,steps:list.map(s=>({...s,ms:s.sec*1000})),i:0,doneN:0,t0:Date.now(),paused:0,pauseAt:0,flags:{},started:Date.now(),log:[],pausedMs:0};
-  $('#pFin').style.display='none';$('#pMain').style.display='contents';if(!$('#player').classList.contains('show'))histPush();$('#player').classList.add('show');paintPbg();keepAwake(true);beginStep();drawPlayer()}
+  $('#pFin').style.display='none';$('#pMain').style.display='contents';if(!$('#player').classList.contains('show'))histPush();clearTimeout(pOutT);$('#player').classList.remove('closing');$('#player').classList.add('show');paintPbg();keepAwake(true);beginStep();drawPlayer()}
 const stepEl=()=>P.paused?P.pauseAt-P.t0:Date.now()-P.t0;
 function beginStep(quiet){P.wait=null;P.t0=Date.now();P.paused=0;P.flags={};const s=P.steps[P.i];$('#pName').textContent=s.name;$('#player').classList.remove('waiting');if(!P.mute&&!quiet)say(s.name)}
 /* optional countdown between steps (routine setting "Pause between steps") */
@@ -244,7 +244,10 @@ $('#pMinus').onclick=()=>{if(!P)return;const s=P.steps[P.i];if(!s.ms)return;s.ms
 $('#pSkip').onclick=()=>{if(!P||P.over)return;openSheet(`<h3>Skip this step?</h3><button class="opt" id="skEnd">Move it to the end</button><button class="opt" id="skSkip">Skip</button><button class="opt" id="skNo">Cancel</button>`);
   $('#skEnd').onclick=()=>{const s=P.steps.splice(P.i,1)[0];s.ms=s.sec*1000;P.steps.push(s);P.i--;closeSheet();nextStep(true)};
   $('#skSkip').onclick=()=>{closeSheet();nextStep(true)};$('#skNo').onclick=closeSheet};
-const closePlayer=()=>{if($('#player').classList.contains('show')&&!backing)histPop();setTimeout(renderRoutines,0);$('#player').classList.remove('show');P=null;sndStop();$('#pSound').innerHTML='';if(pDeck)pDeck.load('');$('#pMusic').hidden=true;$('#player').classList.remove('waiting');keepAwake(false);try{speechSynthesis.cancel()}catch(e){}};
+/* the player fades down instead of vanishing */
+let pOutT=0;
+function playerOut(){const el=$('#player');if(!el.classList.contains('show'))return;el.classList.add('closing');el.classList.remove('show');clearTimeout(pOutT);pOutT=setTimeout(()=>el.classList.remove('closing'),220)}
+const closePlayer=()=>{if($('#player').classList.contains('show')&&!backing)histPop();setTimeout(renderRoutines,0);playerOut();P=null;sndStop();$('#pSound').innerHTML='';if(pDeck)pDeck.load('');$('#pMusic').hidden=true;$('#player').classList.remove('waiting');keepAwake(false);try{speechSynthesis.cancel()}catch(e){}};
 $('#pClose').onclick=closePlayer;$('#pFinBtn').onclick=closePlayer;
 
 

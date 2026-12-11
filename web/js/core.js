@@ -124,8 +124,8 @@ const mkSheet=(sc,sh)=>{
   sh.addEventListener('touchmove',e=>{if(y0===null)return;const d=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;if(!drag){if(d>8&&Math.abs(d)>Math.abs(dx)&&sh.scrollTop<=0){drag=true;sh.style.transition='none'}else if(d<0||Math.abs(dx)>10){y0=null;return}else return}dy=Math.max(0,d);sh.style.transform=`translateY(${dy}px)`;sc.style.background=`rgba(0,0,0,${Math.max(0,.44*(1-dy/500))})`;e.preventDefault()},{passive:false});
   sh.addEventListener('touchend',()=>{if(y0===null||!drag){y0=null;return}y0=null;const fast=dy/(Date.now()-t0)>.6;sh.style.transition='transform .2s ease';if(dy>110||fast&&dy>40){sc.dispatchEvent(new MouseEvent('click',{bubbles:false}))}else{sh.style.transform='';sc.style.background=''}});
   let ct=null;
-  return {open(html){clearTimeout(ct);if(!sc.classList.contains('show')||sc.classList.contains('out'))histPush();sh.style.transition='';sh.style.transform='';sc.style.background='';sh.innerHTML='<div class="bar"></div>'+html;sc.classList.remove('out');const was=sc.classList.contains('show');sc.classList.add('show');if(!was){sh.classList.remove('up');void sh.offsetWidth;sh.classList.add('up')}const f=sh.querySelector('input[data-focus]');if(f)setTimeout(()=>f.focus(),60)},
-    close(){if(!sc.classList.contains('show')||sc.classList.contains('out'))return;if(!backing)histPop();sh.style.transition='transform .2s ease';sh.style.transform='translateY(100%)';sc.classList.add('out');clearTimeout(ct);ct=setTimeout(()=>{sc.classList.remove('show','out');sh.style.transition='';sh.style.transform='';sc.style.background=''},200)}}};
+  return {open(html){clearTimeout(ct);if(!sc.classList.contains('show')||sc.classList.contains('out'))histPush();sh.style.transition='';sh.style.transform='';sh.style.opacity='';sc.style.background='';sh.innerHTML='<div class="bar"></div>'+html;sc.classList.remove('out');const was=sc.classList.contains('show');sc.classList.add('show');if(!was){sh.classList.remove('up');void sh.offsetWidth;sh.classList.add('up')}const f=sh.querySelector('input[data-focus]');if(f)setTimeout(()=>f.focus(),60)},
+    close(){if(!sc.classList.contains('show')||sc.classList.contains('out'))return;if(!backing)histPop();const desk=matchMedia('(min-width:1024px)').matches;/* a phone sheet slides down; a desktop dialog shrinks and fades */sh.style.transition=desk?'transform .2s cubic-bezier(.4,0,1,1),opacity .2s cubic-bezier(.4,0,1,1)':'transform .24s cubic-bezier(.4,0,1,1)';sh.style.transform=desk?'translateY(8px) scale(.97)':'translateY(100%)';if(desk)sh.style.opacity='0';sc.classList.add('out');clearTimeout(ct);ct=setTimeout(()=>{sc.classList.remove('show','out');sh.style.transition='';sh.style.transform='';sh.style.opacity='';sc.style.background=''},desk?200:240)}}};
 const scrim=$('#scrim'),sheet=$('#sheet'),scrim2=$('#scrim2'),sheet2=$('#sheet2');
 const scrim3=$('#scrim3'),sheet3=$('#sheet3');const SH=mkSheet(scrim,sheet),SH2=mkSheet(scrim2,sheet2),SH3=mkSheet(scrim3,sheet3);
 scrim3.addEventListener('click',e=>{if(e.target===scrim3)SH3.close()});
@@ -230,7 +230,7 @@ function applyUI(){const u=S.ui||(S.ui={theme:'system',accent:'#f4cf2c',font:'ja
 /* where Settings › Send feedback goes */
 const FEEDBACK_EMAIL='najwa2484@gmail.com',FEEDBACK_SUBJECT='MyRoutine feedback';
 /* Lists is a sidebar item on a computer only; on a phone it lives inside To-do */
-const TAB_LIST=[['today','Today'],['routines','Routines'],['todo','To-do'],['lists','Lists'],['focus','Focus'],['calendar','Calendar']];
+const TAB_LIST=[['today','Today'],['routines','Routines'],['todo','To-do'],['lists','Notes'],['focus','Focus'],['calendar','Calendar']];
 const DESK_ONLY=['lists'];
 const isDesk=()=>matchMedia('(min-width:1024px)').matches;
 /* tabs in your order (Settings › Bottom bar, drag to reorder) */

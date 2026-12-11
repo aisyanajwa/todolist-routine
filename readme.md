@@ -2,7 +2,7 @@
 
 Routines, to-do, focus timer and calendar in one app. Built this for my AuDHD.
 
-Still under development, a project for my personal use. If you want to try it, email your Gmail address to najwa2484@gmail.com and I'll add you as a tester (login only works for added accounts). You can also use it without an account, your data then stays on that device. Works best on mobile (haven't fix desktop interface yet).
+Still under development, a project for my personal use. If you want to try it, email your Gmail address to najwa2484@gmail.com and I'll add you as a tester (login only works for added accounts). You can also use it without an account, your data then stays on that device.
 
 **Link:** https://todolist-routine-web.vercel.app/
 
@@ -20,7 +20,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - Visual timer for each step, with optional **auto-next** per step or for the whole routine
 - Optional **pause between steps** (3 to 15 seconds) with an "Up next" countdown
 - Voice for each step, at halftime and at 30 seconds left. Music gets quieter while the voice talks
-- **Player background**, its own and separate from the Focus timer: plain (default), the same gradients, wallpapers, your own gradient or a photo. Text turns light or dark to suit it, and photos get a slightly darker layer so the steps stay readable
+- **Player background** (the picture button at the top of the player), separate from the Focus timer so the two can differ: plain (default), the same gradients, wallpapers, your own gradient or a photo. Text turns light or dark to suit it, and photos get a slightly darker layer so the steps stay readable
 - **Short** version of a routine for busy days
 - Daily checklist: steps get checked as you go and reset the next day. Play starts from the first unchecked step
 - Start time and repeat days (scheduled routines show in Today and Calendar), or no time for flexible ones
@@ -36,12 +36,15 @@ Still under development, a project for my personal use. If you want to try it, e
 - Tasks made from the calendar stay calendar-only unless you turn on "Show in To-do list"
 - **Hide details**: choose what shows under each task (date, priority, section, duration, Google Calendar mark)
 - Completed tasks stay where they were, ticked and crossed out. **Hide completed** in the ⋮ menu hides them; **Clear completed** removes them (with Undo)
-- **Lists and notes** (Lists view), like Google Keep:
-  - Coloured cards in a two-column grid, opened full screen with a big title
-  - Lists you tick off (books to read, anime to watch) or free-text notes. Ticked items move to a folded "ticked items" part
-  - Pin, colour, turn a note into a list or back
-  - Reorder items with the reorder button, and delete an item from its ⋮ menu (with Undo)
-  - No dates, so they stay out of Today, Calendar and Progress
+
+### Notes
+Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a laptop it has its own item in the sidebar.
+- Two kinds: free-text **notes**, and **lists** you tick off (books to read, anime to watch). Turn a note into a list or back
+- Coloured cards in a two-column grid, opened full screen with a big title
+- Ticked items move to a folded "ticked items" part
+- Pin and colour each note
+- Reorder items with the reorder button, and delete an item from its ⋮ menu (with Undo)
+- No dates, so they stay out of Today, Calendar and Progress
 
 ### Focus
 - Subjects split into subtasks with estimated time, deadline and status (not done, half-done, done)
@@ -50,7 +53,12 @@ Still under development, a project for my personal use. If you want to try it, e
 - Show the day's total or the current timer as the big number, with today's total above it
 - Time spent on each subtask in minutes and seconds (for example 7m 12s)
 - Focus log for any day (arrows, swipe, or History for the last 60 days). Folded by default, tap to show it
-- Timer background (pick, preview, then Save or Cancel): gradients (Dusk by default, plus Sage, Lagoon, Cream, Ivory and more), your own two-colour gradient, or your own photo (adjust darkness, position and zoom). Light backgrounds switch to dark text by themselves
+- Timer background (pick, preview, then Save or Cancel):
+  - Gradients: Dusk by default, plus Sunset, Berry, Forest, Night, Peach, Teal, Graphite, Cream, Ivory, Sage, Lagoon and Ocean
+  - 12 wallpaper photos (rain window, forest light, night sky, aurora, calm lake, Fuji sunrise and more)
+  - Your own two-colour gradient, with the angle you want
+  - Your own photo: adjust darkness, drag to move it and pinch or scroll to zoom
+  - Light backgrounds switch to dark text by themselves
 - **Focus mode**: a calm full-screen view like a wallpaper, focused on the timer:
   - Shows the subject, the subtask, the timer and today's total
   - Pause, stop, stopwatch or pomodoro, background and music show only after a tap, then hide again
@@ -65,7 +73,8 @@ Still under development, a project for my personal use. If you want to try it, e
 - When a song ends the next one plays by itself, top to bottom (drag to reorder). **Off** stops after the last one, **Repeat all** starts the list again, **Repeat one** repeats the same song. Previous and next also move inside a YouTube playlist
 - Separate music volume
 - YouTube songs and public or unlisted YouTube playlists play in full. Spotify plays in full only on a computer with Premium signed in; on phones it opens the Spotify app. YouTube Mix and private playlists open in YouTube. If a player can't load, a short note says why
-- Sounds: rain, waves, river, forest, night, cave water, wind chime, plus fan and white, pink and brown noise. All levelled to the same loudness. Mix up to 3 at once (tap to add, tap again to remove)
+- Sounds: rain, waves, river, forest, night, cave water, wind chime, plus fan and white, pink and brown noise. All levelled to the same loudness and looped without a gap
+- Mix up to 3 sounds at once: tap to add, tap again to remove. The mix balances its volume by itself and starts fresh each time (it isn't remembered). Sounds work in Focus, Focus mode and the routine player
 
 ### Calendar
 - Day, 3-day, week, month and list views
@@ -86,11 +95,15 @@ Still under development, a project for my personal use. If you want to try it, e
 - Tap a day to see its tasks, steps, routines and focus time
 
 ### On a laptop or desktop
-- The tabs move to a sidebar on the left, the page sits at a comfortable width in the middle, and pop-ups open as centred windows
-- Lists (notes and lists) has its own item in the sidebar. On a phone, Lists stays inside To-do
+- The tabs move to a sidebar on the left, every page uses the full width with its title in the same place, and pop-ups open as centred windows
+- Notes (free-text notes and tick-off lists) has its own item in the sidebar. On a phone, Notes stays inside To-do
 - Account and Settings sit at the bottom of the sidebar, below a line
-- To-do as a board, like Todoist: every section (or Overdue, Today, Upcoming, No date, or High, Medium, Low, No priority) is a column, and you scroll sideways when there are many. Drag a task to another column to change its section, date or priority; drag a section to reorder it. Hover between two columns for "Add section", and each column has "+ Add task" at the bottom
-- Two columns for Routines, and Focus with the timer and subjects on the left, the log and music on the right
+- To-do as a board, like Todoist:
+  - Every section (or Overdue, Today, Upcoming, No date, or High, Medium, Low, No priority) is a column; scroll sideways when there are many
+  - Drag a task to another column to change its section, date or priority; drag a section to reorder it
+  - Hover between two columns for "Add section" (a line that runs to the bottom of the page), and each column has "+ Add task" at the bottom
+- Routines in columns (2, or 3 on a wide screen) with even heights; drag a routine between columns to reorder
+- Focus with the timer and subjects on the left, the log and music on the right
 
 ### Settings
 - Theme (system, light, dark), font and text size
@@ -106,7 +119,6 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Subtasks** in To-do
 - **One thing at a time**: a calm screen that shows only the next task, for when everything feels like too much
 - **Upload MP3s** to the music library, kept on your device only so the database stays small
-- **Wallpaper photos**: a few free-to-use photos (Unsplash, Pexels) to pick as the timer background
 
 ### In the phone app (Flutter)
 - **Notifications and alarms** that work when the app is closed: routine reminders, deadlines, end of a pomodoro
@@ -127,4 +139,4 @@ Still under development, a project for my personal use. If you want to try it, e
 - **YouTube IFrame API and Spotify iFrame API**: music player
 - **Vercel**: web hosting
 
-Sounds are from Pixabay (see `web/sounds/README.md`). Inspired by Routinery, Todoist and YPT.
+Sounds are from Pixabay (see `web/sounds/README.md`) and wallpaper photos from Unsplash. App inspired by Routinery, Todoist and YPT.
