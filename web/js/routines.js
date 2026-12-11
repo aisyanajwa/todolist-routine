@@ -50,7 +50,7 @@ dragSort($('#routineList'),{rowSel:'.rcard',skip:'.arow',findList:()=>$('#routin
   const ids=(cols.length?Array.from({length:Math.max(0,...cols.map(c=>c.length))},(_,i)=>cols.map(c=>c[i])).flat().filter(Boolean):[...document.querySelectorAll('#routineList .rcard')]).map(e=>e.dataset.ropen);const vis=S.routines.filter(r=>ids.includes(r.id));const slots=S.routines.map((r,i)=>ids.includes(r.id)?i:-1).filter(i=>i>=0);const sorted=ids.map(id=>vis.find(r=>r.id===id));const out=S.routines.slice();slots.forEach((s,k)=>out[s]=sorted[k]);S.routines=out;save();renderRoutines()}});
 function toggleStep(b){const[rid,sid]=b.dataset.sck.split('|');const on=!b.classList.contains('on');setDone(rid,sid,on);b.classList.toggle('on',on);b.innerHTML=on?IC.check:'';b.closest('li').classList.toggle('sdone',on);renderRoutines();if(S.tab==='today')renderToday()}
 function routineDetail(id){const r=S.routines.find(x=>x.id===id);if(!r)return;const tot=rTotal(r),st=r.time?toMin(r.time):null;
-  openSheet(`<div class="dhead"><h3>${esc(r.name)}</h3><button class="ib" id="rdMore" aria-label="More">${IC.more}</button><div class="menu" id="rdMenu" hidden><button data-m="edit">Edit routine</button><button data-m="dup">Duplicate</button><button data-m="arc">Archive</button><button data-m="del" class="danger">Delete</button></div></div>
+  openSheet(`<div class="dhead"><h3>${esc(r.name)}</h3><button class="ib" id="rdMore" aria-label="More">${IC.more}</button><div class="menu" id="rdMenu" hidden><button data-m="edit">Edit routine</button><button data-m="share">Share</button><button data-m="dup">Duplicate</button><button data-m="arc">Archive</button><button data-m="del" class="danger">Delete</button></div></div>
   <p class="sub shint">${st!==null?`${fromMin(st)} – ${fromMin((st+Math.round(tot/60))%1440)} · `:''}${Math.round(tot/60)}m · ${r.steps.length} steps</p>
   <button class="shortbtn" id="rdShort">${r.short?.length?`Short · ${shortSteps(r).length} steps · ${Math.round(shortTotal(r)/60)}m`:'+ Short version'}</button>
   <ul class="steps" id="rdSteps" style="margin-top:8px">${(()=>{const dn=rDone(r);return r.steps.map(s=>stepRow(r,s,dn)).join('')})()}</ul>
@@ -58,6 +58,7 @@ function routineDetail(id){const r=S.routines.find(x=>x.id===id);if(!r)return;co
   const menu=$('#rdMenu');$('#rdMore').onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden};sheet.addEventListener('click',e=>{if(!e.target.closest('#rdMenu,#rdMore'))menu.hidden=true});
   menu.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
     if(m==='edit')editRoutine(r.id);
+    if(m==='share'){shareRoutine(r);return}
     if(m==='dup'){const c=JSON.parse(JSON.stringify(r));c.id=nid();c.name=r.name+' (copy)';c.steps.forEach(s=>{const old=s.id;s.id=nid();(c.short||[]).forEach(x=>{if(x.id===old)x.id=s.id})});S.routines.splice(S.routines.indexOf(r)+1,0,c);save();closeSheet();render()}
     if(m==='arc'){r.archived=true;save();closeSheet();render()}
     if(m==='del'){if(b.dataset.sure){S.routines=S.routines.filter(x=>x!==r);save();closeSheet();render()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}};
@@ -320,3 +321,46 @@ matchMedia('(min-width:1024px)').addEventListener?.('change',()=>{if(S.tab==='ro
 matchMedia('(min-width:1440px)').addEventListener?.('change',()=>{if(S.tab==='routines')renderRoutines()});
 
 $('#pBgBtn').onclick=()=>bgSheet(false,'pbg');
+
+/* ---------- share a routine ----------
+   The link carries a copy of the routine (name, time, days, steps, Short version and settings) packed into the address,
+   so it needs no account and nothing is stored on a server. Whoever opens it gets their own copy to add. */
+const SHARE_KEY='share';
+const b64u={enc:u8=>{let s='';u8.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}};
+async function zip(u8,dir){if(typeof CompressionStream==='undefined')return null;const st=new Blob([u8]).stream().pipeThrough(dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(st).arrayBuffer())}
+function routinePack(r){const ix=new Map(r.steps.map((x,i)=>[x.id,i]));
+  return{v:1,name:r.name,time:r.time||'',days:r.days||[],autoAll:!!r.autoAll,voiceHalf:!!r.voiceHalf,voice30:!!r.voice30,
+    music:/^https?:\/\//.test(r.music||'')?r.music:'',/* links only, never a file from this device */
+    steps:r.steps.map(x=>({name:x.name,sec:x.sec||0,auto:!!x.auto})),
+    short:(r.short||[]).filter(x=>ix.has(x.id)).map(({id,...rest})=>({...rest,i:ix.get(id)}))}}
+function routineUnpack(d){if(!d||d.v!==1||!Array.isArray(d.steps))throw new Error('bad');
+  const steps=d.steps.slice(0,200).map(x=>({id:nid(),name:String(x.name||'Step').slice(0,200),sec:Math.max(0,+x.sec||0),auto:!!x.auto}));
+  return{id:nid(),name:String(d.name||'Shared routine').slice(0,120),time:/^\d\d:\d\d$/.test(d.time||'')?d.time:'',days:(d.days||[]).filter(n=>Number.isInteger(n)&&n>=0&&n<7),
+    autoAll:!!d.autoAll,voiceHalf:!!d.voiceHalf,voice30:!!d.voice30,music:/^https?:\/\//.test(d.music||'')?d.music:'',steps,
+    short:(d.short||[]).filter(x=>steps[x.i]).map(({i,...rest})=>({...rest,id:steps[i].id}))}}
+async function shareLink(r){const raw=new TextEncoder().encode(JSON.stringify(routinePack(r)));const z=await zip(raw,true).catch(()=>null);
+  return`${location.origin}${location.pathname}#${SHARE_KEY}=${z?'z'+b64u.enc(z):'p'+b64u.enc(raw)}`}
+async function shareRoutine(r){const url=await shareLink(r);const canShare=!!navigator.share;
+  SH2.open(`<h3>Share “${esc(r.name)}”</h3>
+  <p class="sub" style="margin:-4px 0 12px">Anyone with this link can add a copy of this routine to their own MyRoutine. Your progress and history aren't included, and changes you make later don't reach their copy.</p>
+  <label class="fld">Link<input id="shUrl" readonly value="${esc(url)}"></label>
+  <div class="act"><span class="grow"></span>${canShare?'<button class="ghost" id="shMore">Share…</button>':''}<button class="yb" id="shCopy">Copy link</button></div>`);
+  const inp=$('#shUrl');inp.onfocus=()=>inp.select();
+  $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);SH2.close();toast('Link copied',{icon:IC.check})}catch(e){inp.focus();inp.select();toast('Press Ctrl+C or Copy to copy the link')}};
+  const m=$('#shMore');if(m)m.onclick=async()=>{try{await navigator.share({title:r.name,text:`My routine “${r.name}” on MyRoutine`,url});SH2.close()}catch(e){}}}
+/* opening a shared link: show what's in it first, then add it only if they want */
+async function openSharedRoutine(){const h=location.hash,k='#'+SHARE_KEY+'=';if(!h.startsWith(k))return;
+  history.replaceState(history.state,'',location.pathname+location.search);/* clean the address, so a refresh doesn't ask again */
+  let r;try{const t=h.slice(k.length),body=t.slice(1);let u8=b64u.dec(body);if(t[0]==='z'){u8=await zip(u8,false);if(!u8)throw 0}else if(t[0]!=='p')throw 0;r=routineUnpack(JSON.parse(new TextDecoder().decode(u8)))}
+  catch(e){toast('This share link is broken or incomplete.');return}
+  const tot=r.steps.reduce((a,x)=>a+x.sec,0),when=[r.time,r.days.length===7?'Every day':r.days.length?r.days.map(d=>DAYS[d]).join(', '):''].filter(Boolean).join(' · ');
+  if(S.tab!=='routines')setTab('routines');
+  openSheet(`<h3>Add “${esc(r.name)}”?</h3>
+  <p class="sub" style="margin:-4px 0 12px">Someone shared this routine with you.${when?' '+esc(when)+' ·':''} ${r.steps.length} steps${tot?' · '+fm(tot):''}</p>
+  <ol class="shlist">${r.steps.map(x=>`<li><span>${esc(x.name)}</span><span class="sub">${x.sec?fm(x.sec):''}</span></li>`).join('')}</ol>
+  <div class="act"><span class="grow"></span><button class="ghost" id="shNo">Not now</button><button class="yb" id="shAdd">Add to my routines</button></div>`);
+  $('#shNo').onclick=closeSheet;
+  $('#shAdd').onclick=()=>{S.routines.push(r);save();closeSheet();render();toast(`Added <b>${esc(r.name)}</b> to your routines`,{icon:IC.check})}}
+addEventListener('load',()=>setTimeout(openSharedRoutine,300));
+addEventListener('hashchange',openSharedRoutine);

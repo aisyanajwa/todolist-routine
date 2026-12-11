@@ -32,6 +32,7 @@ If you want it on your home screen, desktop or taskbar like a normal app, Follow
 - **Activities**: one timed step (like laundry) to play alone, schedule, or add to a routine
 - **Categories** (self-care, exercise, ...) to filter routines and activities
 - Saved steps, drag to reorder, duplicate and archive
+- **Share a routine** (⋮ > Share): get a link to send to anyone. Opening it shows the routine's steps first, then **Add to my routines** adds their own copy. No account needed, and your progress and history stay private
 
 ### To-do
 - Tasks in sections, or sorted by date or priority (High / Medium / Low)
@@ -134,7 +135,6 @@ Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a lapto
 - **Friends and nudges**: add friends with a link or code and send a nudge ("let's focus"), a few per day at most
 - **Shared lists**: to-do lists you share (group projects, groceries), with a notification when someone finishes or changes a task
 - **Streak together**: a day counts when both of you were active, and you can save a friend's streak
-- **Share a routine**: send a routine as a link that others can add in one tap
 
 ## Built with
 
