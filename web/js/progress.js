@@ -50,7 +50,8 @@ function dailyStreakNote(){const t=today();if(S.streakSeen===t)return;S.streakSe
 const weekStart=day=>{const d=pd(day);const k=(d.getDay()-PROG.WEEK_START+7)%7;d.setDate(d.getDate()-k);return ymd(d)};
 const ZERO={t:0,r:0,f:0,c:0};
 const actOn=day=>S.activity?.[day]||ZERO;
-const METRICS=[['done','Things done',a=>a.t+(a.c||0),v=>String(v)],['focus','Focus time',a=>a.f,v=>v?short(v):'0m']];
+/* Things done = tasks done + routine steps done (a 7-step routine counts as 7, skipped steps don't count) */
+const METRICS=[['done','Things done',a=>a.t+(a.r||0),v=>String(v)],['focus','Focus time',a=>a.f,v=>v?short(v):'0m']];
 const PVIEWS=[['week','Week'],['month','Month'],['year','Year']];
 const HEAT_LEVELS=4;
 let PM='done',PV='week',PO=0;/* metric, view, how many periods back (0 = current) */
@@ -98,7 +99,7 @@ function openProgress(){const s=streak(),t=today(),[,label,get,fmt]=METRICS.find
   /* tap a day: what was done that day */
   sheet.querySelector('#prgSheet').addEventListener('click',e=>{const c=e.target.closest('[data-day]');if(!c)return;const d=c.dataset.day,a=actOn(d);
     sheet.querySelectorAll('[data-day].sel').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');
-    const parts=[[a.t,'task','tasks'],[a.c||0,'routine','routines'],[a.f?short(a.f):'0m','focus','focus']];
+    const parts=[[a.t,'task','tasks'],[a.r||0,'step','steps'],[a.c||0,'routine','routines'],[a.f?short(a.f):'0m','focus','focus']];
     $('#prDay').innerHTML=`<div class="pdh"><b>${esc(fmtLong(d))}</b>${counts(d)?`<span class="pdok">${IC.flame}Counted</span>`:''}</div>
       <ul class="pdl">${parts.map(([v,one,many])=>`<li><b>${v}</b><span>${v===1?one:many}</span></li>`).join('')}</ul>
       ${counts(d)?'':'<p class="note">Nothing here counted for the streak.</p>'}`});

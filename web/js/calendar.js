@@ -13,10 +13,11 @@ function lanes(items){items.sort((a,b)=>a.start-b.start||b.end-a.end);let cl=[],
   for(const it of items){if(cl.length&&it.start>=cEnd)flush();let l=ln.findIndex(e=>e<=it.start);if(l<0){l=ln.length;ln.push(it.end)}else ln[l]=it.end;it.lane=l;cl.push(it);cEnd=Math.max(cEnd,it.end)}flush();return items}
 const mergeFx=arr=>{const g=[];arr.sort((a,b)=>a.start-b.start).forEach(i=>{const last=g[g.length-1];if(last&&i.start<=last.end+15){last.end=Math.max(last.end,i.end);last.items.push(i)}else g.push({start:i.start,end:i.end,items:[i]})});g.forEach(x=>x.total=x.items.reduce((a,i)=>a+(i.end-i.start)*60000,0));return g};
 
-function stickyTops(){const t=$('.ctop');if(!t)return;const rb=document.body.classList.contains('rb')?$('#runbar').offsetHeight:0;const r=document.documentElement;r.style.setProperty('--rbh',rb+'px');r.style.setProperty('--tbh',(rb+t.offsetHeight)+'px')}
+function calFit(){const g=$('#cgx');if(!g)return;const z=+(S.ui?.size||0.9),r=g.getBoundingClientRect(),nav=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navh'))||0;g.style.height=Math.max(260,(innerHeight-nav-r.top)/z)+'px';const n=+g.dataset.n||7,tc=innerWidth<600?40:52;if(g.clientWidth>0)g.style.setProperty('--dw',Math.max(36,(g.clientWidth-tc)/n)+'px')}
+function stickyTops(){const t=$('.ctop');if(!t)return;const rb=document.body.classList.contains('rb')?$('#runbar').offsetHeight:0;const r=document.documentElement;r.style.setProperty('--rbh',rb+'px');r.style.setProperty('--tbh',(rb+t.offsetHeight)+'px');calFit()}
 window.addEventListener('resize',()=>{stickyTops();if(S.tab==='calendar'&&!['month','list'].includes(S.calView)){clearTimeout(window.__rz);window.__rz=setTimeout(renderCal,150)}});
 let calScrolled='',calTouchAt=0,calScrollAt=0,calNow=true;
-function renderCal(){requestAnimationFrame(stickyTops);const v=S.calView,sel=S.calSel||today();
+function renderCal(){stickyTops();requestAnimationFrame(stickyTops);const v=S.calView,sel=S.calSel||today();
   document.querySelectorAll('#calView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   setCalTitle();$('#cTodayN').textContent=new Date().getDate();
   renderPick();
@@ -32,7 +33,7 @@ function calFloatCol(g){const cols=g.querySelectorAll('.col'),b=calBase(g);if(!c
 function calColOff(g,i){const c=g.querySelectorAll('.col')[i];return c?Math.abs(c.getBoundingClientRect().left-calBase(g)):0}
 function calGoCol(g,i,smooth){const c=g.querySelectorAll('.col')[i];if(!c)return;const pv=g._pv||calPerVp(g);const left=g.scrollLeft+(c.getBoundingClientRect().left-calBase(g))*pv;if(smooth)g.scrollTo({left,behavior:'smooth'});else{const sn=g.style.scrollSnapType;g.style.scrollSnapType='none';g.scrollLeft=left;void g.offsetWidth;g.style.scrollSnapType=sn}}
 function renderGrid(v,sel){const n=v==='day'?1:v==='3day'?3:7,body=$('#calBody'),t=today(),D=63;
-  const tc=innerWidth<600?40:52,W=(body.clientWidth||600)+32,dw=Math.max(36,(W-tc)/n);
+  const tc=innerWidth<600?40:52,W=(body.clientWidth||600)+(isDesk()?0:32),dw=Math.max(36,(W-tc)/n);
   const old=$('#cgx'),keep=!!(old&&calAnchor&&+old.dataset.n===n&&!calJump);
   const prevTop=old?old.scrollTop:0,prevLeft=old?old.scrollLeft:0;
   const target=v==='week'&&calJump?monday(sel):sel;
@@ -49,8 +50,8 @@ function renderGrid(v,sel){const n=v==='day'?1:v==='3day'?3:7,body=$('#calBody')
       if(i.k==='fxg'){const g=i.g;return `<button class="blk fx ${side}" style="--c:${esc(i.color)};top:${top}px;height:${h}px;left:calc(100% * ${i.lane} / ${nn} + 1px);width:calc(100% / ${nn} - 3px)" data-fx="${esc(i.id)}"><b>${esc(i.title)}</b>${h>34?`<span>${fromMin(g.start)}–${fromMin(g.end)}</span>`:''}<span class="tip"><b>Focus · ${short(g.total)}</b>${fromMin(g.start)}–${fromMin(g.end)}<br>${g.items.map(x=>`${esc(x.sub)} · ${esc(x.title)} <span style="opacity:.7">${short((x.end-x.start)*60000)}</span>`).join('<br>')}</span></button>`}
       return `<button class="blk ${i.k==='rt'||i.k==='act'?'rt':''} ${i.done?'dn':''}" style="--c:${esc(i.color)};top:${top}px;height:${h}px;left:calc(100% * ${i.lane} / ${nn} + 1px);width:calc(100% / ${nn} - 3px)" data-open="${i.k}|${esc(i.id)}"><b>${esc(i.title)}</b>${h>34?`<span>${fromMin(i.start)}–${fromMin(i.end%1440===0&&i.end?1440:i.end).replace('24:00','00:00')}${i.sub?' · '+esc(i.sub):''}</span>`:''}</button>`}).join('')}${day===t?`<div class="nowl" style="top:${nowM/60*H}px"></div>`:''}</div>`}).join('');
   body.innerHTML=`<div class="cgx" id="cgx" data-n="${n}" style="--tc:${tc}px;--dw:${dw}px;--D:${D}"><div class="cgg">${html}</div></div>`;
-  const g=$('#cgx'),z=+(S.ui?.size||0.9);
-  const fit=()=>{const r=g.getBoundingClientRect(),nav=$('nav.tabs').getBoundingClientRect().height;g.style.height=Math.max(260,(innerHeight-nav-r.top)/z)+'px'};fit();
+  const g=$('#cgx');
+  calFit();
   const idx=Math.round((pd(v==='week'&&calJump?monday(sel):sel)-pd(R0))/864e5);
   // measure how scroll units relate to screen pixels (CSS zoom can make them differ)
   const pv=calPerVp(g);g._pv=pv;
@@ -69,7 +70,8 @@ function renderGrid(v,sel){const n=v==='day'?1:v==='3day'?3:7,body=$('#calBody')
       const now=calFirstCol(g);target=Math.max(now-n,Math.min(now+n,target));calGoCol(g,Math.max(0,target),true)};
     g.addEventListener('pointerup',up);g.addEventListener('pointercancel',()=>{d=null})}
 g.addEventListener('touchstart',()=>{touching=true;calTouchAt=Date.now()},{passive:true});g.addEventListener('touchend',()=>{touching=false;calTouchAt=Date.now()},{passive:true});
-  g.addEventListener('scroll',()=>{calScrollAt=Date.now();clearTimeout(cgxT);cgxT=setTimeout(()=>{if(touching)return;const i2=calFirstCol(g);if(!calTouchAt&&!coarse&&calColOff(g,i2)>4){calGoCol(g,i2,true);return}const first=addDays(R0,i2);if(first!==S.calSel){S.calSel=first;save();setCalTitle();renderPick()}if(i2<7||i2>D-n-7){renderCal();gPullSoon()}},140)},{passive:true});
+  let lastSL=g.scrollLeft;
+  g.addEventListener('scroll',()=>{if(Math.abs(g.scrollLeft-lastSL)<1)return;lastSL=g.scrollLeft;calScrollAt=Date.now();clearTimeout(cgxT);cgxT=setTimeout(()=>{if(touching)return;const i2=calFirstCol(g);if(!calTouchAt&&!coarse&&calColOff(g,i2)>4){calGoCol(g,i2,true);lastSL=g.scrollLeft;return}const first=addDays(R0,i2);if(first!==S.calSel){S.calSel=first;save();setCalTitle();renderPick()}if(i2<7||i2>D-n-7){renderCal();gPullSoon()}},140)},{passive:true});
 }
 function setCalTitle(){const d=pd(S.calSel||today());$('#calTitle').textContent=`${(innerWidth<600?MON:MONL)[d.getMonth()]} ${d.getFullYear()}`}
 function renderMonth(sel){const f=pd(sel);f.setDate(1);const s=monday(ymd(f)),m=f.getMonth(),t=today();

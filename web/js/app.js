@@ -18,16 +18,19 @@ window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=migrate(
 /* ---------- ambient sounds ----------
    Each sound uses a recording from /sounds if you add one (see SOUND_FILES), otherwise a generated version.
    Both loop through Web Audio, which repeats a buffer with no gap (unlike <audio loop>). */
-const SNDL={rain:'Rain',waves:'Waves',river:'River',forest:'Forest',night:'Night',cave:'Cave water',fan:'Fan',white:'White noise',pink:'Pink noise',brown:'Brown noise'};
+const SNDL={rain:'Rain',waves:'Waves',river:'River',forest:'Forest',night:'Night',cave:'Cave water',chime:'Wind chime',fan:'Fan',white:'White noise',pink:'Pink noise',brown:'Brown noise'};
 /* recordings (Pixabay / CC0), trimmed into gapless loops and levelled to the same loudness (-26 LUFS) */
-const SOUND_FILES={rain:'sounds/rain.mp3',waves:'sounds/waves.mp3',river:'sounds/river.mp3',forest:'sounds/forest.mp3',night:'sounds/night.mp3',cave:'sounds/cave.mp3'};
+const SOUND_FILES={rain:'sounds/rain.mp3',waves:'sounds/waves.mp3',river:'sounds/river.mp3',forest:'sounds/forest.mp3',night:'sounds/night.mp3',cave:'sounds/cave.mp3',chime:'sounds/chime.mp3'};
 /* sounds the app can also make by itself (used when a recording is missing or can't load) */
 const SND_GENERATED=new Set(['white','pink','brown','rain','waves','fan']);
 /* gain per generated sound so it matches the recordings (measured, all about -26 LUFS at full volume) */
 const SND_LEVEL={white:.143,pink:.234,brown:.251,rain:.376,waves:.484,fan:.245};
 const SND_EDGE=1e-4;/* below this a decoded sample counts as encoder padding */
 const SND_CFG={SECONDS:12,XFADE_S:1.5,FADE_IN_S:0.6,VOL_DEFAULT:60,RAIN_DROPS_PER_S:55};
-const SND={ctx:null,master:null,nodes:[],cur:'',bufs:{},files:{},token:0};
+/* several sounds can play together (a mix); each has its own little graph so it can be turned off on its own */
+const SND_MAX=3;/* more than three gets noisy */
+const SND={ctx:null,master:null,voices:{},nodes:null,bufs:{},files:{}};
+const sndOn=()=>Object.keys(SND.voices);
 /* make the end of a buffer blend into its start, so the loop point can't be heard */
 function seamless(raw,n,f){const out=new Float32Array(n);for(let i=0;i<n;i++)out[i]=raw[i];for(let i=0;i<f;i++){const k=i/f;out[i]=raw[i]*Math.sqrt(k)+raw[n+i]*Math.sqrt(1-k)}return out}
 function genNoise(kind,len,sr){const d=new Float32Array(len);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
@@ -52,24 +55,39 @@ function sndFilt(type,f,q){const x=SND.ctx.createBiquadFilter();x.type=type;x.fr
 function sndGain(v){const g=SND.ctx.createGain();g.gain.value=v;SND.nodes.push(g);return g}
 async function sndFile(kind){const url=SOUND_FILES[kind];if(!url)return null;if(kind in SND.files)return SND.files[kind];
   try{const r=await fetch(url);if(!r.ok)throw 0;SND.files[kind]=await SND.ctx.decodeAudioData(await r.arrayBuffer())}catch(e){SND.files[kind]=null}return SND.files[kind]}
-function sndStop(){SND.token++;SND.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}});SND.nodes=[];SND.cur='';renderSnd()}
-async function sndPlay(kind){sndStop();if(!kind)return;try{SND.ctx=SND.ctx||new (window.AudioContext||window.webkitAudioContext)();SND.ctx.resume()}catch(e){return}
-  const tok=SND.token;SND.cur=kind;S.sound=kind;save();renderSnd();
-  if(!SND.master){SND.master=SND.ctx.createGain();SND.master.connect(SND.ctx.destination)}const M=SND.master,t=SND.ctx.currentTime;
-  M.gain.cancelScheduledValues(t);M.gain.setValueAtTime(0,t);M.gain.linearRampToValueAtTime((S.soundVol??SND_CFG.VOL_DEFAULT)/100,t+SND_CFG.FADE_IN_S);
-  const file=await sndFile(kind);if(tok!==SND.token)return;
-  if(file){fileLoop(file).connect(M);return}
-  if(!SND_GENERATED.has(kind)){sndStop();toast(`${SNDL[kind]} couldn't load. Check your connection and try again.`);return}
-  const L=sndGain(SND_LEVEL[kind]??1);L.connect(M);
-  if(kind==='white'||kind==='pink'||kind==='brown')sndSrc(kind).connect(L);
-  else if(kind==='rain'){sndSrc('pink').connect(sndFilt('highpass',500)).connect(sndFilt('lowpass',7000)).connect(sndGain(.55)).connect(L);
-    sndSrc('drops').connect(sndFilt('highpass',900)).connect(sndFilt('lowpass',9000)).connect(sndGain(.7)).connect(L);
-    sndSrc('brown').connect(sndFilt('lowpass',250)).connect(sndGain(.45)).connect(L)}
-  else if(kind==='waves'){sndSrc('surf').connect(sndFilt('lowpass',900)).connect(sndGain(.9)).connect(L);sndSrc('pink').connect(sndFilt('highpass',2500)).connect(sndGain(.05)).connect(L)}
-  else if(kind==='fan'){sndSrc('brown').connect(sndFilt('lowpass',380)).connect(sndGain(1.1)).connect(L);sndSrc('pink').connect(sndFilt('bandpass',180,1.2)).connect(sndGain(.25)).connect(L)}}
-function soundRow(){return `<div class="snd"><div class="tog snds"><button data-sk="" class="${SND.cur?'':'on'}">Off</button>${Object.entries(SNDL).map(([k,l])=>`<button data-sk="${k}" class="${SND.cur===k?'on':''}">${l}</button>`).join('')}</div><label class="svol"><span class="vlab">${IC.wave}Sounds</span><input type="range" min="0" max="100" value="${S.soundVol??SND_CFG.VOL_DEFAULT}" data-svol aria-label="Sound volume"></label></div>`}
+/* each sound in the mix is a bit quieter, so two or three together are about as loud as one */
+const mixLevel=n=>n>1?1/Math.sqrt(n):1;
+function sndBalance(){if(!SND.ctx)return;const n=sndOn().length,t=SND.ctx.currentTime;Object.values(SND.voices).forEach(v=>{v.out.gain.cancelScheduledValues(t);v.out.gain.setValueAtTime(v.out.gain.value,t);v.out.gain.linearRampToValueAtTime(mixLevel(n),t+.4)})}
+function sndStopOne(kind){const v=SND.voices[kind];if(!v)return;v.dead=true;delete SND.voices[kind];
+  const t=SND.ctx.currentTime;v.out.gain.cancelScheduledValues(t);v.out.gain.setValueAtTime(v.out.gain.value,t);v.out.gain.linearRampToValueAtTime(0,t+.35);
+  setTimeout(()=>v.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}),400);sndBalance();renderSnd()}
+function sndStop(){sndOn().forEach(k=>{const v=SND.voices[k];v.dead=true;v.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}})});SND.voices={};renderSnd()}
+/* add one sound to the mix (the mix itself isn't remembered) */
+async function sndAdd(kind){try{SND.ctx=SND.ctx||new (window.AudioContext||window.webkitAudioContext)();SND.ctx.resume()}catch(e){return}
+  if(!SND.master){SND.master=SND.ctx.createGain();SND.master.gain.value=(S.soundVol??SND_CFG.VOL_DEFAULT)/100;SND.master.connect(SND.ctx.destination)}
+  const v={nodes:[],out:SND.ctx.createGain(),dead:false},t=SND.ctx.currentTime;SND.voices[kind]=v;v.nodes.push(v.out);v.out.connect(SND.master);
+  v.out.gain.setValueAtTime(0,t);v.out.gain.linearRampToValueAtTime(mixLevel(sndOn().length),t+SND_CFG.FADE_IN_S);sndBalance();renderSnd();
+  const file=await sndFile(kind);if(v.dead)return;
+  const build=()=>{SND.nodes=v.nodes;try{
+    if(file){fileLoop(file).connect(v.out);return true}
+    if(!SND_GENERATED.has(kind))return false;
+    const L=sndGain(SND_LEVEL[kind]??1);L.connect(v.out);
+    if(kind==='white'||kind==='pink'||kind==='brown')sndSrc(kind).connect(L);
+    else if(kind==='rain'){sndSrc('pink').connect(sndFilt('highpass',500)).connect(sndFilt('lowpass',7000)).connect(sndGain(.55)).connect(L);
+      sndSrc('drops').connect(sndFilt('highpass',900)).connect(sndFilt('lowpass',9000)).connect(sndGain(.7)).connect(L);
+      sndSrc('brown').connect(sndFilt('lowpass',250)).connect(sndGain(.45)).connect(L)}
+    else if(kind==='waves'){sndSrc('surf').connect(sndFilt('lowpass',900)).connect(sndGain(.9)).connect(L);sndSrc('pink').connect(sndFilt('highpass',2500)).connect(sndGain(.05)).connect(L)}
+    else if(kind==='fan'){sndSrc('brown').connect(sndFilt('lowpass',380)).connect(sndGain(1.1)).connect(L);sndSrc('pink').connect(sndFilt('bandpass',180,1.2)).connect(sndGain(.25)).connect(L)}
+    return true}finally{SND.nodes=null}};
+  if(!build()){sndStopOne(kind);toast(`${SNDL[kind]} couldn't load. Check your connection and try again.`)}}
+/* kept for other callers: play exactly this one sound */
+async function sndPlay(kind){sndStop();if(kind)await sndAdd(kind)}
+function soundRow(){const on=sndOn();return `<div class="snd"><div class="tog snds" aria-label="Sounds, up to ${SND_MAX} together"><button data-sk="" class="${on.length?'':'on'}">Off</button>${Object.entries(SNDL).map(([k,l])=>`<button data-sk="${k}" class="${on.includes(k)?'on':''}" aria-pressed="${on.includes(k)}">${l}</button>`).join('')}</div><label class="svol"><span class="vlab">${IC.wave}Sounds</span><input type="range" min="0" max="100" value="${S.soundVol??SND_CFG.VOL_DEFAULT}" data-svol aria-label="Sound volume"></label></div>`}
 function renderSnd(){const f=document.getElementById('fSound');if(f)f.innerHTML=`<div class="mhead sh2"><h2>Sounds</h2></div>`+soundRow();const p=document.getElementById('pSound');if(p&&p.innerHTML)p.innerHTML=soundRow()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(!b)return;const k=b.dataset.sk;if(k===SND.cur)return;sndPlay(k)});
+/* tap to add a sound to the mix, tap again to take it out; Off stops them all */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sk]');if(!b)return;const k=b.dataset.sk;
+  if(!k)return sndStop();if(SND.voices[k])return sndStopOne(k);
+  if(sndOn().length>=SND_MAX){toast(`Up to ${SND_MAX} sounds at once. Turn one off first.`);return}sndAdd(k)});
 document.addEventListener('input',e=>{if(!e.target.matches('[data-svol]'))return;S.soundVol=+e.target.value;if(SND.master)SND.master.gain.setValueAtTime(S.soundVol/100,SND.ctx.currentTime);clearTimeout(SND.t);SND.t=setTimeout(save,400);document.querySelectorAll('[data-svol]').forEach(x=>{if(x!==e.target)x.value=S.soundVol})});
 renderSnd();
 
@@ -84,7 +102,9 @@ addEventListener('resize',()=>{try{applyFbg()}catch(e){}document.querySelectorAl
 /* single floating + button (mobile) */
 const FABT={today:'addToday',routines:'addRoutine',todo:'addTodo',focus:'addSubj',calendar:'addCal'};
 $('#fab').onclick=()=>{const b=document.getElementById(FABT[S.tab]);b&&b.click()};
-const navH=()=>document.documentElement.style.setProperty('--navh',$('nav.tabs').getBoundingClientRect().height+'px');navH();addEventListener('resize',navH);
+/* bottom bar height for things that sit above it; on a wide screen the bar is a sidebar, so nothing needs to clear it */
+const DESKTOP_MQ=matchMedia('(min-width:1024px)');
+const navH=()=>document.documentElement.style.setProperty('--navh',DESKTOP_MQ.matches?'0px':$('nav.tabs').getBoundingClientRect().height+'px');navH();addEventListener('resize',navH);
 
 /* keep the phone's status bar the same colour as the app */
 /* the phone's status bar colour now comes from paintBars() in core.js */
@@ -107,7 +127,14 @@ function hideDetails(){const h=S.tdHide||(S.tdHide={});
   $('#tdAll').onclick=()=>{const hideAll=!TD_PARTS.every(([k])=>h[k]);TD_PARTS.forEach(([k])=>h[k]=hideAll);save();applyLite();hideDetails()};$('#tdOk').onclick=closeSheet}
 $('#todoMore').onclick=e=>{e.stopPropagation();const m=$('#todoMenu');m.hidden=!m.hidden};
 document.addEventListener('click',e=>{if(!e.target.closest('#todoMenu,#todoMore'))$('#todoMenu').hidden=true});
-$('#todoMenu').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;$('#todoMenu').hidden=true;if(b.dataset.tm==='sec')sectionMenu(null);else hideDetails()};
+/* completed tasks stay where they were, ticked; this switch hides them instead (shown by default) */
+const paintDoneMenu=()=>{$('#tmDone').textContent=S.hideDone?'Show completed':'Hide completed';$('#tmClear').hidden=!S.todos.some(x=>x.done&&!x.hideTodo)};
+$('#todoMore').addEventListener('click',paintDoneMenu);
+$('#todoMenu').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;$('#todoMenu').hidden=true;const k=b.dataset.tm;
+  if(k==='sec')sectionMenu(null);else if(k==='done'){S.hideDone=!S.hideDone;save();renderTodo();toast(S.hideDone?'Completed tasks hidden.':'Completed tasks show again.')}
+  else if(k==='clear'){const n=S.todos.filter(x=>x.done&&!x.hideTodo).length;if(!n)return;const keep=S.todos.slice();S.todos=S.todos.filter(x=>!(x.done&&!x.hideTodo));save();renderTodo();toast(`Cleared ${n} completed task${n>1?'s':''}`,{action:'Undo',onAction:()=>{S.todos=keep;save();renderTodo()}})}
+  else hideDetails()};
 applyLite();
 setTimeout(()=>(S.musicLib||[]).forEach(m=>fillMeta(m)),1500);
-applyUI();applyFbg();setTab(S.ui?.start==='focusmode'?'focus':S.ui?.start||'routines');applyTabs();if(S.ui?.start==='focusmode')openFM();renderAvatars();sbInit();syncBarColor();{const o=applyUI;applyUI=function(){o.apply(this,arguments);setTimeout(syncBarColor,30)}}try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncBarColor,50))}catch(e){}
+applyUI();applyFbg();{let back='';try{back=sessionStorage.getItem(SESSION_TAB)||''}catch(e){}
+  if(back)setTab(back);else{setTab(S.ui?.start==='focusmode'?'focus':S.ui?.start||'routines');if(S.ui?.start==='focusmode')openFM()}}applyTabs();renderAvatars();sbInit();syncBarColor();{const o=applyUI;applyUI=function(){o.apply(this,arguments);setTimeout(syncBarColor,30)}}try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncBarColor,50))}catch(e){}

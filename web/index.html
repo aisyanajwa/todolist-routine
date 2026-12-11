@@ -18,8 +18,10 @@
 
 <section class="view" id="v-today">
 <header><div><h1 id="tdTitle">Today</h1><p class="sub" id="tdSub"></p></div><div class="hact"><button class="ib" data-settings aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib av" data-account aria-label="Account"></button><button class="yb" id="addToday"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></div></header>
+<div class="tdbar">
 <div class="dnav" id="tdNav"><button class="ib" id="tdPrev" aria-label="Previous day"></button><button class="dpill" id="tdDate"></button><button class="ib" id="tdNext" aria-label="Next day"></button></div>
 <div class="vbar"><div class="seg" id="tdView"><button data-v="time">By time</button><button data-v="type">By type</button></div></div>
+</div>
 <div id="todayList"></div>
 </section>
 <section class="view" id="v-routines">
@@ -30,7 +32,7 @@
 </section>
 
 <section class="view" id="v-todo">
-<header><div><h1>To-do</h1><p class="sub" id="tSub"></p></div><div class="hact"><span style="position:relative;display:inline-flex"><button class="ib" id="todoMore" aria-label="More options"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/></svg></button><div class="menu" id="todoMenu" hidden><button data-tm="sec">+ New section</button><button data-tm="lite" id="tmLite">Hide details</button></div></span><button class="ib" data-settings aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib av" data-account aria-label="Account"></button><button class="yb" id="addTodo"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Task</button></div></header>
+<header><div><h1>To-do</h1><p class="sub" id="tSub"></p></div><div class="hact"><span style="position:relative;display:inline-flex"><button class="ib" id="todoMore" aria-label="More options"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/></svg></button><div class="menu" id="todoMenu" hidden><button data-tm="sec">+ New section</button><button data-tm="lite" id="tmLite">Hide details</button><button data-tm="done" id="tmDone">Hide completed</button><button data-tm="clear" id="tmClear">Clear completed</button></div></span><button class="ib" data-settings aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib av" data-account aria-label="Account"></button><button class="yb" id="addTodo"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Task</button></div></header>
 <div class="vbar"><div class="seg" id="todoView"><button data-v="sections">Sections</button><button data-v="timeline">By date</button><button data-v="priority">By priority</button><button data-v="lists">Lists</button></div></div>
 <div class="chips" id="catChips"></div>
 <div id="todoList"></div>
@@ -38,7 +40,7 @@
 
 <section class="view" id="v-focus">
 <header><div><h1>Focus</h1><p class="sub" id="fSub"></p></div><div class="hact"><button class="ib" data-settings aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="ib av" data-account aria-label="Account"></button><button class="yb" id="addSubj"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Subject</button></div></header>
-<div class="fhero" id="fhero"><button class="bgb fmb" id="fFull" aria-label="Open focus mode" title="Focus mode"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button><button class="bgb" id="fBg" aria-label="Change timer background"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg></button>
+<div class="fcol fcolL"><div class="fhero" id="fhero"><button class="bgb fmb" id="fFull" aria-label="Open focus mode" title="Focus mode"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button><button class="bgb" id="fBg" aria-label="Change timer background"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg></button>
 <button class="fshow" id="fShow"></button>
 <div class="lbl" id="fLbl">Total focus today</div>
 <div class="big" id="fTotal">0:00:00</div>
@@ -46,12 +48,14 @@
 <div class="fctl"><div class="modes"><button data-mode="stop">Stopwatch</button><button data-mode="pomo">Pomodoro 25/5</button></div><button class="stop icb" id="fPause" aria-pressed="false" aria-label="Pause"></button><button class="stop icb" id="fStop" aria-label="Stop" title="Stop"></button></div>
 </div>
 <div id="subjList"></div>
+</div><div class="fcol fcolR">
 <div class="grp loghd"><button class="tg" id="logTg"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><h2 id="logTitle">Today's log</h2><span class="c" id="logSum"></span><span class="sp"></span><button class="ib" id="logPrev" aria-label="Previous day"></button><button class="ib" id="logNext" aria-label="Next day"></button><button class="edb" id="logHist">History</button></div>
 <ul class="log" id="logList"></ul>
 <div class="music">
 <div class="mhead"><h2>Focus music</h2><button class="edb" id="musicPick">Choose</button></div>
 <div id="musicNow"></div><div id="musicFrame" class="mframe"></div><div id="musicCtl"></div>
 <div id="fSound"></div>
+</div>
 </div>
 </section>
 
@@ -65,16 +69,17 @@
 
 
 <button id="fab" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-<nav class="tabs"><div>
+<nav class="tabs" aria-label="Sections"><span class="brand"><img src="icon-192.png" alt="" width="28" height="28">MyRoutine</span><div>
 <button data-tab="today"><span class="dot"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></span>Today</button>
 <button data-tab="routines"><span class="dot"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg></span>Routines</button>
 <button data-tab="todo"><span class="dot"><svg class="ico" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></span>To-do</button>
+<button data-tab="lists" class="dsk"><span class="dot"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5"/></svg></span>Lists</button>
 <button data-tab="focus"><span class="dot"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span>Focus</button>
 <button data-tab="calendar"><span class="dot"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Calendar</button>
-</div></nav>
+</div><div class="navbot"><button class="navacc dsk" data-account aria-label="Account"></button><button class="navset dsk" data-settings><span class="dot"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</button></div></nav>
 
 <div class="player" id="player" role="dialog" aria-label="Routine player">
-<div class="ptop"><button class="x" id="pClose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="pbar" id="pProg"></div><span id="pCount" class="sub"></span></div>
+<div class="ptop"><button class="x" id="pClose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><div class="pbar" id="pProg"></div><span id="pCount" class="sub"></span><button class="x pbgb" id="pBgBtn" aria-label="Change background"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg></button></div>
 <div id="pMain" style="display:contents">
 <div class="pname" id="pName"></div>
 <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--card)" stroke-width="8"/><circle id="pArc" cx="50" cy="50" r="44" fill="none" stroke="var(--y)" stroke-width="8" stroke-linecap="round"/></svg>

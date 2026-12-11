@@ -20,6 +20,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - Visual timer for each step, with optional **auto-next** per step or for the whole routine
 - Optional **pause between steps** (3 to 15 seconds) with an "Up next" countdown
 - Voice for each step, at halftime and at 30 seconds left. Music gets quieter while the voice talks
+- **Player background**, its own and separate from the Focus timer: plain (default), the same gradients, wallpapers, your own gradient or a photo. Text turns light or dark to suit it, and photos get a slightly darker layer so the steps stay readable
 - **Short** version of a routine for busy days
 - Daily checklist: steps get checked as you go and reset the next day. Play starts from the first unchecked step
 - Start time and repeat days (scheduled routines show in Today and Calendar), or no time for flexible ones
@@ -34,6 +35,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - **Repeat** like Google Calendar: every day, week, month, year, weekdays, or custom (every few days or weeks, on chosen weekdays, ending on a date or after a number of times). Ticking a repeating task moves it to its next date
 - Tasks made from the calendar stay calendar-only unless you turn on "Show in To-do list"
 - **Hide details**: choose what shows under each task (date, priority, section, duration, Google Calendar mark)
+- Completed tasks stay where they were, ticked and crossed out. **Hide completed** in the ⋮ menu hides them; **Clear completed** removes them (with Undo)
 - **Lists and notes** (Lists view), like Google Keep:
   - Coloured cards in a two-column grid, opened full screen with a big title
   - Lists you tick off (books to read, anime to watch) or free-text notes. Ticked items move to a folded "ticked items" part
@@ -43,7 +45,7 @@ Still under development, a project for my personal use. If you want to try it, e
 
 ### Focus
 - Subjects split into subtasks with estimated time, deadline and status (not done, half-done, done)
-- Tap a subject or subtask to start. **Stopwatch** or **Pomodoro 25/5**
+- Tap a subject or subtask to start. **Stopwatch** or **Pomodoro** (25/5 to start; tap Pomodoro again to set your own focus and break lengths, or pick 50/10 or 90/15)
 - **Pause** a session: subject time and the day's total stop until you resume (a forgotten pause ends by itself after an hour)
 - Show the day's total or the current timer as the big number, with today's total above it
 - Time spent on each subtask in minutes and seconds (for example 7m 12s)
@@ -63,7 +65,7 @@ Still under development, a project for my personal use. If you want to try it, e
 - When a song ends the next one plays by itself, top to bottom (drag to reorder). **Off** stops after the last one, **Repeat all** starts the list again, **Repeat one** repeats the same song. Previous and next also move inside a YouTube playlist
 - Separate music volume
 - YouTube songs and public or unlisted YouTube playlists play in full. Spotify plays in full only on a computer with Premium signed in; on phones it opens the Spotify app. YouTube Mix and private playlists open in YouTube. If a player can't load, a short note says why
-- Sounds: rain, waves, river, forest, night, cave water, plus fan and white, pink and brown noise. All levelled to the same loudness
+- Sounds: rain, waves, river, forest, night, cave water, wind chime, plus fan and white, pink and brown noise. All levelled to the same loudness. Mix up to 3 at once (tap to add, tap again to remove)
 
 ### Calendar
 - Day, 3-day, week, month and list views
@@ -80,23 +82,29 @@ Still under development, a project for my personal use. If you want to try it, e
   - Month: a calendar where darker days mean more done
   - Year: a heatmap of every day, like the GitHub contribution graph
 - Each view compares with the one before (for example this month vs last month)
+- **Things done** counts finished tasks plus finished routine steps (a 7-step routine counts as 7, skipped steps don't count)
+- Tap a day to see its tasks, steps, routines and focus time
+
+### On a laptop or desktop
+- The tabs move to a sidebar on the left, the page sits at a comfortable width in the middle, and pop-ups open as centred windows
+- Lists (notes and lists) has its own item in the sidebar. On a phone, Lists stays inside To-do
+- Account and Settings sit at the bottom of the sidebar, below a line
+- To-do as a board, like Todoist: every section (or Overdue, Today, Upcoming, No date, or High, Medium, Low, No priority) is a column, and you scroll sideways when there are many. Drag a task to another column to change its section, date or priority; drag a section to reorder it. Hover between two columns for "Add section", and each column has "+ Add task" at the bottom
+- Two columns for Routines, and Focus with the timer and subjects on the left, the log and music on the right
 
 ### Settings
 - Theme (system, light, dark), font and text size
 - Accent colour: presets (Cream too) or your own from a colour picker with a colour code. A very light or very dark colour gets a slightly adjusted shade so buttons stay visible
 - Which tab the app opens on (or straight into Focus mode)
-- Which tabs show in the bottom bar. The tabs that show spread evenly
+- Which tabs show and in what order (drag to reorder). The tabs that show spread evenly
 - Send feedback by email
 - Backup to a file and restore
-- Google sign-in to sync between phone and laptop
+- Google sign-in to sync between phone and laptop. Changes show on the other device within about 10 seconds, and edits made on both devices are merged instead of one overwriting the other
 
 ## Coming soon
 
-- **Desktop**: a better layout for laptop and desktop screens
-- **Advanced settings**: reorder the tabs in the bottom bar
 - **Subtasks** in To-do
 - **One thing at a time**: a calm screen that shows only the next task, for when everything feels like too much
-- **Custom Pomodoro**: set your own focus and break lengths, not just 25/5
 - **Upload MP3s** to the music library, kept on your device only so the database stays small
 - **Wallpaper photos**: a few free-to-use photos (Unsplash, Pexels) to pick as the timer background
 

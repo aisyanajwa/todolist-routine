@@ -22,7 +22,7 @@ function renderLists(){const L=$('#todoList');$('#catChips').style.display='none
   const pin=S.lists.filter(k=>k.pinned),rest=S.lists.filter(k=>!k.pinned);
   L.innerHTML=(pin.length?`<div class="k2 kh">Pinned</div>${kGrid(pin)}${rest.length?'<div class="k2 kh">Others</div>':''}`:'')+kGrid(rest)}
 /* Keep-style masonry: each card goes to the shortest column, so reading order runs left to right */
-const kCols=()=>matchMedia('(min-width:760px)').matches?3:2;
+const kCols=()=>matchMedia('(min-width:1600px)').matches?5:matchMedia('(min-width:1200px)').matches?4:matchMedia('(min-width:760px)').matches?3:2;
 const kWeight=k=>2+(k.kind==='note'?Math.min(String(k.text||'').split('\n').length,10):Math.min(k.items.filter(i=>!i.done).length,CARD_ITEMS)+1);
 function kGrid(arr){const n=kCols(),cols=Array.from({length:n},()=>({h:0,html:''}));
   arr.forEach(k=>{const c=cols.reduce((a,b)=>b.h<a.h?b:a);c.h+=kWeight(k);c.html+=kCard(k)});

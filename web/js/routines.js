@@ -6,10 +6,18 @@ const catOk=x=>!RC||x.cat===RC;
 $('#rView').onclick=e=>{const b=e.target.closest('[data-v]');if(b){RV=b.dataset.v;renderRoutines()}};
 function routineCard(r,o={}){const col=S.rcol?.[r.id],dn=o.plain?new Set():rDone(r),c=rcat(r.cat),nd=r.steps.filter(s=>dn.has(s.id)).length;return `<div class="rcard" data-ropen="${r.id}"><div class="rhead"><button class="tg ${col?'shut':''}" data-rcol="${r.id}" aria-label="${col?'Show steps':'Hide steps'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><div class="rtt"><h3>${esc(r.name)}</h3><div class="rmeta">${c?`<span class="rct" style="--c:${esc(c.color)}">${esc(c.name)}</span>`:''}${r.time&&!o.noTime?esc(r.time)+' · ':''}${daysLabel(r)&&daysLabel(r)!=='Daily'?esc(daysLabel(r))+' · ':''}${Math.round(rTotal(r)/60)}m · ${nd?(nd===r.steps.length?'<b class="alld">All done today</b>':`${nd}/${r.steps.length} done`):`${r.steps.length} steps`}</div></div><div class="racts"><button class="edb" data-short="${r.id}">${r.short?.length?'<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor"><path d="M7 5v14l12-7z"/></svg>Short · '+Math.round(shortTotal(r)/60)+'m':'+ Short'}</button><button class="play" data-play="${r.id}" aria-label="Start ${esc(r.name)}">${IC.play}</button></div></div>
   ${col?'':`<ul class="steps">${r.steps.map(s=>stepRow(r,s,dn,o.plain)).join('')}</ul>`}</div>`}
+const rCols=()=>!isDesk()?1:matchMedia('(min-width:1440px)').matches?3:2;
 function renderRoutines(){
   const L=$('#routineList'),viewOk=r=>RV==='all'||(RV==='sched'?!!r.time:!r.time),act=S.routines.filter(r=>!r.archived&&viewOk(r)&&catOk(r)),arc=S.routines.filter(r=>r.archived);
   if(RC&&!rcat(RC))RC='';renderRcats();document.querySelectorAll('#rView button').forEach(b=>b.classList.toggle('on',b.dataset.v===RV));$('#rSub').textContent=`${act.length} routine${act.length===1?'':'s'} · tap one to open`;
-  let out=act.map(r=>routineCard(r)).join('')||`<div class="empty">${RV==='sched'?'No scheduled routines. Give a routine a start time to see it here.':RV==='flex'?'No flexible routines. Routines without a start time show here.':'No routines yet. Add one, or <button class="lk" data-tplopen>start from a template</button>.'}</div>`;
+  /* on a computer: two or three height-balanced columns */
+  const cards=act.map(r=>routineCard(r)),n=isDesk()&&act.length?Math.max(2,Math.min(act.length,rCols())):1;/* fill the width: 2 or 3 routines spread to the right edge; a single one keeps half width, not the whole page */
+  let listHtml='';
+  if(n>1){const cols=Array.from({length:n},()=>({h:0,html:''}));
+    act.forEach((r,i)=>{const c=cols.reduce((a,b)=>b.h<a.h?b:a);c.h+=2+(S.rcol?.[r.id]?0:r.steps.length);c.html+=cards[i]});
+    listHtml=`<div class="rcols" style="--rcols:${n}">${cols.map(c=>`<div class="rcol">${c.html}</div>`).join('')}</div>`}
+  else listHtml=cards.join('');
+  let out=listHtml||`<div class="empty">${RV==='sched'?'No scheduled routines. Give a routine a start time to see it here.':RV==='flex'?'No flexible routines. Routines without a start time show here.':'No routines yet. Add one, or <button class="lk" data-tplopen>start from a template</button>.'}</div>`;
   if(arc.length)out+=`<details class="donebox"><summary>Archived (${arc.length})</summary>${arc.map(r=>`<div class="task"><div class="tb"><div class="tt">${esc(r.name)}</div><div class="tm">${r.steps.length} steps</div></div><button class="edb" data-unarc="${r.id}">Unarchive</button></div>`).join('')}</details>`;
   const acts=S.acts.filter(a=>viewOk(a)&&catOk(a));
   const shut=!S.actsOpen;/* hidden by default */
@@ -38,7 +46,8 @@ $('#routineList').addEventListener('click',e=>{const rc=e.target.closest('[data-
   const ao=e.target.closest('[data-aopen]');if(ao){editActivity(ao.dataset.aopen);return}
   const ua=e.target.closest('[data-unarc]');if(ua){S.routines.find(x=>x.id===ua.dataset.unarc).archived=false;save();renderRoutines();return}
   const o=e.target.closest('[data-ropen]');if(o)routineDetail(o.dataset.ropen)});
-dragSort($('#routineList'),{rowSel:'.rcard',skip:'.arow',findList:()=>$('#routineList'),onDrop:()=>{const ids=[...document.querySelectorAll('#routineList .rcard')].map(e=>e.dataset.ropen);const vis=S.routines.filter(r=>ids.includes(r.id));const slots=S.routines.map((r,i)=>ids.includes(r.id)?i:-1).filter(i=>i>=0);const sorted=ids.map(id=>vis.find(r=>r.id===id));const out=S.routines.slice();slots.forEach((s,k)=>out[s]=sorted[k]);S.routines=out;save();renderRoutines()}});
+dragSort($('#routineList'),{rowSel:'.rcard',skip:'.arow',findList:()=>$('#routineList'),onDrop:()=>{const cols=[...document.querySelectorAll('#routineList .rcol')].map(c=>[...c.querySelectorAll(':scope>.rcard')]);
+  const ids=(cols.length?Array.from({length:Math.max(0,...cols.map(c=>c.length))},(_,i)=>cols.map(c=>c[i])).flat().filter(Boolean):[...document.querySelectorAll('#routineList .rcard')]).map(e=>e.dataset.ropen);const vis=S.routines.filter(r=>ids.includes(r.id));const slots=S.routines.map((r,i)=>ids.includes(r.id)?i:-1).filter(i=>i>=0);const sorted=ids.map(id=>vis.find(r=>r.id===id));const out=S.routines.slice();slots.forEach((s,k)=>out[s]=sorted[k]);S.routines=out;save();renderRoutines()}});
 function toggleStep(b){const[rid,sid]=b.dataset.sck.split('|');const on=!b.classList.contains('on');setDone(rid,sid,on);b.classList.toggle('on',on);b.innerHTML=on?IC.check:'';b.closest('li').classList.toggle('sdone',on);renderRoutines();if(S.tab==='today')renderToday()}
 function routineDetail(id){const r=S.routines.find(x=>x.id===id);if(!r)return;const tot=rTotal(r),st=r.time?toMin(r.time):null;
   openSheet(`<div class="dhead"><h3>${esc(r.name)}</h3><button class="ib" id="rdMore" aria-label="More">${IC.more}</button><div class="menu" id="rdMenu" hidden><button data-m="edit">Edit routine</button><button data-m="dup">Duplicate</button><button data-m="arc">Archive</button><button data-m="del" class="danger">Delete</button></div></div>
@@ -185,7 +194,7 @@ const actAsRoutine=a=>({...a,steps:[{id:a.id,name:a.name,sec:a.sec,auto:false}]}
 function startRoutine(id,short){const a=S.acts.find(x=>x.id===id);const r=a?actAsRoutine(a):S.routines.find(x=>x.id===id);if(!r||!r.steps.length)return;let list=short&&r.short?.length?shortSteps(r):r.steps;const dn=rDone(r),left=list.filter(s=>!dn.has(s.id));if(left.length)list=left;
   chime(660);
   P={r,steps:list.map(s=>({...s,ms:s.sec*1000})),i:0,doneN:0,t0:Date.now(),paused:0,pauseAt:0,flags:{},started:Date.now(),log:[],pausedMs:0};
-  $('#pFin').style.display='none';$('#pMain').style.display='contents';if(!$('#player').classList.contains('show'))histPush();$('#player').classList.add('show');keepAwake(true);beginStep();drawPlayer()}
+  $('#pFin').style.display='none';$('#pMain').style.display='contents';if(!$('#player').classList.contains('show'))histPush();$('#player').classList.add('show');paintPbg();keepAwake(true);beginStep();drawPlayer()}
 const stepEl=()=>P.paused?P.pauseAt-P.t0:Date.now()-P.t0;
 function beginStep(quiet){P.wait=null;P.t0=Date.now();P.paused=0;P.flags={};const s=P.steps[P.i];$('#pName').textContent=s.name;$('#player').classList.remove('waiting');if(!P.mute&&!quiet)say(s.name)}
 /* optional countdown between steps (routine setting "Pause between steps") */
@@ -201,7 +210,7 @@ function drawPlayer(){if(!P)return;drawProg();const s=P.steps[P.i];
   $('#pDur').textContent=s.ms?fsec(Math.round(s.ms/1000)):'No limit';{const on=!!s.auto;const b=$('#pAuto');b.textContent=on?'On':'Off';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!s.ms;b.title=s.ms?'Tap to switch auto-next for this step':'No time limit on this step'}
   const nx=P.steps[P.i+1];$('#pNext').textContent=P.wait?'Get ready. Tap the check to start now.':nx?`Next: ${nx.name}`:'This is the last step';
   $('#pPause').innerHTML=P.paused?IC.resume:IC.pause;$('#pPause').setAttribute('aria-label',P.paused?'Resume':'Pause');
-  $('#pTools').innerHTML=`<div class="tog"><button id="pVoice" class="${P.mute?'':'on'}">Voice</button><button id="pHalf" class="${P.r.voiceHalf?'on':''}">At halftime</button><button id="p30" class="${P.r.voice30?'on':''}">30 sec left</button><button id="pSnd" class="${P.showSnd||SND.cur?'on':''}">≋ ${SND.cur?SNDL[SND.cur]:'Sounds'}</button><button id="pMus" class="${P.showMusic?'on':''}" title="${(P.r.music||S.music)?'Show or hide the music player':'Choose music for this routine'}">${(P.r.music||S.music)&&mThumb(P.r.music||S.music)?mthumbHtml(P.r.music||S.music,'mth xs'):'♪ '}${esc((P.r.music||S.music)?mName(P.r.music||S.music):'Add music')}</button></div>`;
+  $('#pTools').innerHTML=`<div class="tog"><button id="pVoice" class="${P.mute?'':'on'}">Voice</button><button id="pHalf" class="${P.r.voiceHalf?'on':''}">At halftime</button><button id="p30" class="${P.r.voice30?'on':''}">30 sec left</button><button id="pSnd" class="${P.showSnd||sndOn().length?'on':''}">≋ ${sndOn().length===1?SNDL[sndOn()[0]]:sndOn().length?sndOn().length+' sounds':'Sounds'}</button><button id="pMus" class="${P.showMusic?'on':''}" title="${(P.r.music||S.music)?'Show or hide the music player':'Choose music for this routine'}">${(P.r.music||S.music)&&mThumb(P.r.music||S.music)?mthumbHtml(P.r.music||S.music,'mth xs'):'♪ '}${esc((P.r.music||S.music)?mName(P.r.music||S.music):'Add music')}</button></div>`;
   const live=()=>liveR(P.r.id);
   $('#pSnd').onclick=()=>{P.showSnd=!P.showSnd;drawPlayer()};$('#pSound').innerHTML=P.showSnd?soundRow():'';
   $('#pVoice').onclick=()=>{P.mute=!P.mute;if(P.mute)try{speechSynthesis.cancel()}catch(e){}drawPlayer()};
@@ -303,3 +312,8 @@ function drawSummary(){const L=P.log,done=L.filter(x=>!x.skipped),tot=L.reduce((
   $('#pFinTxt').innerHTML=`<span class="fname">${esc(P.r.name)}</span>
   <div class="fstat"><div><b>${mmss(tot)}</b><small>total time</small></div><div><b>${done.length}/${P.steps.length}</b><small>steps done</small></div>${plan?`<div><b class="${diff>0?'over':'under'}">${diff>0?'+':'−'}${mmss(Math.abs(diff))}</b><small>${diff>0?'over':'under'} plan</small></div>`:''}</div>
   <ul class="flog">${L.map(x=>`<li class="${x.skipped?'skip':''}"><span class="fn">${esc(x.name)}</span><span class="ft">${x.skipped?'Skipped':mmss(x.ms)}${!x.skipped&&x.plan?`<small>/ ${mmss(x.plan)}</small>`:''}</span></li>`).join('')}</ul>`}
+
+matchMedia('(min-width:1024px)').addEventListener?.('change',()=>{if(S.tab==='routines')renderRoutines()});
+matchMedia('(min-width:1440px)').addEventListener?.('change',()=>{if(S.tab==='routines')renderRoutines()});
+
+$('#pBgBtn').onclick=()=>bgSheet(false,'pbg');

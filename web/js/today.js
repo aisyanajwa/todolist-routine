@@ -20,17 +20,34 @@ function renderToday(){const real=today();if(TD===real)TD='';const t=tdDay(),isT
   const openToday=items.filter(i=>i.k==='task'&&!i.done).length;
   $('#tdSub').textContent=`${DAYL[d.getDay()]}, ${d.getDate()} ${MONL[d.getMonth()]}${d.getFullYear()===new Date().getFullYear()?'':' '+d.getFullYear()}${openToday?` · ${openToday} to do`:''}`;
   const grp=(n,c,body,over)=>c?`<div class="grp ${over?'over':''}"><h2>${n}</h2><span class="c">${c}</span></div>${body}`:'';
-  let h=grp('Overdue',overdue.length,overdue.map(x=>taskRow(x,true)).join(''),1);
+  const desk=isDesk();
+  const overH=grp('Overdue',overdue.length,overdue.map(x=>taskRow(x,true)).join(''),1);
+  let h='';
   if(V==='time'){const timed=items.filter(i=>!i.allDay).sort((a,b)=>a.start-b.start),any=items.filter(i=>i.allDay);
     const gut=i=>{i._g=true;const c=todayRow(i);return c?`<div class="tline"><span class="tgut">${fromMin(i.start)}</span><div class="tcard">${c}</div></div>`:''};
-    [['Morning',timed.filter(i=>i.start<720)],['Afternoon',timed.filter(i=>i.start>=720&&i.start<1080)],['Evening',timed.filter(i=>i.start>=1080)]].forEach(([n,arr])=>{h+=grp(n,arr.length,arr.map(gut).join(''))});
-    h+=grp('Anytime',any.length+flex.length+flexA.length+focus.length,any.map(todayRow).join('')+flex.map(todayRoutineRow).join('')+flexA.map(a=>actRow(a,{plain:!isToday})).join('')+todayFocusCards(focus))}
+    const timedH=[['Morning',timed.filter(i=>i.start<720)],['Afternoon',timed.filter(i=>i.start>=720&&i.start<1080)],['Evening',timed.filter(i=>i.start>=1080)]].map(([n,arr])=>grp(n,arr.length,arr.map(gut).join(''))).join('');
+    const anyH=grp('Anytime',any.length+flex.length+flexA.length+focus.length,any.map(todayRow).join('')+flex.map(todayRoutineRow).join('')+flexA.map(a=>actRow(a,{plain:!isToday})).join('')+todayFocusCards(focus));
+    if(desk&&timedH&&(overH||anyH))h=`<div class="tdcols"><div class="tdcol">${timedH}</div><div class="tdcol">${overH}${anyH}</div></div>`;
+    else if(desk&&overH&&anyH)h=`<div class="tdcols"><div class="tdcol">${overH}</div><div class="tdcol">${anyH}</div></div>`;
+    else h=overH+timedH+anyH}
   else{const byT=(a,b)=>(a.allDay?-1:a.start)-(b.allDay?-1:b.start);
     const rts=[...items.filter(i=>i.k==='rt').sort(byT).map(i=>S.routines.find(r=>r.id===i.id)).filter(Boolean),...flex];
     const tasks=items.filter(i=>i.k==='task').sort(byT),evs=items.filter(i=>i.k==='ev'||i.k==='g').sort(byT);
     const acts=[...items.filter(i=>i.k==='act').sort(byT).map(i=>S.acts.find(a=>a.id===i.id)).filter(Boolean),...flexA];
-    h+=grp('Routines',rts.length,rts.map(todayRoutineRow).join(''))+grp('Activities',acts.length,acts.map(a=>actRow(a,{plain:!isToday})).join(''))+grp('To-do',tasks.length,tasks.map(todayRow).join(''))+grp('Focus',focus.length,todayFocusCards(focus))+grp('Events',evs.length,evs.map(todayRow).join(''))}
+    const blocks=[
+      [overH,overdue.length+1],
+      [grp('Routines',rts.length,rts.map(todayRoutineRow).join('')),rts.reduce((w,r)=>w+2+(S.rcol?.[r.id]?0:r.steps.length),0)],
+      [grp('Activities',acts.length,acts.map(a=>actRow(a,{plain:!isToday})).join('')),acts.length*2],
+      [grp('To-do',tasks.length,tasks.map(todayRow).join('')),tasks.length*2],
+      [grp('Focus',focus.length,todayFocusCards(focus)),focus.length*2],
+      [grp('Events',evs.length,evs.map(todayRow).join('')),evs.length*2]
+    ].filter(([b])=>b);
+    if(desk&&blocks.length>=2){const cols=[{w:0,html:''},{w:0,html:''}];
+      blocks.forEach(([b,w])=>{const c=cols[1].w<cols[0].w?cols[1]:cols[0];c.w+=w;c.html+=b});
+      h=`<div class="tdcols">${cols.map(c=>`<div class="tdcol">${c.html}</div>`).join('')}</div>`}
+    else h=blocks.map(([b])=>b).join('')}
   L.innerHTML=h||`<div class="empty">Nothing planned for ${isToday?'today':'this day'}. Tap + to add something.</div>`}
+matchMedia('(min-width:1024px)').addEventListener?.('change',()=>{if(S.tab==='today')renderToday()});
 /* move between days: arrows, the date pill (back to today), or swipe left and right */
 function tdGo(n){TD=n===0?'':addDays(tdDay(),n);const L=$('#todayList');L.classList.remove('slideL','slideR');void L.offsetWidth;if(n)L.classList.add(n>0?'slideL':'slideR');renderToday()}
 $('#tdPrev').onclick=()=>tdGo(-1);$('#tdNext').onclick=()=>tdGo(1);$('#tdDate').onclick=()=>{if(TD)tdGo(0)};
@@ -58,4 +75,5 @@ $('#addToday').onclick=()=>{const h=new Date().getHours();newItem(tdDay(),fromMi
 /* ---------- account avatar (replaces the settings gear) ---------- */
 function renderAvatars(){const u=sbUser,md=u?.user_metadata||{},pic=md.avatar_url||md.picture||'',nm=md.full_name||md.name||u?.email||'';
   const inner=pic?`<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">`:u?`<span class="avi">${esc((nm||'?').trim()[0].toUpperCase())}</span>`:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4.1-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
-  document.querySelectorAll('[data-account]').forEach(b=>{b.innerHTML=inner;b.setAttribute('aria-label',u?'Account':'Sign in')})}
+  /* the sidebar item (computer) also shows your name, or Sign in */
+  document.querySelectorAll('[data-account]').forEach(b=>{b.innerHTML=b.classList.contains('navacc')?`<span class="dot">${inner}</span><span class="nm">${esc(u?(md.full_name||md.name||u.email||'Account'):'Sign in')}</span>`:inner;b.setAttribute('aria-label',u?'Account':'Sign in')})}

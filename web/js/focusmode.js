@@ -21,11 +21,11 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
   <p class="fm-hint" id="fmHint">Tap anywhere for controls</p>`;
   document.body.appendChild(e);
   $('#fmClose').onclick=ev=>{ev.stopPropagation();closeFM()};
-  $('#fmBgBtn').onclick=ev=>{ev.stopPropagation();bgSheet()};
+  $('#fmBgBtn').onclick=ev=>{ev.stopPropagation();bgSheet(false,'fbg')};
   $('#fmAwake').onclick=ev=>{ev.stopPropagation();S.ui.fmSleep=!S.ui.fmSleep;save();fmKeepAwake(!S.ui.fmSleep);fmPaintAwake();toast(S.ui.fmSleep?'The screen can turn off and lock as usual.':'The screen stays on while focus mode is open.');fmWake()};
   $('#fmPause').onclick=ev=>{ev.stopPropagation();const r=F().run;if(r)togglePause();else{const s=S.subjects[0];if(s)startItem(s.id,'')}fmPaint();fmWake()};
   $('#fmStop').onclick=ev=>{ev.stopPropagation();stopFocus();fmPaint();fmWake()};
-  e.querySelectorAll('[data-fmm]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const m=b.dataset.fmm;if(F().mode===m)return;
+  e.querySelectorAll('[data-fmm]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const m=b.dataset.fmm;if(m==='pomo'&&F().mode==='pomo'){fmWake();return pomoSheet()}if(F().mode===m)return;
     if(F().run){toast('Stop the timer first to switch between stopwatch and pomodoro.');return}F().mode=m;F().show='timer';save();render();fmPaint();fmWake()});
   $('#fmToggle').onclick=ev=>{ev.stopPropagation();S.ui.fmHide=!S.ui.fmHide;save();fmPaint()};
   $('#fmMusic').onclick=ev=>{ev.stopPropagation();const b=ev.target.closest('[data-fmus]');if(b)return fmMusicCmd(b.dataset.fmus);if(!ev.target.closest('a'))fmMusicSheet()};
@@ -36,16 +36,16 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
 function fmWake(){const e=fmEl();e.classList.add('ui');clearTimeout(fmIdle);fmIdle=setTimeout(fmSleep,FM_IDLE_MS)}
 function fmSleep(){clearTimeout(fmIdle);fmEl()?.classList.remove('ui')}
 /* same wallpaper as the timer card on the Focus tab */
-function fmBgSync(){const bg=$('#fmBg');if(!bg)return;bg.classList.remove('lightbg');paintFbg(bg);const f=S.fbg||{type:'preset',i:0},c=f.type==='custom'?[f.c1,f.c2]:f.type==='photo'?['#000000','#000000']:(FBG[f.i||0]||FBG[0]).slice(1);setBarColour(c[0]);fmEl().classList.toggle('lightbg',bg.classList.contains('lightbg'))}
+function fmBgSync(){const bg=$('#fmBg');if(!bg)return;bg.classList.remove('lightbg');paintFbg(bg);const f=S.fbg||{type:'preset',i:0},c=f.type==='custom'?[f.c1,f.c2]:(f.type==='photo'||f.type==='wall')?['#000000','#000000']:(FBG[f.i||0]||FBG[0]).slice(1);setBarColour(c[0]);fmEl().classList.toggle('lightbg',bg.classList.contains('lightbg'))}
 function fmPaint(){if(!fmOpen())return;fmBgSync();const r=F().run,pomo=F().mode==='pomo';
   const[s,it]=r?findItem(r.sid,r.iid):[null,null];const subj=s||S.subjects[0];
-  $('#fmClock').textContent=r?sessClock(r):pomo?clock(POMO):'00:00';
+  $('#fmClock').textContent=r?sessClock(r):pomo?clock(pomoMs()):'00:00';
     $('#fmSubj').innerHTML=r?`${esc(s?.name||'')}${it?`<b>${esc(it.title)}</b>`:''}`:'<b>Ready when you are</b>';
   const what=!r?(subj?'':'Add a subject on the Focus tab first'):r.paused?`Paused · ${clock(Date.now()-r.pausedAt)}`:r.phase==='break'?'Break':pomo?'Pomodoro':'Stopwatch';
   $('#fmState').innerHTML=`${what?esc(what)+'<span class="lsep" aria-hidden="true">·</span>':''}Today <b class="ltot">${hms(dayTotal(today()))}</b>`;
   const pb=$('#fmPause');pb.innerHTML=!r||r.paused?IC.resume:IC.pause;pb.setAttribute('aria-label',!r?'Start':r.paused?'Resume':'Pause');pb.hidden=!!r&&r.phase==='break';$('#fmStop').hidden=!r;
   fmEl().classList.toggle('paused',!!r?.paused);
-  fmEl().querySelectorAll('[data-fmm]').forEach(b=>{const on=b.dataset.fmm===F().mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  fmEl().querySelectorAll('[data-fmm]').forEach(b=>{const on=b.dataset.fmm===F().mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});paintPomoBtn();
   fmPaintList(r);fmPaintMusic()}
 /* every subject with its open subtasks, in a scrollable glass panel that can be folded away */
 function fmPaintList(r){const hide=!!S.ui.fmHide,P=$('#fmPanel');P.classList.toggle('shut',hide);$('#fmToggle').setAttribute('aria-expanded',!hide);

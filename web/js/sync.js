@@ -101,39 +101,98 @@ function onSession(s){if(!s){sbUser=null;sbState=sb?'signedout':'off';renderSync
   else if(gHasRt()&&!gReady())gPullSoon();
   if(!sbStarted){sbStarted=true;sbFirstSync()}renderSync();renderGStatus()}
 async function sbFetch(){const cols=await sbHasPhotoCols();const {data,error}=await sb.from(SB_TABLE).select('data,updated_at'+(cols?',photo_v':'')).eq('user_id',sbUser.id).maybeSingle();if(error)throw error;if(data&&cols&&sbPhotoSent===null)sbPhotoSent=data.photo_v||0;return data}
+/* ---------- merging, so a change made on one device is not wiped by another ----------
+   Three versions: the last one both sides agreed on (base), this device's, and the cloud's.
+   Whatever changed on only one side is kept; added items from both sides are kept; an item removed on one side
+   stays removed unless the other side changed it. Only when the very same thing changed on both does the newer save win. */
+/* the cloud writes times as +00:00, we keep them as Z: compare the moments, not the text */
+const sameTime=(a,b)=>!!a&&!!b&&Date.parse(a)===Date.parse(b);
+const SB_RETRIES=3;/* merge-and-retry rounds when another device saved at the same moment */
+const SYNC_LOCAL_KEYS=['savedAt','tab','filter'];/* per-device, never merged */
+const syncStrip=o=>{const c=JSON.parse(JSON.stringify(o||{}));SYNC_LOCAL_KEYS.forEach(k=>delete c[k]);if(c.fbg)delete c.fbg.img;return c};
+const sameJ=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const itemKey=v=>v&&typeof v==='object'?String(v.id??v.url??JSON.stringify(v)):JSON.stringify(v);
+function merge3(b,l,r,preferL){
+  if(sameJ(l,r))return l;if(sameJ(b,l))return r;if(sameJ(b,r))return l;
+  if(isObj(l)&&isObj(r)){const bb=isObj(b)?b:{},out={};
+    for(const k of new Set([...Object.keys(l),...Object.keys(r)])){const inL=k in l,inR=k in r,inB=k in bb;
+      if(inL&&inR)out[k]=merge3(bb[k],l[k],r[k],preferL);
+      else if(inL){if(!(inB&&sameJ(bb[k],l[k])))out[k]=l[k]}/* else: removed on the other device */
+      else if(!(inB&&sameJ(bb[k],r[k])))out[k]=r[k]}
+    return out}
+  if(Array.isArray(l)&&Array.isArray(r)){const ba=Array.isArray(b)?b:[];
+    const bm=new Map(ba.map(x=>[itemKey(x),x])),lm=new Map(l.map(x=>[itemKey(x),x])),rm=new Map(r.map(x=>[itemKey(x),x]));
+    const out=[],seen=new Set();
+    for(const x of preferL?[...l,...r]:[...r,...l]){const k=itemKey(x);if(seen.has(k))continue;seen.add(k);
+      const inL=lm.has(k),inR=rm.has(k),inB=bm.has(k);
+      if(inL&&inR)out.push(merge3(bm.get(k),lm.get(k),rm.get(k),preferL));
+      else if(inL){if(!(inB&&sameJ(bm.get(k),lm.get(k))))out.push(lm.get(k))}
+      else if(!(inB&&sameJ(bm.get(k),rm.get(k))))out.push(rm.get(k))}
+    return out}
+  return preferL?l:r}
+/* the last state both sides agreed on, kept per account on this device */
+const baseKey=()=>'rutinku-base-'+(sbUser?.id||'');
+const getBase=()=>{try{return JSON.parse(localStorage.getItem(baseKey())||'null')}catch(e){return null}};
+const setBase=o=>{try{localStorage.setItem(baseKey(),JSON.stringify(syncStrip(o)))}catch(e){}};
+const unsynced=()=>{const b=getBase();return !b||!sameJ(b,syncStrip(S))};
+/* fold the cloud's copy into this device's data */
+async function mergeRemote(remote){const rem=migrate(JSON.parse(JSON.stringify(remote)));if(!rem)return;
+  const lImg=S.fbg?.img,lV=S.fbg?.v,rImg=rem.fbg?.img;
+  const m=merge3(getBase(),syncStrip(S),syncStrip(rem),(S.savedAt||0)>=(rem.savedAt||0));
+  SYNC_LOCAL_KEYS.forEach(k=>{if(k in S)m[k]=S[k]});m.savedAt=Math.max(S.savedAt||0,rem.savedAt||0);
+  if(m.fbg?.type==='photo')m.fbg.img=m.fbg.v===lV&&lImg?lImg:rImg||undefined;
+  await applyRemote(m)}
 async function applyRemote(d){const m=migrate(JSON.parse(JSON.stringify(d)));if(!m)return;
   /* the cloud copy has no photo: reuse ours when it's the same version, otherwise download it once */
-  const rf=m.fbg;if(rf?.type==='photo'&&!rf.img){if(S.fbg?.type==='photo'&&S.fbg.v===rf.v&&S.fbg.img)rf.img=S.fbg.img;else{try{const p=await sbFetchPhoto();if(p?.photo)rf.img=p.photo}catch(e){}}}m.filter=S.filter||'all';sbApplying=true;S=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}applyUI();applyFbg();setTab(S.tab);sbApplying=false}
+  const rf=m.fbg;if(rf?.type==='photo'&&!rf.img){if(S.fbg?.type==='photo'&&S.fbg.v===rf.v&&S.fbg.img)rf.img=S.fbg.img;else{try{const p=await sbFetchPhoto();if(p?.photo)rf.img=p.photo}catch(e){}}}m.filter=S.filter||'all';m.tab=S.tab||m.tab;sbApplying=true;S=m;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}applyUI();applyFbg();setTab(S.tab);try{render()}catch(e){}sbApplying=false}
 async function sbFirstSync(){try{const row=await sbFetch();const mark='rutinku-sync-'+sbUser.id;
     /* signing in: example to-dos you never touched go away; a device with only examples just takes the account's data */
     const fresh=pristine();if(dropDemoTodos()){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
-    if(fresh&&row){await applyRemote(row.data);sbSeen=row.updated_at;try{localStorage.setItem(mark,'1')}catch(e){}return}
+    if(fresh&&row){await applyRemote(row.data);setBase(S);sbSeen=row.updated_at;try{localStorage.setItem(mark,'1')}catch(e){}return}
     if(!row){await sbPush();try{localStorage.setItem(mark,'1')}catch(e){}return}
     const known=localStorage.getItem(mark)==='1';const rs=row.data?.savedAt||0,ls=S.savedAt||0;
     if(!known&&ls>0){const when=t=>{if(!t)return'unknown';const d=new Date(t);return (ymd(d)===today()?'today':dLabel(ymd(d)))+' '+hhmm(t)},locNew=ls>rs;openSheet(`<h3>Which data should we keep?</h3><p class="sub shint">This device has data, and your account already has data in the cloud.</p><button class="opt ${locNew?'':'rec'}" id="sbUseCloud">${locNew?'':'<span class="rtag">Recommended</span>'}Use the cloud data<br><span class="sub">Your account data · last changed ${when(rs)}</span></button><button class="opt ${locNew?'rec':''}" id="sbUseLocal">${locNew?'<span class="rtag">Newer</span>':''}Keep this device's data<br><span class="sub">Last changed ${when(ls)} · replaces the cloud data</span></button>`);
-      $('#sbUseCloud').onclick=async()=>{await applyRemote(row.data);sbSeen=row.updated_at;try{localStorage.setItem(mark,'1')}catch(e){}closeSheet()};
+      $('#sbUseCloud').onclick=async()=>{await applyRemote(row.data);setBase(S);sbSeen=row.updated_at;try{localStorage.setItem(mark,'1')}catch(e){}closeSheet()};
       $('#sbUseLocal').onclick=()=>{SH2.open(`<h3>Overwrite cloud data?</h3><p class="sub shint">Your account data in the cloud will be replaced with this device's data. This can't be undone.</p><div class="act"><button class="ghost grow" id="owNo">Cancel</button><button class="yb grow danger-b" id="owYes" style="justify-content:center">Yes, overwrite</button></div>`);
         $('#owNo').onclick=()=>SH2.close();$('#owYes').onclick=async()=>{SH2.close();try{localStorage.setItem(mark,'1')}catch(e){}closeSheet();await sbPush()}};return}
     try{localStorage.setItem(mark,'1')}catch(e){}
-    if(rs>ls){await applyRemote(row.data);sbSeen=row.updated_at}else if(ls>rs)await sbPush();else{sbSeen=row.updated_at;sbLast=Date.now();renderSync()}}
+    /* a device seen before: merge both sides, then send the result if it holds anything new */
+    sbSeen=row.updated_at;if(sameJ(syncStrip(row.data),syncStrip(S))){setBase(S);sbLast=Date.now();renderSync();return}
+    await mergeRemote(row.data);if(sameJ(syncStrip(row.data),syncStrip(S)))setBase(S);else await sbPush()}
   catch(e){sbErr=e.message||String(e);renderSync()}}
 async function sbPush(){if(!sb||!sbUser)return;if(sbBusy){sbDirty=true;return}sbBusy=true;renderSync();
+  /* someone else saved since we last looked: fold that in first, so their change isn't overwritten */
+  try{const {data:h}=await sb.from(SB_TABLE).select('updated_at').eq('user_id',sbUser.id).maybeSingle();
+    if(h&&!sameTime(h.updated_at,sbSeen)){const cur=await sbFetch();if(cur){await mergeRemote(cur.data);sbSeen=cur.updated_at}}}catch(e){}
   const cols=await sbHasPhotoCols().catch(()=>false),at=new Date().toISOString(),row={user_id:sbUser.id,data:cloudState(),updated_at:at};
   /* the photo is sent only when it changed (or was removed) */
   const pv=photoV(S);if(cols&&pv!==sbPhotoSent){row.photo=pv?S.fbg.img:null;row.photo_v=pv}
-  const {error}=await sb.from(SB_TABLE).upsert(row);
-  sbBusy=false;if(error){sbErr=error.message;sbDirty=true}else{sbErr='';sbLast=Date.now();sbSeen=at;if('photo_v' in row)sbPhotoSent=pv}renderSync();
+  /* write only if the cloud is still the version we merged with; if another device saved in between,
+     fetch it, merge again and retry, so two devices saving at the same moment can't erase each other */
+  let error=null;
+  for(let tries=0;;tries++){
+    if(!sbSeen){({error}=await sb.from(SB_TABLE).upsert(row));break}
+    const {user_id,...upd}=row;const res=await sb.from(SB_TABLE).update(upd).eq('user_id',sbUser.id).eq('updated_at',sbSeen).select('updated_at');error=res.error;
+    if(error||(res.data&&res.data.length)||tries>=SB_RETRIES)break;
+    const cur=await sbFetch().catch(()=>null);if(!cur){sbSeen='';continue}
+    await mergeRemote(cur.data);sbSeen=cur.updated_at;row.data=cloudState();row.updated_at=new Date().toISOString()}
+  const at2=row.updated_at;
+  sbBusy=false;if(error){sbErr=error.message;sbDirty=true}else{sbErr='';sbLast=Date.now();sbSeen=at2;setBase(row.data);if('photo_v' in row)sbPhotoSent=pv}renderSync();
   if(sbDirty&&!error){sbDirty=false;sbPush()}}
 function sbQueue(){if(sbApplying||!sbUser)return;clearTimeout(sbT);sbT=setTimeout(sbPush,1500)}
 async function sbPull(){if(!sbUser||sbBusy||sbT&&sbDirty)return;try{
   /* cheap check first: has the row changed since we last saw it? */
   const {data:h,error}=await sb.from(SB_TABLE).select('updated_at').eq('user_id',sbUser.id).maybeSingle();if(error)throw error;
-  if(h&&h.updated_at!==sbSeen&&!scrim.classList.contains('show')&&!P){const row=await sbFetch();
-    if(row&&(row.data?.savedAt||0)>(S.savedAt||0))await applyRemote(row.data);if(row)sbSeen=row.updated_at}
+  if(h&&!sameTime(h.updated_at,sbSeen)&&!scrim.classList.contains('show')&&!P){const row=await sbFetch();
+    if(row){sbSeen=row.updated_at;if(unsynced()){await mergeRemote(row.data);sbQueue()}else{await applyRemote(row.data);setBase(S)}}}
   sbLast=Date.now();renderSync()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbPull()});
 window.addEventListener('online',()=>{if(sbDirty||sbErr)sbPush()});
-setInterval(()=>{if(!document.hidden)sbPull()},60000);
+/* while the app is open, look for changes from other devices every few seconds (only a tiny timestamp is fetched) */
+const SB_POLL_MS=10000;
+setInterval(()=>{if(!document.hidden)sbPull()},SB_POLL_MS);
+addEventListener('focus',()=>sbPull());addEventListener('pageshow',()=>sbPull());
 function sbSignIn(){if(!sb)return;sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,scopes:'https://www.googleapis.com/auth/calendar.events',queryParams:{access_type:'offline',prompt:'consent'}}})}
 async function sbSignOut(){const uid=sbUser?.id;clearTimeout(sbT);try{for(let i=0;i<20&&sbBusy;i++)await new Promise(r=>setTimeout(r,150));await sbPush()}catch(e){}
   try{await sb.auth.signOut()}catch(e){}gToken=null;gExp=0;

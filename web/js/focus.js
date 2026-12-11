@@ -1,5 +1,9 @@
 /* ---------- focus ---------- */
-const POMO=25*60000,BRK=5*60000;
+/* pomodoro lengths, your own (Focus › tap Pomodoro again); minutes */
+const POMO_DEFAULT={focus:25,brk:5},POMO_LIMITS={focus:[5,120],brk:[1,60]};
+const POMO_PRESETS=[[25,5],[50,10],[90,15]];
+const pomoCfg=()=>({...POMO_DEFAULT,...(S.pomo||{})});
+const pomoMs=()=>pomoCfg().focus*60000,brkMs=()=>pomoCfg().brk*60000;
 /* a paused session ends by itself after this long, so a forgotten pause doesn't hang around */
 const PAUSE_LIMIT_MS=60*60000;
 const F=()=>S.focus;
@@ -8,7 +12,7 @@ const runEl=()=>{const r=F().run;return r&&r.phase!=='break'&&!r.paused?Date.now
 const nowRef=r=>r.paused?r.pausedAt:Date.now();
 /* time on the current session's clock: stopwatch time (all parts before pauses) or pomodoro time left */
 const sessEl=r=>(r.acc||0)+runEl();
-const sessClock=r=>F().mode==='pomo'?clock((r.phase==='break'?BRK:POMO)-(nowRef(r)-r.phaseAt)):clock(sessEl(r));
+const sessClock=r=>F().mode==='pomo'?clock((r.phase==='break'?brkMs():pomoMs())-(nowRef(r)-r.phaseAt)):clock(sessEl(r));
 function logSeg(end){const r=F().run;if(!r||r.phase==='break'||r.paused)return;const[s,it]=findItem(r.sid,r.iid);const ms=end-r.seg;if(ms<5000)return;logActivity('focus',ms);
   S.logs.push({id:nid(),sid:r.sid,iid:r.iid,title:it?.title||s?.name||'',subj:s?.name||'',color:s?.color||'#3b74f0',start:r.seg,end,day:ymd(new Date(r.seg))});if(it)it.spent=(it.spent||0)+ms;
   const cut=Date.now()-60*864e5;S.logs=S.logs.filter(l=>l.end>cut)}
@@ -22,15 +26,15 @@ const togglePause=()=>{const r=F().run;if(!r)return;r.paused?resumeFocus():pause
 function stopFocus(quiet){const r=F().run;if(!r)return;logSeg(Date.now());F().run=null;if(!quiet)chime(520);save();render()}
 function focusTick(){const r=F().run;if(r?.paused&&Date.now()-r.pausedAt>PAUSE_LIMIT_MS){stopFocus(true);toast('Your paused focus session ended after an hour. The time before the pause is saved.');return}
   if(!r||r.paused||F().mode!=='pomo')return;const el=Date.now()-r.phaseAt;
-  if(r.phase==='focus'&&el>=POMO){logSeg(r.phaseAt+POMO);r.phase='break';r.phaseAt=r.phaseAt+POMO;chime(880);say('Time for a five minute break');save();render()}
-  else if(r.phase==='break'&&el>=BRK){r.phase='focus';r.phaseAt=r.phaseAt+BRK;r.seg=r.phaseAt;chime(660);say('Break is over. Back to it');save();render()}}
+  if(r.phase==='focus'&&el>=pomoMs()){logSeg(r.phaseAt+pomoMs());r.phase='break';r.phaseAt=r.phaseAt+pomoMs();chime(880);say(`Time for a ${pomoCfg().brk} minute break`);save();render()}
+  else if(r.phase==='break'&&el>=brkMs()){r.phase='focus';r.phaseAt=r.phaseAt+brkMs();r.seg=r.phaseAt;chime(660);say('Break is over. Back to it');save();render()}}
 const dayTotal=day=>S.logs.filter(l=>l.day===day).reduce((a,l)=>a+l.end-l.start,0)+(day===today()?runEl():0);
 const stTxt=sid=>hms(subjTotal(sid));
 const subjTotal=sid=>S.logs.filter(l=>l.day===today()&&l.sid===sid).reduce((a,l)=>a+l.end-l.start,0)+(F().run?.sid===sid?runEl():0);
 function focusItemLi(s,i,r,inToday){const run=r&&r.sid===s.id&&r.iid===i.id&&r.phase!=='break';const cls=run?'run':i.state==='done'?'dn':i.state==='half'?'half':i.state==='prog'||i.spent?'prog':'';
     return `<li data-id="${i.id}" class="${run?'running':''} ${i.state==='done'?'dn':''}"><button class="sq ${cls}" data-go="${s.id}|${i.id}" aria-label="${run?'Stop':'Start'} ${esc(i.title)}"></button><button class="it" data-dragok data-go="${s.id}|${i.id}"><span class="nm">${esc(i.title)}</span>${(()=>{const sp=i.spent||run?`<span class="sp" ${run?'data-live="1"':''}>${mss((i.spent||0)+(run?runEl():0))}</span>`:'';const es=i.est?`<span class="es">${sp?'/ ':'Est '}${short(i.est*60000)}</span>`:'';const tt=today();const du=i.due&&!(inToday&&i.due===tt)?`<span class="du ${i.due<tt&&i.state!=='done'?'late':i.due===tt?'tod':''}">${dLabel(i.due)}</span>`:'';return sp||es||du?`<span class="im">${sp}${es}${du}</span>`:''})()}</button><button class="more" data-imore="${s.id}|${i.id}" aria-label="Status">${IC.more}</button></li>`}
 function renderFocus(){const t=today(),r=F().run;$('#fSub').textContent=r?`${S.subjects.length} subjects · ${short(dayTotal(t))} today`:`${short(dayTotal(t))} today · Tap a subject or subtask to start`;
-  document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===F().mode));
+  document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===F().mode));paintPomoBtn();
   S.subjects.forEach(s=>s.items.forEach(i=>{if(i.state==='done'&&i.doneDay&&i.doneDay<t)i.hidden=true}));
   $('#subjList').innerHTML=S.subjects.map(s=>{const items=s.items.filter(i=>!i.hidden);return `<div class="subj ${r&&r.sid===s.id&&!r.iid&&r.phase!=='break'?'srun':''}" data-sid="${s.id}"><div class="shead"><button class="sbtn" data-dragok data-go="${s.id}|" aria-label="Start ${esc(s.name)}"><span class="sicon" style="background:${esc(s.color)}"></span><h3>${esc(s.name)}</h3></button><span class="st" data-st="${s.id}">${stTxt(s.id)}</span><button class="tg ${S.fcol?.[s.id]?'shut':''}" data-fcol="${s.id}" aria-label="${S.fcol?.[s.id]?'Show subtasks':'Hide subtasks'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-smore="${s.id}" aria-label="Subject options">${IC.more}</button></div>
   ${S.fcol?.[s.id]?(items.some(i=>r&&r.iid===i.id)?`<p class="sub" style="padding:0 0 8px 22px;margin:0">Running: ${esc(items.find(i=>r&&r.iid===i.id).title)}</p>`:''):`<ul class="items">${items.map(i=>focusItemLi(s,i,r)).join('')}</ul>
@@ -59,7 +63,7 @@ function logHistory(){const by=new Map();S.logs.forEach(l=>{const x=by.get(l.day
   sheet.querySelectorAll('[data-hday]').forEach(b=>b.onclick=()=>{LD=b.dataset.hday;closeSheet();renderLog();$('#logTitle').scrollIntoView({block:'center',behavior:'smooth'})});$('#lhOk').onclick=closeSheet}
 $('#logHist').onclick=logHistory;
 function tickFocus(){const r=F().run,tot=hms(dayTotal(today())),showT=F().show==='timer',pomo=F().mode==='pomo';
-  const big=showT?(r?sessClock(r):pomo?clock(POMO):'00:00'):tot;
+  const big=showT?(r?sessClock(r):pomo?clock(pomoMs()):'00:00'):tot;
   $('#fTotal').textContent=big;
   /* the mode is already shown by the switch below, so the label only says the day's total (and Break during a break) */
   $('#fLbl').innerHTML=showT?`${r?.phase==='break'?'Break<span class="lsep" aria-hidden="true">·</span>':''}Today <b class="ltot">${tot}</b>`:'Total focus today';
@@ -69,8 +73,8 @@ function tickFocus(){const r=F().run,tot=hms(dayTotal(today())),showT=F().show==
   let now='',bar=null,tv='';
   if(r){const[s,it]=findItem(r.sid,r.iid);const nm=esc(it?.title||'');const lab=it?`${esc(s?.name)} · ${nm}`:esc(s?.name);
     if(r.paused){const left=sessClock(r)+(pomo&&r.phase!=='break'?' left':'');tv='· paused '+clock(Date.now()-r.pausedAt);now=`<span class="dot paused"></span><span class="what">${lab}${showT?'':' · '+left}</span><span class="t">${tv}</span>`;bar=['Paused · '+(it?.title||s?.name||'Focus'),sessClock(r)+(pomo&&r.phase!=='break'?' left':'')]}
-    else if(r.phase==='break'){tv=clock(BRK-(Date.now()-r.phaseAt));now=`<span class="dot"></span><span class="what">Break</span><span class="t">${tv}</span>`;bar=['Break',tv]}
-    else if(r.phase==='focus'){tv=clock(POMO-(Date.now()-r.phaseAt))+' left';now=`<span class="dot"></span><span class="what">${lab}</span><span class="t">${tv}</span>`;bar=[it?.title||s?.name||'Focus',tv]}
+    else if(r.phase==='break'){tv=clock(brkMs()-(Date.now()-r.phaseAt));now=`<span class="dot"></span><span class="what">Break</span><span class="t">${tv}</span>`;bar=['Break',tv]}
+    else if(r.phase==='focus'){tv=clock(pomoMs()-(Date.now()-r.phaseAt))+' left';now=`<span class="dot"></span><span class="what">${lab}</span><span class="t">${tv}</span>`;bar=[it?.title||s?.name||'Focus',tv]}
     else{tv=clock(sessEl(r));now=`<span class="dot"></span><span class="what">${lab}</span><span class="t">${tv}</span>`;bar=[it?.title||s?.name||'Focus',tv]}}
   const fn=$('#fNow'),k=r?`${r.sid}|${r.iid}|${r.phase}|${!!r.paused}`:'none';
   if(showT&&now&&!r?.paused)now=now.replace(/<span class="t">.*?<\/span>/,'');
@@ -78,7 +82,24 @@ function tickFocus(){const r=F().run,tot=hms(dayTotal(today())),showT=F().show==
   const rp=$('#rbPause');rp.innerHTML=r?.paused?IC.resume:IC.pause;rp.setAttribute('aria-label',r?.paused?'Resume':'Pause');rp.hidden=!r||r.phase==='break';$('#runbar').classList.toggle('paused',!!r?.paused);$('#fhero').classList.toggle('paused',!!r?.paused);const kk=k+(showT?'T':'');if(fn.dataset.k!==kk){fn.innerHTML=now;fn.dataset.k=kk}else{const tt=fn.querySelector('.t');if(tt)tt.textContent=tv}
   $('#runbar').classList.toggle('show',!!r&&S.tab!=='focus');if(document.body.classList.contains('rb')!==(!!r&&S.tab!=='focus')){document.body.classList.toggle('rb',!!r&&S.tab!=='focus');stickyTops()}if(bar){$('#rbTitle').textContent=bar[0];$('#rbTime').textContent=bar[1]}}
 $('#rbStop').onclick=()=>stopFocus();$('#rbPause').onclick=togglePause;$('#fPause').onclick=togglePause;$('#fShow').onclick=()=>{F().show=F().show==='timer'?'total':'timer';save();tickFocus()};$('#fStop').onclick=()=>stopFocus();
-document.querySelector('.modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;if(F().run)stopFocus(true);F().mode=b.dataset.mode;save();render()};
+document.querySelector('.modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;if(b.dataset.mode==='pomo'&&F().mode==='pomo')return pomoSheet();if(F().run)stopFocus(true);F().mode=b.dataset.mode;save();render()};
+const pomoLabel=()=>{const c=pomoCfg();return `Pomodoro ${c.focus}/${c.brk}`};
+function paintPomoBtn(){const on=F().mode==='pomo';document.querySelectorAll('.modes [data-mode=pomo],.fm-modes [data-fmm=pomo]').forEach(b=>{b.innerHTML=esc(pomoLabel())+(on?`<svg class="ico pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`:'');b.setAttribute('aria-label',on?pomoLabel()+', tap to change the lengths':pomoLabel())})}
+/* your own focus and break lengths */
+function pomoSheet(){const c=pomoCfg();const st=(id,lab,v,[lo,hi])=>`<div class="pst"><span>${lab}</span><div class="stp"><button class="ib" data-d="-1" data-for="${id}" aria-label="Less">−</button><label><input id="${id}" type="number" inputmode="numeric" min="${lo}" max="${hi}" value="${v}" aria-label="${lab} in minutes"><small>min</small></label><button class="ib" data-d="1" data-for="${id}" aria-label="More">+</button></div></div>`;
+  openSheet(`<h3>Pomodoro lengths</h3><p class="sub" style="margin:0 0 10px">Focus, then a break, and again.</p>
+    <div class="tog" id="pPre">${POMO_PRESETS.map(([f,b])=>`<button data-f="${f}" data-b="${b}" class="${f===c.focus&&b===c.brk?'on':''}">${f}/${b}</button>`).join('')}</div>
+    ${st('pFoc','Focus',c.focus,POMO_LIMITS.focus)}${st('pBrk','Break',c.brk,POMO_LIMITS.brk)}
+    ${F().run?'<p class="note">The new lengths apply to the timer that is running too.</p>':''}
+    <div class="act"><button class="lk" id="pReset">Back to 25/5</button><span class="grow"></span><button class="ghost" id="pNo">Cancel</button><button class="yb" id="pOk">Save</button></div>`);
+  const clamp=(id,v)=>{const[lo,hi]=POMO_LIMITS[id==='pFoc'?'focus':'brk'];return Math.max(lo,Math.min(hi,Math.round(+v||lo)))};
+  const mark=()=>{const f=+$('#pFoc').value,b=+$('#pBrk').value;sheet.querySelectorAll('#pPre button').forEach(x=>x.classList.toggle('on',+x.dataset.f===f&&+x.dataset.b===b))};
+  sheet.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{const i=$('#'+x.dataset.for);i.value=clamp(i.id,+i.value+(+x.dataset.d)*(i.id==='pFoc'?5:1));mark()});
+  ['pFoc','pBrk'].forEach(id=>{$('#'+id).oninput=mark;$('#'+id).onchange=e=>{e.target.value=clamp(id,e.target.value);mark()}});
+  $('#pPre').onclick=e=>{const x=e.target.closest('[data-f]');if(!x)return;$('#pFoc').value=x.dataset.f;$('#pBrk').value=x.dataset.b;mark()};
+  $('#pReset').onclick=()=>{$('#pFoc').value=POMO_DEFAULT.focus;$('#pBrk').value=POMO_DEFAULT.brk;mark()};
+  $('#pNo').onclick=closeSheet;
+  $('#pOk').onclick=()=>{S.pomo={focus:clamp('pFoc',$('#pFoc').value),brk:clamp('pBrk',$('#pBrk').value)};save();closeSheet();render();if(typeof fmPaint==='function'&&fmOpen())fmPaint()}}
 $('#subjList').addEventListener('click',e=>{const fc=e.target.closest('[data-fcol]');if(fc){const id=fc.dataset.fcol;S.fcol=S.fcol||{};toggleBlock(()=>document.querySelectorAll(`.subj[data-sid="${id}"] .items,.subj[data-sid="${id}"] .additem`),!S.fcol[id],()=>{S.fcol[id]=!S.fcol[id];save();renderFocus()});return}const g=e.target.closest('[data-go]'),im=e.target.closest('[data-imore]'),sm=e.target.closest('[data-smore]');
   if(g){const[s,i]=g.dataset.go.split('|');startItem(s,i)}
   if(im){const[sid,iid]=im.dataset.imore.split('|');itemMenu(sid,iid)}
@@ -99,7 +120,7 @@ $('#subjList').addEventListener('click',e=>{const b=e.target.closest('.qc');if(!
     sheet2.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{q.est=+x.dataset.v;SH2.close();back()});const ok=()=>{q.est=Math.max(0,Math.round(+$('#qdE').value||0));SH2.close();back()};$('#qdOk').onclick=ok;$('#qdE').onkeydown=ev=>{if(ev.key==='Enter')ok()}}
   if(k==='subj'){SH2.open(`<h3>Subject</h3>${S.subjects.map(x=>`<button class="opt" data-v="${x.id}"><span class="sdot" style="background:${esc(x.color)};display:inline-block;margin-right:8px"></span>${esc(x.name)}</button>`).join('')}`);
     sheet2.querySelectorAll('[data-v]').forEach(x=>x.onclick=()=>{const v=inp.value;SH2.close();if(x.dataset.v===sid){back();return}QD[x.dataset.v]={...q};const ni=document.querySelector(`[data-add="${x.dataset.v}"]`);if(ni){ni.value=v;inp.value='';inp.parentNode.classList.remove('open');ni.focus();ni.scrollIntoView({block:'center'})}})}},true);
-dragSort($('#subjList'),{rowSel:'.items li',findList:y=>{const ss=[...document.querySelectorAll('#subjList .subj')].filter(s=>s.querySelector('ul.items'));if(!ss.length)return null;let s=ss.find(x=>{const b=x.getBoundingClientRect();return y>=b.top&&y<=b.bottom});if(!s)s=y<ss[0].getBoundingClientRect().top?ss[0]:ss[ss.length-1];return s.querySelector('ul.items')},
+dragSort($('#subjList'),{rowSel:'.items li',findList:(y,row,x)=>{const ss=[...document.querySelectorAll('#subjList .subj')].filter(s=>s.querySelector('ul.items'));if(!ss.length)return null;return nearestEl(ss,x,y).querySelector('ul.items')},
   onDrop:()=>{const all={};S.subjects.forEach(s=>s.items.forEach(i=>all[i.id]=i));const r=F().run;
     document.querySelectorAll('#subjList .subj').forEach(el=>{const s=S.subjects.find(x=>x.id===el.dataset.sid);const ul=el.querySelector('ul.items');if(!s||!ul)return;const ids=[...ul.querySelectorAll('li')].map(li=>li.dataset.id);
       const keep=s.items.filter(i=>!ids.includes(i.id)&&(i.hidden||!document.querySelector(`#subjList li[data-id="${i.id}"]`)));s.items=[...ids.map(id=>all[id]).filter(Boolean),...keep];if(r&&ids.includes(r.iid))r.sid=s.id});
@@ -136,37 +157,44 @@ $('#addSubj').onclick=()=>subjMenu(null);
 /* ---------- focus background ---------- */
 /* the first one is the default: a calm dusk, quieter than a bright blue */
 const FBG=[['Dusk','#2c3250','#86749f'],['Sunset','#ff7a59','#ffb347'],['Berry','#c2255c','#7048e8'],['Forest','#1b5e3a','#3fae6a'],['Night','#141a33','#3b4a8a'],['Peach','#f783ac','#ffc078'],['Teal','#0b7285','#38d9a9'],['Graphite','#212529','#495057'],['Cream','#f7efe0','#ead9bb'],['Ivory','#fffdf6','#efe8d6'],['Sage','#2f4a43','#86a594'],['Lagoon','#1f3b57','#4f8a9a'],['Ocean','#2456c9','#5b8ff5']];
+const WALLS=[['rain-window','Rain window'],['forest-light','Forest light'],['night-sky','Night sky'],['aurora','Aurora'],['calm-lake','Calm lake'],['starry-peaks','Starry peaks'],['alpine-lake','Alpine lake'],['fuji-sunrise','Fuji sunrise'],['evening-town','Evening town'],['deep-fluid','Deep fluid'],['cobalt-waves','Cobalt waves'],['misty-forest','Misty forest']];
 /* light backgrounds get dark text: pick whichever ink has more contrast (WCAG luminance; the two meet near 0.22) */
 const LIGHT_BG_LUM=.22;
 const isLightBg=(a,b)=>(lum(a)+lum(b))/2>LIGHT_BG_LUM;
-let fbgDim=null;
-function applyFbg(){paintFbg($('#fhero'));if(typeof fmOpen==='function'&&fmOpen())fmBgSync()}
+/* two separate backgrounds with the same choices: the Focus timer (S.fbg) and the routine player (S.pbg) */
+const BG_T={fbg:{el:()=>$('#fhero'),title:'Timer background',empty:{type:'preset',i:0}},pbg:{el:()=>$('#player'),title:'Routine background',empty:null}};
+let BGK='fbg';/* which one the sheet and the photo tools are editing */
+const BG_DIM=new Map();/* photo sizes, by image */
+function applyFbg(){paintFbg($('#fhero'),'fbg');if(typeof fmOpen==='function'&&fmOpen())fmBgSync();paintPbg()}
+/* the routine player: plain (as before) until you pick a background for it */
+function paintPbg(){const el=$('#player');if(!el)return;const on=!!S.pbg;el.classList.toggle('hasbg',on);if(!on){el.classList.remove('lightbg');el.style.backgroundImage='';el.style.backgroundSize='';el.style.backgroundPosition='';return}paintFbg(el,'pbg')}
 /* paints the chosen background on one element (the Focus card, or focus mode's full screen) */
-function paintFbg(el){const f=S.fbg||{type:'preset',i:0};if(!el)return;
+function paintFbg(el,key='fbg'){const f=S[key]||{type:'preset',i:0};if(!el)return;const shade=key==='pbg'?1.35:1;/* the player has more text, so photos get a bit darker */
   if(f.type==='photo'&&f.img){el.classList.remove('lightbg');const d=(f.dim??30)/100,z=(f.zoom??100)/100;
-    el.style.backgroundImage=`linear-gradient(rgba(0,0,0,${(d*.8).toFixed(3)}),rgba(0,0,0,${Math.min(.95,d*1.2).toFixed(3)})),url("${f.img}")`;
+    el.style.backgroundImage=`linear-gradient(rgba(0,0,0,${Math.min(.9,d*.8*shade).toFixed(3)}),rgba(0,0,0,${Math.min(.95,d*1.2*shade).toFixed(3)})),url("${f.img}")`;
     el.style.backgroundPosition=`center, ${f.px??50}% ${f.py??50}%`;
-    const size=()=>{const w=el.offsetWidth,h=el.offsetHeight;if(!w||!fbgDim||fbgDim.src!==f.img){el.style.backgroundSize='cover';return}const k=Math.max(w/fbgDim.w,h/fbgDim.h)*z;el.style.backgroundSize=`cover, ${Math.round(fbgDim.w*k)}px ${Math.round(fbgDim.h*k)}px`};
-    if(!fbgDim||fbgDim.src!==f.img){const im=new Image();im.onload=()=>{fbgDim={src:f.img,w:im.naturalWidth,h:im.naturalHeight};size()};im.onerror=()=>{el.style.backgroundImage='';el.style.backgroundSize='';el.style.backgroundPosition=''};im.src=f.img}size();return}
+    const size=()=>{const w=el.offsetWidth,h=el.offsetHeight,dm=BG_DIM.get(f.img);if(!w||!dm){el.style.backgroundSize='cover';return}const k=Math.max(w/dm.w,h/dm.h)*z;el.style.backgroundSize=`cover, ${Math.round(dm.w*k)}px ${Math.round(dm.h*k)}px`};
+    if(!BG_DIM.has(f.img)){const im=new Image();im.onload=()=>{BG_DIM.set(f.img,{w:im.naturalWidth,h:im.naturalHeight});size()};im.onerror=()=>{el.style.backgroundImage='';el.style.backgroundSize='';el.style.backgroundPosition=''};im.src=f.img}size();return}
+  if(f.type==='wall'){const w=WALLS.find(x=>x[0]===f.id)||WALLS[0];el.classList.remove('lightbg');el.style.backgroundPosition='center';el.style.backgroundSize='cover';el.style.backgroundImage=`linear-gradient(rgba(0,0,0,${(.28*shade).toFixed(2)}),rgba(0,0,0,${(.38*shade).toFixed(2)})),url("wallpapers/${w[0]}.jpg")`;return}
   el.style.backgroundPosition='';el.style.backgroundSize='';
   {const c=f.type==='custom'?[f.c1,f.c2]:(FBG[f.i||0]||FBG[0]).slice(1);el.classList.toggle('lightbg',isLightBg(c[0],c[1]));el.style.backgroundImage=`linear-gradient(${f.type==='custom'?(f.a??160):160}deg,${c[0]},${c[1]})`}}
-function heroDrag(on){const el=$('#fhero');el.classList.toggle('bgedit',on);if(!on||el.dataset.dragOk)return;el.dataset.dragOk=1;
+function heroDrag(on){const el=BG_T[BGK].el();el.classList.toggle('bgedit',on);if(!on||el.dataset.dragOk)return;el.dataset.dragOk=1;
   const pts=new Map();let start=null;
-  const geo=()=>{const f=S.fbg,w=el.offsetWidth,h=el.offsetHeight;if(!fbgDim)return{ex:0,ey:0};const k=Math.max(w/fbgDim.w,h/fbgDim.h)*((f.zoom??100)/100);return{ex:fbgDim.w*k-w,ey:fbgDim.h*k-h}};
-  el.addEventListener('pointerdown',e=>{if(!el.classList.contains('bgedit'))return;e.preventDefault();el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S.fbg;
+  const geo=()=>{const f=S[BGK],w=el.offsetWidth,h=el.offsetHeight,dm=BG_DIM.get(f.img);if(!dm)return{ex:0,ey:0};const k=Math.max(w/dm.w,h/dm.h)*((f.zoom??100)/100);return{ex:dm.w*k-w,ey:dm.h*k-h}};
+  el.addEventListener('pointerdown',e=>{if(!el.classList.contains('bgedit'))return;e.preventDefault();el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S[BGK];
     const p=[...pts.values()];start={px:f.px??50,py:f.py??50,zoom:f.zoom??100,x:p[0].x,y:p[0].y,dist:p.length>1?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0}});
-  el.addEventListener('pointermove',e=>{if(!el.classList.contains('bgedit')||!pts.has(e.pointerId)||!start)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S.fbg,p=[...pts.values()];
+  el.addEventListener('pointermove',e=>{if(!el.classList.contains('bgedit')||!pts.has(e.pointerId)||!start)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const f=S[BGK],p=[...pts.values()];
     if(p.length>1&&start.dist){f.zoom=Math.round(Math.min(250,Math.max(100,start.zoom*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/start.dist)))}
     else{const g=geo(),z=+(S.ui?.size||0.9);const dx=(p[0].x-start.x)/z,dy=(p[0].y-start.y)/z;if(g.ex>0)f.px=Math.round(Math.min(100,Math.max(0,start.px-dx/g.ex*100)));if(g.ey>0)f.py=Math.round(Math.min(100,Math.max(0,start.py-dy/g.ey*100)))}
     applyFbg();[['bgPy','py'],['bgPx','px'],['bgZ','zoom']].forEach(([id,k])=>{const r=document.getElementById(id);if(r)r.value=f[k]??(k==='zoom'?100:50)})});
-  const up=e=>{pts.delete(e.pointerId);if(!pts.size){start=null;save()}else{const f=S.fbg,p=[...pts.values()];start={px:f.px??50,py:f.py??50,zoom:f.zoom??100,x:p[0].x,y:p[0].y,dist:0}}};
+  const up=e=>{pts.delete(e.pointerId);if(!pts.size){start=null;save()}else{const f=S[BGK],p=[...pts.values()];start={px:f.px??50,py:f.py??50,zoom:f.zoom??100,x:p[0].x,y:p[0].y,dist:0}}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  el.addEventListener('wheel',e=>{if(!el.classList.contains('bgedit'))return;e.preventDefault();const f=S.fbg;f.zoom=Math.min(250,Math.max(100,(f.zoom??100)-Math.sign(e.deltaY)*8));applyFbg();const r=document.getElementById('bgZ');if(r)r.value=f.zoom;clearTimeout(el._wt);el._wt=setTimeout(save,400)},{passive:false})}
-function bgAdjust(){const f=S.fbg;if(!f||f.type!=='photo')return;scrim2.classList.add('clear');heroDrag(true);
+  el.addEventListener('wheel',e=>{if(!el.classList.contains('bgedit'))return;e.preventDefault();const f=S[BGK];f.zoom=Math.min(250,Math.max(100,(f.zoom??100)-Math.sign(e.deltaY)*8));applyFbg();const r=document.getElementById('bgZ');if(r)r.value=f.zoom;clearTimeout(el._wt);el._wt=setTimeout(save,400)},{passive:false})}
+function bgAdjust(){const f=S[BGK];if(!f||f.type!=='photo')return;scrim2.classList.add('clear');heroDrag(true);
   SH2.open(`<h3 style="margin-bottom:2px">Adjust photo</h3><p class="sub" style="margin:0 0 8px">Drag the photo to move it, pinch to zoom.</p><div class="bgadj"><label>Darkness<input type="range" id="bgDim" min="0" max="85" value="${f.dim??30}"></label><label>Up / down<input type="range" id="bgPy" min="0" max="100" value="${f.py??50}"></label><label>Left / right<input type="range" id="bgPx" min="0" max="100" value="${f.px??50}"></label><label>Zoom<input type="range" id="bgZ" min="100" max="250" value="${f.zoom??100}"></label></div><div class="act" style="margin-top:8px"><button class="ghost" id="bgReset">Reset</button><span class="grow"></span><button class="yb" id="bgAdjOk">Done</button></div>`);
   const ids=[['bgDim','dim',30],['bgPy','py',50],['bgPx','px',50],['bgZ','zoom',100]];
-  ids.forEach(([id,k])=>{const r=$('#'+id);r.oninput=()=>{S.fbg[k]=+r.value;applyFbg()};r.onchange=()=>save()});
-  $('#bgReset').onclick=()=>{ids.forEach(([id,k,v])=>{S.fbg[k]=v;$('#'+id).value=v});save();applyFbg()};
+  ids.forEach(([id,k])=>{const r=$('#'+id);r.oninput=()=>{S[BGK][k]=+r.value;applyFbg()};r.onchange=()=>save()});
+  $('#bgReset').onclick=()=>{ids.forEach(([id,k,v])=>{S[BGK][k]=v;$('#'+id).value=v});save();applyFbg()};
   $('#bgAdjOk').onclick=()=>{save();heroDrag(false);SH2.close();setTimeout(()=>scrim2.classList.remove('clear'),250)}}
 /* decode a picked photo into a small JPEG; checks the result is not blank (some phones fail silently) */
 async function photoToJpeg(file){const MAX=1400;
@@ -181,26 +209,28 @@ async function photoToJpeg(file){const MAX=1400;
   return null}
 /* choosing only previews; Save keeps it, Cancel (or closing) goes back to what it was */
 let bgOrig=null;
-function bgSheet(keep){const f=S.fbg||(S.fbg={type:'preset',i:0});if(!keep)bgOrig=JSON.stringify(f);const cu={c1:f.c1||'#7048e8',c2:f.c2||'#f06595',a:f.a??160};
-  openSheet(`<h3>Timer background</h3>
-  <div class="k2" style="margin-top:0">Gradients</div><div class="bgp" id="bgPre">${FBG.map(([n,a,b],i)=>`<button data-i="${i}" class="${f.type==='preset'&&(f.i||0)===i?'on':''} ${isLightBg(a,b)?'lt':''}" style="background-image:linear-gradient(160deg,${a},${b})">${n}</button>`).join('')}</div>
+function bgSheet(keep,key){if(key)BGK=key;const T=BG_T[BGK];if(!S[BGK]&&T.empty)S[BGK]={...T.empty};const f=S[BGK]||{type:'none'};if(!keep)bgOrig=JSON.stringify(S[BGK]??null);const cu={c1:f.c1||'#7048e8',c2:f.c2||'#f06595',a:f.a??160};
+  openSheet(`<h3>${T.title}</h3>
+  <div class="k2" style="margin-top:0">Gradients</div><div class="bgp" id="bgPre">${BGK==='pbg'?`<button data-i="none" class="${f.type==='none'?'on':''} lt plain">Plain</button>`:''}${FBG.map(([n,a,b],i)=>`<button data-i="${i}" class="${f.type==='preset'&&(f.i||0)===i?'on':''} ${isLightBg(a,b)?'lt':''}" style="background-image:linear-gradient(160deg,${a},${b})">${n}</button>`).join('')}</div>
+  <div class="k2">Wallpapers</div><div class="bgp" id="bgWal">${WALLS.map(([id,n])=>`<button data-w="${id}" class="${f.type==='wall'&&f.id===id?'on':''}" style="background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.35)),url('wallpapers/${id}.jpg')">${n}</button>`).join('')}</div>
   <div class="k2">Your own gradient</div><div class="cg2"><input type="color" id="bgC1" value="${cu.c1}" aria-label="First colour"><input type="color" id="bgC2" value="${cu.c2}" aria-label="Second colour"><input type="range" id="bgA" min="0" max="360" value="${cu.a}" aria-label="Angle"><button class="ghost" id="bgUse">Use</button></div>
   <div class="k2">Photo</div><div class="act" style="margin-top:0"><label class="ghost" style="cursor:pointer">Upload photo<input type="file" id="bgFile" accept="image/*" hidden></label>${f.type==='photo'?'<button class="ghost" id="bgAdj">Adjust photo</button><button class="ghost danger" id="bgRm">Remove</button>':''}</div><p class="sub danger" id="bgErr"></p>
 
   <div class="act"><span class="grow"></span><button class="ghost" id="bgNo">Cancel</button><button class="yb" id="bgOk">Save</button></div>`);
-  const prev=()=>{const el=$('#fhero');el.style.backgroundImage=`linear-gradient(${$('#bgA').value}deg,${$('#bgC1').value},${$('#bgC2').value})`;el.classList.toggle('lightbg',isLightBg($('#bgC1').value,$('#bgC2').value))};
+  const prev=()=>{const el=T.el();if(BGK==='pbg')el.classList.add('hasbg');el.style.backgroundPosition='';el.style.backgroundSize='';el.style.backgroundImage=`linear-gradient(${$('#bgA').value}deg,${$('#bgC1').value},${$('#bgC2').value})`;el.classList.toggle('lightbg',isLightBg($('#bgC1').value,$('#bgC2').value))};
   ['bgC1','bgC2','bgA'].forEach(id=>$('#'+id).oninput=prev);
-  $('#bgUse').onclick=()=>{S.fbg={type:'custom',c1:$('#bgC1').value,c2:$('#bgC2').value,a:+$('#bgA').value};applyFbg();sheet.querySelectorAll('#bgPre button').forEach(b=>b.classList.remove('on'))};
-  $('#bgPre').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;S.fbg={type:'preset',i:+b.dataset.i};applyFbg();sheet.querySelectorAll('#bgPre button').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#bgUse').onclick=()=>{S[BGK]={type:'custom',c1:$('#bgC1').value,c2:$('#bgC2').value,a:+$('#bgA').value};applyFbg();sheet.querySelectorAll('#bgPre button,#bgWal button').forEach(b=>b.classList.remove('on'))};
+  $('#bgPre').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;S[BGK]=b.dataset.i==='none'?null:{type:'preset',i:+b.dataset.i};applyFbg();sheet.querySelectorAll('#bgPre button,#bgWal button').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#bgWal').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;S[BGK]={type:'wall',id:b.dataset.w};applyFbg();sheet.querySelectorAll('#bgPre button,#bgWal button').forEach(x=>x.classList.toggle('on',x===b))};
   $('#bgFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;$('#bgErr').textContent='Loading photo…';
     const data=await photoToJpeg(file);
     if(!data){$('#bgErr').textContent='Could not read that photo. Try another one, or a screenshot of it.';return}
-    const old=S.fbg;S.fbg={type:'photo',img:data,v:Date.now(),dim:30,px:50,py:50,zoom:100};fbgDim=null;
-    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){S.fbg=old;$('#bgErr').textContent='That photo is too big to save. Try a smaller one.';return}
+    const old=S[BGK];S[BGK]={type:'photo',img:data,v:Date.now(),dim:30,px:50,py:50,zoom:100};
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){S[BGK]=old;$('#bgErr').textContent='That photo is too big to save. Try a smaller one.';return}
     applyFbg();bgSheet(true)};
   const adj=$('#bgAdj');if(adj)adj.onclick=()=>{bgOrig=null;save();closeSheet();setTimeout(bgAdjust,220)};
-  const rm=$('#bgRm');if(rm)rm.onclick=()=>{S.fbg={type:'preset',i:0};applyFbg();bgSheet(true)};
+  const rm=$('#bgRm');if(rm)rm.onclick=()=>{S[BGK]=T.empty?{...T.empty}:null;applyFbg();bgSheet(true)};
   $('#bgNo').onclick=()=>{bgRevert();closeSheet()};
   $('#bgOk').onclick=()=>{bgOrig=null;save();applyFbg();closeSheet()}}
-function bgRevert(){if(bgOrig==null)return;S.fbg=JSON.parse(bgOrig);bgOrig=null;fbgDim=null;save();applyFbg()}
-$('#fBg').onclick=bgSheet;$('#fFull').onclick=()=>openFM();
+function bgRevert(){if(bgOrig==null)return;S[BGK]=JSON.parse(bgOrig);bgOrig=null;save();applyFbg()}
+$('#fBg').onclick=()=>bgSheet(false,'fbg');$('#fFull').onclick=()=>openFM();

@@ -43,10 +43,10 @@ const dropDemoTodos=()=>{const n=S.todos.length;S.todos=S.todos.filter(t=>!isDem
 
 function seed(){
   const t=today();
-  const cats=[{id:'c1',name:'Work',color:'#3b74f0'},{id:'c2',name:'Study',color:'#2fa37a'},{id:'c4',name:'Personal',color:'#a26bd9'}];
+  const cats=[{id:'c1',name:'Work',color:'#3b74f0'},{id:'c2',name:'Study',color:'#2fa37a'}];
   const T=(title,cat,prio,rel)=>asDemo({id:nid(),title,cat,prio,date:addDays(t,rel),time:'',dur:0,done:false,doneAt:'',gid:''},rel);
   return withDefaults({v:2,cats,
-    todos:[T('Buy groceries','c4','chill',0),T('Reply to emails','c1','soon',-1)],
+    todos:[T('Review lecture notes','c2','chill',0),T('Reply to emails','c1','soon',-1)],
     events:[],
     subjects:[{id:'s1',name:'Study',color:'#3b74f0',items:[asDemo({id:nid(),title:'Read chapter 1',state:'todo',spent:0})]},{id:'s2',name:'Work',color:'#2fa37a',items:[]}],
     logs:[],
@@ -85,10 +85,11 @@ const cat=id=>S.cats.find(c=>c.id===id)||{name:'No section',color:'#9a9ba4'};
 const SLIDE_MS=230,SLIDE_EASE='cubic-bezier(.2,.7,.2,1)';
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function slide(els,open){els=[...(els||[])].filter(Boolean);if(!els.length||reduceMotion())return Promise.resolve();
-  return Promise.all(els.map(el=>{const h=el.scrollHeight,k=[{height:h+'px',opacity:1},{height:'0px',opacity:0}];el.style.overflow='hidden';
+  return Promise.all(els.map(el=>{el.getAnimations().forEach(a=>a.cancel());
+    const h=el.scrollHeight,k=[{height:h+'px',opacity:1},{height:'0px',opacity:0}];el.style.overflow='hidden';
     const a=el.animate(open?k.reverse():k,{duration:SLIDE_MS,easing:SLIDE_EASE,fill:open?'none':'forwards'});
     return a.finished.then(()=>{if(open)el.style.overflow=''}).catch(()=>{})}))}
-async function toggleBlock(getEls,openNow,flip){if(openNow){await slide(getEls(),false);flip()}else{flip();await slide(getEls(),true)}}
+async function toggleBlock(getEls,openNow,flip){if(openNow){const els=[...(getEls()||[])].filter(Boolean);await slide(els,false);flip();els.forEach(el=>{el.getAnimations().forEach(a=>a.cancel());el.style.overflow=''})}else{flip();await slide(getEls(),true)}}
 /* every "Completed" / "Show as table" box opens and closes smoothly too */
 document.addEventListener('click',e=>{const sm=e.target.closest('details.donebox>summary,details.sgrp>summary');if(!sm||reduceMotion())return;e.preventDefault();const d=sm.parentNode,body=[...d.children].filter(x=>x!==sm);
   if(d.open)slide(body,false).then(()=>{d.open=false;body.forEach(x=>{x.getAnimations().forEach(a=>a.cancel());x.style.overflow=''})});else{d.open=true;slide(body,true)}});
@@ -140,6 +141,8 @@ function flipMove(list,sel,row,fn){const els=[...document.querySelectorAll(sel)]
 /* while dragging on a touch screen the page must not scroll: block touchmove (needs a non-passive listener) */
 let dragActive=false;
 document.addEventListener('touchmove',e=>{if(dragActive)e.preventDefault()},{passive:false});
+/* the element under a point, or the nearest one (works for one column or two) */
+function nearestEl(els,x,y){let best=null,bd=Infinity;for(const e of els){const b=e.getBoundingClientRect();if(x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)return e;const dx=x<b.left?b.left-x:x>b.right?x-b.right:0,dy=y<b.top?b.top-y:y>b.bottom?y-b.bottom:0,d=dx*dx+dy*dy;if(d<bd){bd=d;best=e}}return best}
 function dragSort(root,o){let suppress=false;const noDrag='input,select,textarea,.ck,a,label,button:not(.grip):not(.tb):not([data-dragok])';
   root.addEventListener('pointerdown',e=>{if(e.button>0||(o.canStart&&!o.canStart()))return;if(o.skip&&e.target.closest(o.skip))return;const row=e.target.closest(o.rowSel);if(!row||!root.contains(row))return;
     const onGrip=!!e.target.closest('.grip');if(!onGrip&&e.target.closest(noDrag))return;if(onGrip)e.preventDefault();
@@ -149,8 +152,14 @@ function dragSort(root,o){let suppress=false;const noDrag='input,select,textarea
     if(touch&&onGrip)begin();else if(touch)hold=setTimeout(begin,300);
     const mv=ev=>{lx=ev.clientX;ly=ev.clientY;if(!active){if(Math.hypot(lx-sx,ly-sy)>6){if(touch){end();return}begin()}else return}
       ev.preventDefault();const z=+ghost.dataset.z;ghost.style.left=(lx-ox)/z+'px';ghost.style.top=(ly-oy)/z+'px';
-      const list=o.findList(ly,row);if(list){const rows=[...list.querySelectorAll(o.rowSel)].filter(r=>r!==row);const after=rows.find(r=>{const b=r.getBoundingClientRect();return ly<b.top+b.height/2});
-        const need=after?row.nextElementSibling!==after:(list.lastElementChild!==row||row.parentNode!==list);if(need)flipMove(list,o.rowSel,row,()=>{if(after)list.insertBefore(row,after);else list.appendChild(row)})}
+      const list=o.findList(ly,row,lx);if(list){const rows=[...list.querySelectorAll(o.rowSel)].filter(r=>r!==row);
+        /* drop next to the row under the pointer: before it in its top half, after it in its bottom half */
+        /* a sideways list (board columns) compares left/right instead of up/down */
+        const cs=getComputedStyle(list),side=(cs.display.includes('flex')&&!cs.flexDirection.startsWith('column'))||(cs.display.includes('grid')&&cs.gridTemplateColumns.trim().split(/\s+/).length>1);
+        const tgt=nearestEl(rows,lx,ly);let after=null;if(tgt){const b=tgt.getBoundingClientRect(),first=side?lx<b.left+b.width/2:ly<b.top+b.height/2;after=first?tgt:rows[rows.indexOf(tgt)+1]||null}
+        /* rows may sit in more than one column box: insert into the box of the row we're next to */
+        const host=after?after.parentNode:tgt?tgt.parentNode:list;
+        const need=after?row.nextElementSibling!==after:(host.lastElementChild!==row||row.parentNode!==host);if(need)flipMove(list,o.rowSel,row,()=>{if(after)host.insertBefore(row,after);else host.appendChild(row)})}
       const sc=scroller||null,lim=sc?sc.getBoundingClientRect():{top:0,bottom:innerHeight-80};if(ly>lim.bottom-50)(sc||window).scrollBy(0,14);else if(ly<lim.top+50)(sc||window).scrollBy(0,-14)};
     const end=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);clearTimeout(hold);
       dragActive=false;if(!active)return;ghost.remove();row.classList.remove('ph');document.body.classList.remove('dragging');suppress=true;setTimeout(()=>suppress=false,60);o.onDrop()};
@@ -216,20 +225,26 @@ function applyUI(){const u=S.ui||(S.ui={theme:'system',accent:'#f4cf2c',font:'ja
   paintBars();
   const aL=accentFor(u.accent,PAGE_BG.light),aD=accentFor(u.accent,PAGE_BG.dark);
   r.style.setProperty('--y',`light-dark(${aL},${aD})`);r.style.setProperty('--ony',`light-dark(${inkOn(aL)},${inkOn(aD)})`);
-  document.body.style.fontFamily=(FONTS[u.font]||FONTS.jakarta)+',system-ui,sans-serif';r.style.setProperty('--z',u.size||0.9)}
+  document.body.style.fontFamily=(FONTS[u.font]||FONTS.jakarta)+',system-ui,sans-serif';r.style.setProperty('--z',u.size||0.9);try{fitBoard()}catch(e){}}
 /* ---------- bottom bar: choose which tabs show ---------- */
 /* where Settings › Send feedback goes */
 const FEEDBACK_EMAIL='najwa2484@gmail.com',FEEDBACK_SUBJECT='MyRoutine feedback';
-const TAB_LIST=[['today','Today'],['routines','Routines'],['todo','To-do'],['focus','Focus'],['calendar','Calendar']];
-const shownTabs=()=>TAB_LIST.filter(([k])=>!(S.ui.hideTabs||[]).includes(k));
-function applyTabs(){const hide=S.ui.hideTabs||[];document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.hidden=hide.includes(b.dataset.tab));
+/* Lists is a sidebar item on a computer only; on a phone it lives inside To-do */
+const TAB_LIST=[['today','Today'],['routines','Routines'],['todo','To-do'],['lists','Lists'],['focus','Focus'],['calendar','Calendar']];
+const DESK_ONLY=['lists'];
+const isDesk=()=>matchMedia('(min-width:1024px)').matches;
+/* tabs in your order (Settings › Bottom bar, drag to reorder) */
+const orderedTabs=()=>{const o=S.ui.tabOrder||[],at=k=>{const i=o.indexOf(k);return i<0?o.length+TAB_LIST.findIndex(t=>t[0]===k):i};return [...TAB_LIST].sort((a,b)=>at(a[0])-at(b[0]))};
+const shownTabs=()=>orderedTabs().filter(([k])=>!(S.ui.hideTabs||[]).includes(k));
+function applyTabs(){const hide=S.ui.hideTabs||[];const box=document.querySelector('nav.tabs div');if(box)orderedTabs().forEach(([k])=>{const b=box.querySelector(`[data-tab="${k}"]`);if(b)box.appendChild(b)});
+  document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.hidden=hide.includes(b.dataset.tab));
   const vis=shownTabs().map(([k])=>k);if(S.ui.start&&!vis.includes(S.ui.start)&&!(S.ui.start==='focusmode'&&vis.includes('focus')))S.ui.start=vis[0];if(!vis.includes(S.tab))setTab(vis[0]);try{navH()}catch(e){}}
 /* ---------- settings: groups you can open and close ---------- */
 function openSettings(){const u=S.ui;const tg=(id,opts,val)=>`<div class="tog" id="${id}">${opts.map(([k,l])=>`<button data-k="${k}" class="${String(val)===String(k)?'on':''}">${l}</button>`).join('')}</div>`;
   const grp=(key,title,body)=>`<details class="sgrp" data-g="${key}" ${(u.openGroups||['start']).includes(key)?'open':''}><summary>${title}</summary><div class="sgb">${body}</div></details>`;
   const draw=()=>{openSheet(`<h3>Settings</h3>
   ${grp('start','Start and bottom bar',`<div class="k2" style="margin-top:0">Open app on</div>${tg('uStart',[...shownTabs(),...(shownTabs().some(([k])=>k==='focus')?[['focusmode','Focus mode']]:[])],u.start||'routines')}
-    <div class="k2">Show in the bottom bar</div><div class="tog" id="uTabs">${TAB_LIST.map(([k,l])=>`<button data-k="${k}" class="${(u.hideTabs||[]).includes(k)?'':'on'}" aria-pressed="${!(u.hideTabs||[]).includes(k)}">${l}</button>`).join('')}</div><p class="note" style="margin:6px 2px 0">At least one tab stays on.</p>`)}
+    <div class="k2">Tabs</div><p class="note" style="margin:0 2px 6px">The bottom bar on a phone, the sidebar on a computer. Drag ⠿ to change the order. Switch a tab off to hide it; at least one stays on.</p><ul class="tabl" id="uTabs">${orderedTabs().map(([k,l])=>`<li class="tabr" data-k="${k}"><span class="grip" aria-hidden="true">${IC.grip}</span><span class="tabn">${l}${DESK_ONLY.includes(k)?'<small> · computer only</small>':''}</span><input type="checkbox" class="swi" data-k="${k}" aria-label="Show ${l}" ${(u.hideTabs||[]).includes(k)?'':'checked'}></li>`).join('')}</ul>`)}
   ${grp('look','Appearance',`<div class="k2" style="margin-top:0">Theme</div>${tg('uTheme',[['system','System'],['light','Light'],['dark','Dark']],u.theme)}
     <div class="k2">Accent colour</div><div style="display:flex;gap:10px;flex-wrap:wrap" id="uAcc">${ACC.map(([n,c])=>`<button class="swatch ${c===u.accent?'on':''}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${accShown(c)}"></button>`).join('')}<button type="button" class="swatch cust ${ACC.some(([,c])=>c===u.accent)?'':'on'}" id="uAccC" title="Your own colour" aria-label="Pick your own colour" style="${ACC.some(([,c])=>c===u.accent)?'':`--cc:${accShown(u.accent)}`}"></button></div><p class="acc-note" id="uAccN" ${ACC.some(([,c])=>c===u.accent)?'':'hidden'}>The last one picks your own colour.</p>
     <div class="k2">Font</div>${tg('uFont',[['jakarta','Jakarta'],['inter','Inter'],['nunito','Nunito'],['dm','DM Sans']],u.font)}
@@ -242,7 +257,8 @@ function openSettings(){const u=S.ui;const tg=(id,opts,val)=>`<div class="tog" i
   const markOwn=on=>{const cu=$('#uAcc .cust');if(on)cu.style.setProperty('--cc',accShown(u.accent));else cu.style.removeProperty('--cc');$('#uAcc').querySelectorAll('.swatch').forEach(x=>x.classList.toggle('on',on?x===cu:x.dataset.c===u.accent));$('#uAccN').hidden=on};
   $('#uAcc').onclick=e=>{if(e.target.closest('#uAccC'))return pickColour(u.accent,c=>{u.accent=c;markOwn(true);applyUI()},ok=>{if(ok)save()});
     const b=e.target.closest('[data-c]');if(!b)return;u.accent=b.dataset.c;markOwn(false);applyUI();save()};
-  $('#uTabs').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const h=new Set(u.hideTabs||[]),k=b.dataset.k;if(h.has(k))h.delete(k);else{if(TAB_LIST.length-h.size<=1){toast('Keep at least one tab in the bottom bar.');return}h.add(k)}u.hideTabs=[...h];save();applyTabs();draw()};
+  $('#uTabs').onchange=e=>{const b=e.target.closest('input[data-k]');if(!b)return;const h=new Set(u.hideTabs||[]),k=b.dataset.k;if(h.has(k))h.delete(k);else{if(!DESK_ONLY.includes(k)&&TAB_LIST.filter(([x])=>!DESK_ONLY.includes(x)&&!h.has(x)).length<=1){b.checked=true;toast('Keep at least one tab in the bottom bar.');return}h.add(k)}u.hideTabs=[...h];save();applyTabs();draw()};
+  dragSort($('#uTabs'),{rowSel:'.tabr',findList:()=>$('#uTabs'),onDrop:()=>{u.tabOrder=[...$('#uTabs').querySelectorAll('.tabr')].map(r=>r.dataset.k);save();applyTabs();draw()}});
   sheet.querySelectorAll('details.sgrp').forEach(d=>d.addEventListener('toggle',()=>{const g=new Set(u.openGroups||['start']);d.open?g.add(d.dataset.g):g.delete(d.dataset.g);u.openGroups=[...g];save()}));
   $('#uExp').onclick=doExport;$('#uImp').onclick=doImport;$('#uOk').onclick=closeSheet};draw()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-settings]'))openSettings();else if(e.target.closest('[data-account]'))openAccount()});
@@ -252,6 +268,11 @@ function openAccount(){openSheet(`<h3>Account</h3><div id="syncBox" class="setc"
 
 /* ---------- tabs ---------- */
 const TABS=['today','routines','todo','focus','calendar'];
-function setTab(t){requestAnimationFrame(()=>{try{t==='focus'&&applyFbg()}catch(e){}document.querySelectorAll('.segi').forEach(i=>delete i.dataset.ok);typeof segAll==='function'&&segAll()});if(!TABS.includes(t))t='routines';S.tab=t;document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.body.classList.toggle('wide',t==='calendar');render()}
-document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{scrollTo(0,0);calScrolled='';if(b.dataset.tab==='calendar'&&S.tab!=='calendar'){calNow=true;calJump=true;S.calSel=today()}setTab(b.dataset.tab);save()});
+/* the tab open right now, for this visit only: a refresh comes back to it, a fresh launch uses Settings › Open app on */
+const SESSION_TAB='myroutine-tab';
+/* which sidebar/bottom-bar item is lit: on a computer, To-do's Lists view lights Lists */
+function paintNav(){const cur=S.tab==='todo'&&S.todoView==='lists'&&isDesk()?'lists':S.tab;document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===cur))}
+matchMedia('(min-width:1024px)').addEventListener?.('change',()=>paintNav());
+function setTab(t){if(t==='lists'){S.todoView='lists';t='todo'}requestAnimationFrame(()=>{try{t==='focus'&&applyFbg()}catch(e){}document.querySelectorAll('.segi').forEach(i=>delete i.dataset.ok);typeof segAll==='function'&&segAll()});if(!TABS.includes(t))t='routines';S.tab=t;try{sessionStorage.setItem(SESSION_TAB,t)}catch(e){}document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));paintNav();document.body.classList.toggle('wide',t==='calendar');render()}
+document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.onclick=()=>{scrollTo(0,0);if(b.dataset.tab==='todo'&&S.todoView==='lists'&&isDesk())S.todoView=S.todoLast||'sections';calScrolled='';if(b.dataset.tab==='calendar'&&S.tab!=='calendar'){calNow=true;calJump=true;S.calSel=today()}setTab(b.dataset.tab);save()});
 

@@ -1,48 +1,63 @@
+/* the round plus Todoist uses for "Add task" */
+const PLUS_C='<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
 /* ---------- to-do ---------- */
 const tSort=(a,b)=>prank(a.prio)-prank(b.prio)||(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99').localeCompare(b.time||'99');
 function taskRow(x,showSec,noPrio,o={}){const t=today(),c=cat(x.cat),late=x.date&&x.date<t&&!x.done,p=noPrio?null:PRIO[x.prio];
   return `<div class="task ${x.done?'done':''}" data-id="${x.id}"><button class="ck ${x.done?'on':''}" data-ck="${x.id}" aria-label="Mark done">${x.done?IC.check:''}</button><button class="tb" data-ed="${x.id}"><div class="tt">${esc(x.title)}</div><div class="tm">${p?`<span class="pr" style="color:${p.c}">${p.l}</span>`:''}${showSec?`<span class="tsec"><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>`:''}${x.date?(o.inToday&&x.date===t?(x.time&&!o.noTime?`<span class="tdate">${esc(x.time)}</span>`:''):`<span class="tdate ${late?'late':x.date===t?'tod':''}">${x.rep?IC.repeat:''}${dLabel(x.date)}${x.time?' '+esc(x.time):''}</span>`):''}${x.dur?`<span class="tdur">${short(x.dur*60000)}</span>`:''}</div></button>${x.gid?`<span class="gsync" title="Synced to Google Calendar" role="img" aria-label="Synced to Google Calendar">${IC.gcal}</span>`:''}</div>`}
-function renderTodo(){
+/* on a computer, Lists is its own page in the sidebar: its own title and New button, no To-do view switch */
+function paintTodoHead(){const page=S.todoView==='lists'&&isDesk(),v=$('#v-todo');v.classList.toggle('listpage',page);
+  v.querySelector('header h1').textContent=page?'Lists':'To-do';$('#addTodo').lastChild.textContent=page?'New':'Task';$('#addTodo').setAttribute('aria-label',page?'New note or list':'New task')}
+matchMedia('(min-width:1024px)').addEventListener?.('change',()=>{if(S.tab==='todo')renderTodo()});
+function renderTodo(){paintTodoHead();$('#todoList').dataset.v=S.todoView;
   const t=today(),V=S.todoView;
   document.querySelectorAll('#todoView button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));
   if(V==='lists'){renderLists();return}
   const open=S.todos.filter(x=>!x.done&&!x.hideTodo),late=open.filter(x=>x.date&&x.date<t).length;
+  /* what each group shows: open tasks, plus completed ones in their place unless hidden */
+  const shown=S.todos.filter(x=>!x.hideTodo&&(!x.done||!S.hideDone));
   $('#tSub').textContent=`${open.length} open${late?` · ${late} overdue`:''}`;
   const chips=$('#catChips');
   if(V==='sections'){chips.style.display='none'}else{chips.style.display='flex';const f=S.filter;
     chips.innerHTML=[`<button class="pill ${f==='all'?'on':''}" data-f="all">All</button>`,...S.cats.map(c=>`<button class="pill ${f===c.id?'on':''}" data-f="${c.id}"><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`)].join('')}
+  /* on a computer every group is a column of a board you can scroll sideways, like Todoist */
+  const board=isDesk();$('#todoList').dataset.board=board?'1':'';
   let h='';
   if(V==='sections'){
-    h=S.cats.map(c=>{const items=open.filter(x=>x.cat===c.id);const col=S.collapsed[c.id];
-      return `<div class="secw" data-cat="${c.id}"><div class="grp"><span class="sdot" style="background:${esc(c.color)}"></span><h2>${esc(c.name)}</h2><span class="c">${items.length}</span><span class="sp"></span><button class="tg" data-addsec="${c.id}" aria-label="Add task to ${esc(c.name)}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M12 5v14M5 12h14"/></svg></button><button class="tg ${col?'shut':''}" data-col="${c.id}" aria-label="${col?'Expand':'Collapse'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-sec="${c.id}" aria-label="Section options">${IC.more}</button></div>
-      ${col?'':`<div class="tlist" data-cat="${c.id}">${items.map(x=>taskRow(x,false)).join('')}</div>${items.length?'':`<button class="empty2" data-addsec="${c.id}">No tasks yet · tap + to add</button>`}`}</div>`}).join('');
-    h+=`<div style="margin-top:14px"><button class="ghost" id="newSec">+ New section</button></div>`;
+    const secHtml=S.cats.map(c=>{const items=shown.filter(x=>x.cat===c.id),nOpen=items.filter(x=>!x.done).length;const col=S.collapsed[c.id];
+      return `<div class="secw" data-cat="${c.id}"><div class="grp"><span class="sdot" style="background:${esc(c.color)}"></span><h2>${esc(c.name)}</h2><span class="c">${nOpen}</span><span class="sp"></span><button class="tg" data-addsec="${c.id}" aria-label="Add task to ${esc(c.name)}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M12 5v14M5 12h14"/></svg></button><button class="tg ${col?'shut':''}" data-col="${c.id}" aria-label="${col?'Expand':'Collapse'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-sec="${c.id}" aria-label="Section options">${IC.more}</button></div>
+      ${col?'':`<div class="tlist" data-cat="${c.id}">${items.map(x=>taskRow(x,false)).join('')}</div>${board?`<button class="badt" data-addsec="${c.id}">${PLUS_C}<span>Add task</span></button>`:items.length?'':`<button class="empty2" data-addsec="${c.id}">No tasks yet · tap + to add</button>`}`}</div>`});
+    /* between two columns: hover shows a line with "Add section", click names a new section right there (like Todoist) */
+    const gap=i=>`<button class="badd" data-addat="${i}" aria-label="Add a section here"><span>Add section</span></button>`;
+    h=board?`<div class="board">${secHtml.map((x,i)=>(i?gap(i):'')+x).join('')}<button class="bnew" id="newSec">+ New section</button></div>`:secHtml.join('')+`<div style="margin-top:14px"><button class="ghost" id="newSec">+ New section</button></div>`;
   }else{
-    const list=open.filter(x=>S.filter==='all'||x.cat===S.filter);
-    const G=V==='timeline'?[['Overdue',list.filter(x=>x.date&&x.date<t),1],['Today',list.filter(x=>x.date===t)],['Upcoming',list.filter(x=>x.date>t)],['No date',list.filter(x=>!x.date)]]
+    /* a completed task with a past date shows under Today if it was done today, otherwise only in Sections and By priority */
+    const list=shown.filter(x=>(S.filter==='all'||x.cat===S.filter)&&!(V==='timeline'&&x.done&&x.date&&x.date<t&&x.doneAt!==t));
+    const when=x=>x.done&&x.date&&x.date<t?t:x.date;
+    const G=V==='timeline'?[['Overdue',list.filter(x=>when(x)&&when(x)<t),1],['Today',list.filter(x=>when(x)===t)],['Upcoming',list.filter(x=>when(x)>t)],['No date',list.filter(x=>!x.date)]]
       :[['High',list.filter(x=>x.prio==='asap')],['Medium',list.filter(x=>x.prio==='soon')],['Low',list.filter(x=>x.prio==='chill')],['No priority',list.filter(x=>!PRIO[x.prio])]];
     const srt=V==='timeline'?(a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'99').localeCompare(b.time||'99')||prank(a.prio)-prank(b.prio):tSort;
-    h=G.filter(g=>g[1].length).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.length}</span></div>${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}`).join('')||'<div class="empty">All clear here.</div>';
+    if(board)h=`<div class="board">${G.map(([n,arr,o],gi)=>`<div class="bcol" data-g="${gi}"><div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.filter(x=>!x.done).length}</span></div><div class="tlist" data-g="${gi}">${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}</div>${arr.length?'':'<p class="bempty">Nothing here</p>'}${(V==='timeline'&&gi===0)?'':`<button class="badt" data-addg="${gi}">${PLUS_C}<span>Add task</span></button>`}</div>`).join('')}</div>`;
+    else h=G.filter(g=>g[1].length).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.filter(x=>!x.done).length}</span></div>${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}`).join('')||'<div class="empty">All clear here.</div>';
   }
-  const done=S.todos.filter(x=>x.done&&!x.hideTodo&&(V==='sections'||S.filter==='all'||x.cat===S.filter));
-  if(done.length)h+=`<details class="donebox"><summary>Completed (${done.length})</summary>${done.map(x=>taskRow(x,true)).join('')}<button class="lk" id="clrDone" style="margin:6px 2px">Clear completed</button></details>`;
-  $('#todoList').innerHTML=h;
+  $('#todoList').innerHTML=h;fitBoard();
 }
-$('#todoView').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.todoView=b.dataset.v;save();renderTodo()}};
+$('#todoView').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.todoView=b.dataset.v;if(b.dataset.v!=='lists')S.todoLast=b.dataset.v;save();renderTodo();paintNav()}};
 $('#catChips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;save();renderTodo()}});
 $('#todoList').addEventListener('click',e=>{const as=e.target.closest('[data-addsec]');if(as){editTodo(null,{cat:as.dataset.addsec});return}const c=e.target.closest('[data-ck]'),ed=e.target.closest('[data-ed]'),col=e.target.closest('[data-col]'),sec=e.target.closest('[data-sec]');
-  if(c){const x=S.todos.find(y=>y.id===c.dataset.ck);if(x.rep&&x.date&&!x.done){rollTask(x);save();gPushTask(x);render();return}x.done=!x.done;x.doneAt=x.done?today():'';logActivity('task',x.done?1:-1);if(x.done)chime(990);save();gPushTask(x);const row=c.closest('.task');if(x.done&&row){c.classList.add('on');c.innerHTML=IC.check;row.style.height=row.offsetHeight+'px';row.classList.add('leaving');setTimeout(()=>{row.classList.add('gone')},260);setTimeout(render,520)}else render()}
+  if(c){const x=S.todos.find(y=>y.id===c.dataset.ck);if(x.rep&&x.date&&!x.done){rollTask(x);save();gPushTask(x);render();return}x.done=!x.done;x.doneAt=x.done?today():'';logActivity('task',x.done?1:-1);if(x.done)chime(990);save();gPushTask(x);const row=c.closest('.task');if(x.done&&row&&S.hideDone){c.classList.add('on');c.innerHTML=IC.check;row.style.height=row.offsetHeight+'px';row.classList.add('leaving');setTimeout(()=>{row.classList.add('gone')},260);setTimeout(render,520)}else render()}
   if(ed)editTodo(ed.dataset.ed);
   if(col){const id=col.dataset.col,body=()=>document.querySelectorAll(`#todoList .secw[data-cat="${id}"]>.tlist,#todoList .secw[data-cat="${id}"]>.empty2`);
     toggleBlock(body,!S.collapsed[id],()=>{S.collapsed[id]=!S.collapsed[id];save();renderTodo()})}
   if(sec)sectionMenu(sec.dataset.sec);
   if(e.target.id==='newSec')sectionMenu(null);
+  const ad=e.target.closest('[data-addat]');if(ad)inlineSection(ad,+ad.dataset.addat);
+  const ag=e.target.closest('[data-addg]');if(ag){const g=+ag.dataset.addg;editTodo(null,S.todoView==='priority'?{prio:BOARD_PRIO[g]}:{date:g===1?today():g===2?addDays(today(),1):''})}
   if(e.target.id==='clrDone'){S.todos=S.todos.filter(x=>!x.done);save();renderTodo()}});
 /* moving a section: its tasks fold away while you drag, then slide back open */
-dragSort($('#todoList'),{rowSel:'.secw',skip:'.task,.tlist,.empty2,.donebox',canStart:()=>S.todoView==='sections',findList:()=>$('#todoList'),
+dragSort($('#todoList'),{rowSel:'.secw',skip:'.task,.tlist,.empty2,.donebox,.bnew',canStart:()=>S.todoView==='sections',findList:()=>$('#todoList .board')||$('#todoList'),
   before:row=>row.classList.add('secdrag'),/* only the header moves; its tasks fold away */
-  onDrop:()=>{const moved=document.querySelector('#todoList .secw.secdrag')?.dataset.cat;const ids=[...document.querySelectorAll('#todoList .secw')].map(e=>e.dataset.cat);S.cats.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));save();renderTodo();if(moved)slide(document.querySelectorAll(`#todoList .secw[data-cat="${moved}"]>.tlist,#todoList .secw[data-cat="${moved}"]>.empty2`),true)}});
-dragSort($('#todoList'),{rowSel:'.task',canStart:()=>S.todoView==='sections',findList:y=>{const secs=[...document.querySelectorAll('#todoList .secw')];if(!secs.length)return null;let s=secs.find(x=>{const b=x.getBoundingClientRect();return y>=b.top&&y<=b.bottom});if(!s)s=y<secs[0].getBoundingClientRect().top?secs[0]:secs[secs.length-1];return s.querySelector('.tlist')},
+  onDrop:()=>{const moved=isDesk()?null:document.querySelector('#todoList .secw.secdrag')?.dataset.cat;const ids=[...document.querySelectorAll('#todoList .secw')].map(e=>e.dataset.cat);S.cats.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));save();renderTodo();if(moved)slide(document.querySelectorAll(`#todoList .secw[data-cat="${moved}"]>.tlist,#todoList .secw[data-cat="${moved}"]>.empty2`),true)}});
+dragSort($('#todoList'),{rowSel:'.task',canStart:()=>S.todoView==='sections',findList:(y,row,x)=>{const secs=[...document.querySelectorAll('#todoList .secw')];if(!secs.length)return null;return nearestEl(secs,x,y).querySelector('.tlist')},
   onDrop:()=>{const order=[];document.querySelectorAll('#todoList .tlist').forEach(tl=>tl.querySelectorAll('.task').forEach(r=>{const t=S.todos.find(x=>x.id===r.dataset.id);if(t){t.cat=tl.dataset.cat;order.push(t)}}));S.todos=[...order,...S.todos.filter(t=>!order.includes(t))];save();renderTodo()}});
 $('#todoList').addEventListener('keydown',e=>{const i=e.target.closest('[data-qadd]');if(!i||e.key!=='Enter')return;const v=i.value.trim();if(!v)return;S.todos.push({id:nid(),title:v,cat:i.dataset.qadd,prio:'',date:'',time:'',dur:0,done:false,doneAt:'',gid:''});save();renderTodo();const n=document.querySelector(`[data-qadd="${i.dataset.qadd}"]`);n&&n.focus()});
 $('#addTodo').onclick=()=>{if(S.todoView!=='lists')return editTodo(null);addChooserK()};
@@ -78,3 +93,27 @@ function editTodo(id,preset){const x=S.todos.find(y=>y.id===id);const d=x?{...x}
     const i=S.todos.findIndex(y=>y.id===d.id);let obj;if(i<0){obj={...d};S.todos.push(obj)}else{Object.assign(S.todos[i],d);obj=S.todos[i]}save();closeSheet();render();gPushTask(obj)}};
   draw()}
 
+
+/* board (computer): drag a task to another column to change its date or priority */
+const BOARD_DATE=[/* Overdue */null,/* Today */()=>today(),/* Upcoming */x=>x.date&&x.date>today()?x.date:addDays(today(),1),/* No date */()=>''];
+const BOARD_PRIO=['asap','soon','chill',''];
+dragSort($('#todoList'),{rowSel:'.task',canStart:()=>isDesk()&&(S.todoView==='timeline'||S.todoView==='priority'),
+  findList:(y,row,x)=>{const cols=[...document.querySelectorAll('#todoList .bcol')];if(!cols.length)return null;return nearestEl(cols,x,y).querySelector('.tlist')},
+  onDrop:()=>{const pushed=[];document.querySelectorAll('#todoList .bcol .tlist').forEach(tl=>{const g=+tl.dataset.g;tl.querySelectorAll('.task').forEach(r=>{const t=S.todos.find(x=>x.id===r.dataset.id);if(!t)return;
+      if(S.todoView==='priority'){if((t.prio||'')!==BOARD_PRIO[g]){t.prio=BOARD_PRIO[g];pushed.push(t)}return}
+      const f=BOARD_DATE[g];if(!f)return;/* Overdue only keeps what is already late */
+      const nd=f(t);if(nd!==t.date){t.date=nd;if(!nd)t.time='';pushed.push(t)}})});
+    if(pushed.length){save();pushed.forEach(t=>{try{gPushTask(t)}catch(e){}})}renderTodo()}});
+
+function inlineSection(at,idx){document.querySelector('#todoList .bform')?.remove();
+  const f=document.createElement('div');f.className='bform';f.innerHTML=`<input placeholder="Name this section" aria-label="Section name" maxlength="60"><div class="act" style="margin-top:8px"><span class="grow"></span><button class="ib" data-bx aria-label="Cancel">${IC.x}</button><button class="yb" data-bok>Add</button></div>`;
+  at.replaceWith(f);const inp=f.querySelector('input');inp.focus();
+  const done=ok=>{const v=inp.value.trim();if(ok&&v){S.cats.splice(idx,0,{id:nid(),name:v,color:PAL[S.cats.length%PAL.length]});save()}renderTodo()};
+  f.querySelector('[data-bok]').onclick=()=>done(true);f.querySelector('[data-bx]').onclick=()=>done(false);
+  inp.onkeydown=e=>{if(e.key==='Enter')done(true);else if(e.key==='Escape')done(false)}}
+
+/* the board reaches the bottom of the window, so the "Add section" line runs top to bottom with its label in the middle,
+   whatever the text size (the page is scaled by --z, so window pixels are divided by it) */
+function fitBoard(){const b=document.querySelector('#todoList .board');if(!b)return;const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1;
+  const top=b.getBoundingClientRect().top+scrollY;b.style.minHeight=Math.max(200,(innerHeight-top)/z)+'px'}
+addEventListener('resize',()=>{if(S.tab==='todo')fitBoard()});
