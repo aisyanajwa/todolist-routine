@@ -6,6 +6,10 @@ Still under development, a project for my personal use. If you want to try it, e
 
 **Link:** https://todolist-routine-web.vercel.app/
 
+## Install it as an app
+
+If you want it on your home screen, desktop or taskbar like a normal app, Follow [how to install it](INSTALL.md) for iPhone, Android and laptop or desktop.
+
 ## Features
 
 ### Today
@@ -60,7 +64,7 @@ Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a lapto
   - Your own photo: adjust darkness, drag to move it and pinch or scroll to zoom
   - Light backgrounds switch to dark text by themselves
 - **Focus mode**: a calm full-screen view like a wallpaper, focused on the timer:
-  - Shows the subject, the subtask, the timer and today's total
+  - Shows the subject, the subtask, the timer and today's total. **Show total** under the clock makes today's total the big number (and back); this is separate from the Focus tab
   - Pause, stop, stopwatch or pomodoro, background and music show only after a tap, then hide again
   - Subjects and subtasks in a small glass panel ("Subjects") that scrolls and can be folded away, tap one to start it. It grows out of its label and shrinks back smoothly
   - Tap the music bar for the usual music controls and sounds

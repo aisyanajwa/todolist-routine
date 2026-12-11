@@ -14,6 +14,7 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
     <div class="fm-subj" id="fmSubj"></div>
     <div class="fm-clock" id="fmClock">00:00</div>
     <div class="fm-state" id="fmState"></div>
+    <button class="fm-show fm-ui" id="fmShow"></button>
     <div class="fm-ctl fm-ui"><button class="fm-big" id="fmPause"></button><button class="fm-ib" id="fmStop" aria-label="Stop">${IC.stop}</button></div>
   </div>
   <div class="fm-panel" id="fmPanel"><button class="fm-ph" id="fmToggle" aria-expanded="true"><span id="fmPh">Subjects</span><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 15l6-6 6 6"/></svg></button><div class="fm-list" id="fmItems"></div></div>
@@ -26,7 +27,7 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
   $('#fmPause').onclick=ev=>{ev.stopPropagation();const r=F().run;if(r)togglePause();else{const s=S.subjects[0];if(s)startItem(s.id,'')}fmPaint();fmWake()};
   $('#fmStop').onclick=ev=>{ev.stopPropagation();stopFocus();fmPaint();fmWake()};
   e.querySelectorAll('[data-fmm]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const m=b.dataset.fmm;if(m==='pomo'&&F().mode==='pomo'){fmWake();return pomoSheet()}if(F().mode===m)return;
-    if(F().run){toast('Stop the timer first to switch between stopwatch and pomodoro.');return}F().mode=m;F().show='timer';save();render();fmPaint();fmWake()});
+    if(F().run){toast('Stop the timer first to switch between stopwatch and pomodoro.');return}F().mode=m;S.ui.fmShow='timer';F().show='timer';save();render();fmPaint();fmWake()});
   /* the subtasks panel grows out of its small label and shrinks back into it, instead of snapping */
   $('#fmToggle').onclick=async ev=>{ev.stopPropagation();const P=$('#fmPanel'),L=$('#fmItems'),E='cubic-bezier(.22,1,.36,1)',closing=!S.ui.fmHide,still=reduceMotion();
     if(P.dataset.busy)return;P.dataset.busy=1;
@@ -36,6 +37,7 @@ function fmBuild(){let e=fmEl();if(e)return e;e=document.createElement('div');e.
       P.animate([{width:a.width+'px',height:a.height+'px'},{width:b.width+'px',height:b.height+'px'}],{duration:D,easing:E});
       if(!closing)L.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:D,delay:90,easing:E,fill:'backwards'})}
     finally{delete P.dataset.busy}};
+  $('#fmShow').onclick=ev=>{ev.stopPropagation();S.ui.fmShow=S.ui.fmShow==='total'?'timer':'total';save();fmPaint();fmWake()};
   $('#fmMusic').onclick=ev=>{ev.stopPropagation();const b=ev.target.closest('[data-fmus]');if(b)return fmMusicCmd(b.dataset.fmus);if(!ev.target.closest('a'))fmMusicSheet()};
   $('#fmItems').onclick=ev=>{const b=ev.target.closest('[data-fmgo]');if(!b)return;ev.stopPropagation();const[sid,iid]=b.dataset.fmgo.split('|');startItem(sid,iid);fmPaint();fmWake()};
   e.addEventListener('pointerdown',fmFull);
@@ -47,10 +49,13 @@ function fmSleep(){clearTimeout(fmIdle);fmEl()?.classList.remove('ui')}
 function fmBgSync(){const bg=$('#fmBg');if(!bg)return;bg.classList.remove('lightbg');paintFbg(bg);const f=S.fbg||{type:'preset',i:0},c=f.type==='custom'?[f.c1,f.c2]:(f.type==='photo'||f.type==='wall')?['#000000','#000000']:(FBG[f.i||0]||FBG[0]).slice(1);setBarColour(c[0]);fmEl().classList.toggle('lightbg',bg.classList.contains('lightbg'))}
 function fmPaint(){if(!fmOpen())return;fmBgSync();const r=F().run,pomo=F().mode==='pomo';
   const[s,it]=r?findItem(r.sid,r.iid):[null,null];const subj=s||S.subjects[0];
-  $('#fmClock').textContent=r?sessClock(r):pomo?clock(pomoMs()):'00:00';
+  /* the big number: this session's timer (default) or today's total, switched with the button under it (its own setting, apart from the Focus tab) */
+  const showTot=S.ui.fmShow==='total',tot=hms(dayTotal(today()));
+  $('#fmClock').textContent=showTot?tot:r?sessClock(r):pomo?clock(pomoMs()):'00:00';
+  $('#fmShow').textContent=showTot?(pomo?'Show pomodoro':'Show stopwatch'):'Show total';
     $('#fmSubj').innerHTML=r?`${esc(s?.name||'')}${it?`<b>${esc(it.title)}</b>`:''}`:'<b>Ready when you are</b>';
   const what=!r?(subj?'':'Add a subject on the Focus tab first'):r.paused?`Paused · ${clock(Date.now()-r.pausedAt)}`:r.phase==='break'?'Break':pomo?'Pomodoro':'Stopwatch';
-  $('#fmState').innerHTML=`${what?esc(what)+'<span class="lsep" aria-hidden="true">·</span>':''}Today <b class="ltot">${hms(dayTotal(today()))}</b>`;
+  $('#fmState').innerHTML=showTot?`${what?esc(what)+'<span class="lsep" aria-hidden="true">·</span>':''}${r?`Session <b class="ltot">${sessClock(r)}</b>`:'Total focus today'}`:`${what?esc(what)+'<span class="lsep" aria-hidden="true">·</span>':''}Today <b class="ltot">${tot}</b>`;
   const pb=$('#fmPause');pb.innerHTML=!r||r.paused?IC.resume:IC.pause;pb.setAttribute('aria-label',!r?'Start':r.paused?'Resume':'Pause');pb.hidden=!!r&&r.phase==='break';$('#fmStop').hidden=!r;
   fmEl().classList.toggle('paused',!!r?.paused);
   fmEl().querySelectorAll('[data-fmm]').forEach(b=>{const on=b.dataset.fmm===F().mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});paintPomoBtn();
