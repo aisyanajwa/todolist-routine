@@ -59,7 +59,7 @@ function routineDetail(id){const r=S.routines.find(x=>x.id===id);if(!r)return;co
   menu.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
     if(m==='edit')editRoutine(r.id);
     if(m==='share'){shareRoutine(r);return}
-    if(m==='dup'){const c=JSON.parse(JSON.stringify(r));c.id=nid();c.name=r.name+' (copy)';c.steps.forEach(s=>{const old=s.id;s.id=nid();(c.short||[]).forEach(x=>{if(x.id===old)x.id=s.id})});S.routines.splice(S.routines.indexOf(r)+1,0,c);save();closeSheet();render()}
+    if(m==='dup'){const c=JSON.parse(JSON.stringify(r));c.id=nid();delete c.share;c.name=r.name+' (copy)';c.steps.forEach(s=>{const old=s.id;s.id=nid();(c.short||[]).forEach(x=>{if(x.id===old)x.id=s.id})});S.routines.splice(S.routines.indexOf(r)+1,0,c);save();closeSheet();render()}
     if(m==='arc'){r.archived=true;save();closeSheet();render()}
     if(m==='del'){if(b.dataset.sure){S.routines=S.routines.filter(x=>x!==r);save();closeSheet();render()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}};
   $('#rdSteps').onclick=e=>{const sc=e.target.closest('[data-sck]');if(sc)toggleStep(sc)};
@@ -341,19 +341,41 @@ function routineUnpack(d){if(!d||d.v!==1||!Array.isArray(d.steps))throw new Erro
     short:(d.short||[]).filter(x=>steps[x.i]).map(({i,...rest})=>({...rest,id:steps[i].id}))}}
 async function shareLink(r){const raw=new TextEncoder().encode(JSON.stringify(routinePack(r)));const z=await zip(raw,true).catch(()=>null);
   return`${location.origin}${location.pathname}#${SHARE_KEY}=${z?'z'+b64u.enc(z):'p'+b64u.enc(raw)}`}
-async function shareRoutine(r){const url=await shareLink(r);const canShare=!!navigator.share;
+/* short links: the copy is saved in Supabase (table shared_routines, see supabase-shared-routines.sql) and the link only carries its code.
+   Signed in → short link. Signed out, offline, or the table isn't set up yet → the long link above, which always works. */
+const SHARE_SHORT='r';
+const shareSig=r=>{const t=JSON.stringify(routinePack(r));let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h.toString(36)+t.length.toString(36)};
+const shareCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',b=crypto.getRandomValues(new Uint8Array(8));return [...b].map(x=>A[x%A.length]).join('')};
+async function shortLink(r){if(!sb||!sbUser)return null;const sig=shareSig(r);
+  if(r.share&&r.share.sig===sig)return r.share.id;/* nothing changed since the last share: same link */
+  for(let k=0;k<3;k++){const id=shareCode();const {error}=await sb.from('shared_routines').insert({id,data:routinePack(r)});
+    if(!error){r.share={id,sig};save();return id}if(error.code!=='23505')throw error}/* 23505: code already taken, try another */
+  return null}
+const urlFor=(kind,v)=>`${location.origin}${location.pathname}#${kind}=${v}`;
+async function shareRoutine(r){let id=null;try{id=await shortLink(r)}catch(e){id=null}
+  const url=id?urlFor(SHARE_SHORT,id):await shareLink(r);const canShare=!!navigator.share;
   SH2.open(`<h3>Share “${esc(r.name)}”</h3>
-  <p class="sub" style="margin:-4px 0 12px">Anyone with this link can add a copy of this routine to their own MyRoutine. Your progress and history aren't included, and changes you make later don't reach their copy.</p>
+  <p class="sub" style="margin:-4px 0 12px">Anyone with this link can add a copy of this routine to their own MyRoutine. Your progress and history aren't included, and changes you make later don't reach the link or their copy. To share a newer version, tap Share again.${id?'':(sbUser?'':' Sign in to get a short link.')}</p>
   <label class="fld">Link<input id="shUrl" readonly value="${esc(url)}"></label>
-  <div class="act"><span class="grow"></span>${canShare?'<button class="ghost" id="shMore">Share…</button>':''}<button class="yb" id="shCopy">Copy link</button></div>`);
+  <div class="act">${id?'<button class="ghost danger" id="shStop">Stop sharing</button>':''}<span class="grow"></span>${canShare?'<button class="ghost" id="shMore">Share…</button>':''}<button class="yb" id="shCopy">Copy link</button></div>`);
   const inp=$('#shUrl');inp.onfocus=()=>inp.select();
   $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);SH2.close();toast('Link copied',{icon:IC.check})}catch(e){inp.focus();inp.select();toast('Press Ctrl+C or Copy to copy the link')}};
-  const m=$('#shMore');if(m)m.onclick=async()=>{try{await navigator.share({title:r.name,text:`My routine “${r.name}” on MyRoutine`,url});SH2.close()}catch(e){}}}
+  const m=$('#shMore');if(m)m.onclick=async()=>{try{await navigator.share({title:r.name,text:`My routine “${r.name}” on MyRoutine`,url});SH2.close()}catch(e){}};
+  const st=$('#shStop');if(st)st.onclick=async()=>{const {error}=await sb.from('shared_routines').delete().eq('id',id);if(error){toast('Could not stop sharing. Check your internet.');return}
+    delete r.share;save();SH2.close();toast('This link no longer works')}}
 /* opening a shared link: show what's in it first, then add it only if they want */
-async function openSharedRoutine(){const h=location.hash,k='#'+SHARE_KEY+'=';if(!h.startsWith(k))return;
+async function openSharedRoutine(){const h=location.hash,k='#'+SHARE_KEY+'=',ks='#'+SHARE_SHORT+'=';if(!h.startsWith(k)&&!h.startsWith(ks))return;
   history.replaceState(history.state,'',location.pathname+location.search);/* clean the address, so a refresh doesn't ask again */
-  let r;try{const t=h.slice(k.length),body=t.slice(1);let u8=b64u.dec(body);if(t[0]==='z'){u8=await zip(u8,false);if(!u8)throw 0}else if(t[0]!=='p')throw 0;r=routineUnpack(JSON.parse(new TextDecoder().decode(u8)))}
-  catch(e){toast('This share link is broken or incomplete.');return}
+  let r;
+  if(h.startsWith(ks)){const code=h.slice(ks.length).replace(/[^A-Za-z0-9]/g,'');
+    for(let i=0;i<40&&!sb;i++)await new Promise(res=>setTimeout(res,200));/* wait for the cloud to load (up to 8 s) */
+    if(!sb){toast("Couldn't open the shared routine. Check your internet and open the link again.");return}
+    const {data,error}=await sb.rpc('get_shared_routine',{code});
+    if(error){toast("Couldn't open the shared routine. Check your internet and open the link again.");return}
+    if(!data){toast('This shared routine was removed by its owner.');return}
+    try{r=routineUnpack(data)}catch(e){toast('This share link is broken or incomplete.');return}}
+  else{try{const t=h.slice(k.length),body=t.slice(1);let u8=b64u.dec(body);if(t[0]==='z'){u8=await zip(u8,false);if(!u8)throw 0}else if(t[0]!=='p')throw 0;r=routineUnpack(JSON.parse(new TextDecoder().decode(u8)))}
+  catch(e){toast('This share link is broken or incomplete.');return}}
   const tot=r.steps.reduce((a,x)=>a+x.sec,0),when=[r.time,r.days.length===7?'Every day':r.days.length?r.days.map(d=>DAYS[d]).join(', '):''].filter(Boolean).join(' · ');
   if(S.tab!=='routines')setTab('routines');
   openSheet(`<h3>Add “${esc(r.name)}”?</h3>

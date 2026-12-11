@@ -32,7 +32,7 @@ If you want it on your home screen, desktop or taskbar like a normal app, Follow
 - **Activities**: one timed step (like laundry) to play alone, schedule, or add to a routine
 - **Categories** (self-care, exercise, ...) to filter routines and activities
 - Saved steps, drag to reorder, duplicate and archive
-- **Share a routine** (⋮ > Share): get a link to send to anyone. Opening it shows the routine's steps first, then **Add to my routines** adds their own copy. No account needed, and your progress and history stay private
+- **Share a routine** (⋮ > Share): get a short link to send to anyone (signed in; otherwise a longer link that works the same). Opening it shows the routine's steps first, then **Add to my routines** adds their own copy. They don't need an account. The link holds the routine as it was when you shared it; share again for a newer version, or **Stop sharing** to turn the link off. Your progress and history stay private
 
 ### To-do
 - Tasks in sections, or sorted by date or priority (High / Medium / Low)
