@@ -78,7 +78,8 @@ class MusicDeck{
     if(AS_FILE){fail('Music can\'t play when the app is opened as a file. Open it from its web address (your Vercel link, or Live Server in VS Code).');return}
     if(src.type==='yt')loadYT().then(YT=>{if(tok!==this.token)return;
       const vars={playsinline:1,rel:0,autoplay:autoplay?1:0};if(src.list){vars.listType='playlist';vars.list=src.list}
-      this.yt=new YT.Player(slot,{host:MUSIC.YT_HOST,width:'100%',height:MUSIC.FRAME_H.yt,videoId:src.v||undefined,playerVars:vars,
+      /* a playlist link without a video loads through 'videoseries', the same address YouTube's own playlist embed uses */
+      this.yt=new YT.Player(slot,{host:MUSIC.YT_HOST,width:'100%',height:MUSIC.FRAME_H.yt,videoId:src.v||(src.list?'videoseries':undefined),playerVars:vars,
         events:{onReady:()=>{this.applyVolume();if(S.musicLoop==='one'&&src.list)this.yt.setLoop(true)},onStateChange:e=>{if(e.data===0)this.onEnded()},
           onError:e=>fail(YT_ERRORS[e.data]||YT_ERRORS.other)}})}).catch(()=>fail());
     else loadSP().then(api=>{if(tok!==this.token)return;
