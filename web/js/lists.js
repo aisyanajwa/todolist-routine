@@ -185,9 +185,14 @@ function paintSelK(){const on=KSEL.size>0&&S.todoView==='lists';[...KSEL].forEac
 dragSort($('#todoList'),{rowSel:'.kcard',canStart:()=>S.todoView==='lists'&&(S.ui.kSort||'custom')==='custom'&&!KQ.trim(),
   findList:(y,row)=>row.closest('.kgrid'),
   before:row=>{clearTimeout(kHoldT);if(kPtr!=='mouse'){kHeld=true;addSelK(row.dataset.kopen)}},
-  onDrop:()=>{/* reading order of what's on screen: top to bottom, then left to right, per group (pinned, others) */
+  onDrop:(row,gr)=>{/* reading order of what's on screen: top to bottom, then left to right, per group (pinned, others) */
     const order=g=>[...g.querySelectorAll('.kcard')].map(c=>({id:c.dataset.kopen,r:c.getBoundingClientRect()})).sort((a,b)=>Math.abs(a.r.top-b.r.top)>8?a.r.top-b.r.top:a.r.left-b.r.left).map(x=>x.id);
     const ids=[...document.querySelectorAll('#kWrap .kgrid')].flatMap(order);const seen=new Set(ids);
-    S.lists=[...ids.map(findK).filter(Boolean),...S.lists.filter(k=>!seen.has(k.id))];save();paintK()}});
+    S.lists=[...ids.map(findK).filter(Boolean),...S.lists.filter(k=>!seen.has(k.id))];save();
+    /* the columns are rebuilt in the new order; every card glides from where it was (the dropped one from where you let go) */
+    const was=new Map([...document.querySelectorAll('#kWrap .kcard')].map(c=>[c.dataset.kopen,c===row&&gr?gr:c.getBoundingClientRect()]));paintK();
+    const cards=[...document.querySelectorAll('#kWrap .kcard')].filter(c=>{const b=was.get(c.dataset.kopen);if(!b)return false;const a=c.getBoundingClientRect(),dx=b.left-a.left,dy=b.top-a.top;
+      if(Math.abs(dx)<1&&Math.abs(dy)<1)return false;c.style.transition='none';c.style.transform=`translate(${dx}px,${dy}px)`;return true});
+    if(cards.length){document.body.offsetWidth;requestAnimationFrame(()=>cards.forEach(c=>{c.style.transition='transform .28s cubic-bezier(.2,.8,.2,1)';c.style.transform='';setTimeout(()=>c.style.transition='',320)}))}}});
 
 addEventListener('resize',()=>{const t=document.getElementById('nedText');if(t&&t.offsetParent)grow(t)});

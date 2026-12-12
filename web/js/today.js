@@ -18,10 +18,12 @@ function renderToday(){const real=today();if(TD===real)TD='';const t=tdDay(),isT
   const flex=S.routines.filter(r=>!r.time&&routineOn(r,t)),flexA=S.acts.filter(a=>!a.time&&routineOn(a,t));
   const focus=[];S.subjects.forEach(s=>s.items.forEach(i=>{if(!i.hidden&&i.state!=='done'&&i.due&&(isToday?i.due<=t:i.due===t))focus.push({s,i})}));
   const openToday=items.filter(i=>i.k==='task'&&!i.done).length;
-  $('#tdSub').textContent=`${DAYL[d.getDay()]}, ${d.getDate()} ${MONL[d.getMonth()]}${d.getFullYear()===new Date().getFullYear()?'':' '+d.getFullYear()}${openToday?` · ${openToday} to do`:''}`;
-  const grp=(n,c,body,over)=>c?`<div class="grp ${over?'over':''}"><h2>${n}</h2><span class="c">${c}</span></div>${body}`:'';
+  $('#tdSub').textContent=`${DAYL[d.getDay()]}, ${d.getDate()} ${MONL[d.getMonth()]}${d.getFullYear()===new Date().getFullYear()?'':' '+d.getFullYear()}${openToday?` · ${openToday} to do`:''}${typeof onBreak==='function'?(onBreak(t)?' · On a break':isRest(t)?' · Rest day':''):''}`;
+  const grp=(n,c,body,over)=>c?`<div class="grp ${over?'over':''}"><h2>${n}</h2><span class="c">${c}</span>${over?'<button class="lk mvtoday" data-mvtoday>Move to today</button>':''}</div>${body}`:'';
   const desk=isDesk();
-  const overH=grp('Overdue',overdue.length,overdue.map(x=>taskRow(x,true)).join(''),1);
+  /* on a break, Today stays calm: no "Needs attention", just a short note (the tasks are still there afterwards) */
+  const brk=isToday&&typeof onBreak==='function'&&onBreak(t)?breakNow():null;
+  const overH=brk?`<div class="brknote"><b>You're on a break</b><span>See you ${esc(dLabel(addDays(brk.b,1)).replace(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),/,'on $1,'))}.</span></div>`:grp('Needs attention',overdue.length,overdue.map(x=>taskRow(x,true)).join(''),1);
   let h='';
   if(V==='time'){const timed=items.filter(i=>!i.allDay).sort((a,b)=>a.start-b.start),any=items.filter(i=>i.allDay);
     const gut=i=>{i._g=true;const c=todayRow(i);return c?`<div class="tline"><span class="tgut">${fromMin(i.start)}</span><div class="tcard">${c}</div></div>`:''};
@@ -78,3 +80,22 @@ function renderAvatars(){const u=sbUser,md=u?.user_metadata||{},pic=md.avatar_ur
   const inner=pic?`<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">`:u?`<span class="avi">${esc((nm||'?').trim()[0].toUpperCase())}</span>`:'<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4.1-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>';
   /* the sidebar item (computer) also shows your name, or Sign in */
   document.querySelectorAll('[data-account]').forEach(b=>{b.innerHTML=b.classList.contains('navacc')?`<span class="dot">${inner}</span><span class="nm">${esc(u?(md.full_name||md.name||u.email||'Account'):'Sign in')}</span>`:inner;b.setAttribute('aria-label',u?'Account':'Sign in')})}
+
+/* tasks left from earlier days move to today in one tap (times stay), with Undo.
+   Each task glides from where it was to its new place; the others make room smoothly */
+const GLIDE_SEL='.grp,.tline,.task[data-id],.rcard[data-ropen],.subj[data-sid],.brknote';
+function glideKey(e){if(e.matches('.grp'))return 'g:'+(e.querySelector('h2')?.textContent||'');if(e.matches('.tline')){const c=e.querySelector('[data-id],[data-ropen],[data-sid]');return 'l:'+(c?glideKey(c):'')}
+  return e.dataset.id||e.dataset.ropen||e.dataset.sid||e.className}
+/* only the outermost pieces move (a routine inside a time row moves with its row) */
+const glideEls=()=>[...document.querySelectorAll('#v-today '+GLIDE_SEL.split(',').join(',#v-today '))].filter(e=>e.offsetParent&&!e.parentElement.closest(GLIDE_SEL));
+function glideRender(){const was=new Map(glideEls().map(e=>[glideKey(e),e.getBoundingClientRect()]));render();
+  if(reduceMotion())return;const ease='cubic-bezier(.2,.8,.2,1)';
+  glideEls().forEach(e=>{const b=was.get(glideKey(e)),a=e.getBoundingClientRect();
+    if(!b){e.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:280,easing:ease});return}
+    const dx=b.left-a.left,dy=b.top-a.top;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+    e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:420,easing:ease})})}
+function moveAllToday(){const t=today();
+  const list=S.todos.filter(x=>liveT(x)&&!x.done&&x.date&&x.date<t);if(!list.length)return;const was=list.map(x=>[x,x.date]);
+  list.forEach(x=>{x.date=t;x.updated=Date.now()});save();list.forEach(x=>{try{gPushTask(x)}catch(e){}});glideRender();
+  toast(`Moved ${list.length} task${list.length>1?'s':''} to today`,{action:'Undo',onAction:()=>{was.forEach(([x,d])=>{x.date=d;x.updated=Date.now()});save();was.forEach(([x])=>{try{gPushTask(x)}catch(e){}});glideRender()}})}
+document.addEventListener('click',e=>{if(e.target.closest('[data-mvtoday]')){e.stopPropagation();moveAllToday()}});

@@ -127,12 +127,14 @@ const mkSheet=(sc,sh)=>{
   sh.addEventListener('touchstart',e=>{/* a drag handle (⠿) moves the row, never the sheet */if(e.touches.length>1||sh.classList.contains('full')||e.target.closest('input[type=range],textarea,iframe,.cgx,.grip')){y0=null;return}const top=e.target.closest('.bar')||sh.scrollTop<=0;if(!top){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;drag=false;t0=Date.now()},{passive:true});
   sh.addEventListener('touchmove',e=>{if(y0===null)return;if(dragActive){y0=null;if(drag){drag=false;sh.style.transform='';sc.style.background=''}return}const d=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;if(!drag){if(d>8&&Math.abs(d)>Math.abs(dx)&&sh.scrollTop<=0){drag=true;sh.style.transition='none'}else if(d<0||Math.abs(dx)>10){y0=null;return}else return}dy=Math.max(0,d);sh.style.transform=`translateY(${dy}px)`;sc.style.background=`rgba(0,0,0,${Math.max(0,.44*(1-dy/500))})`;e.preventDefault()},{passive:false});
   sh.addEventListener('touchend',()=>{if(y0===null||!drag){y0=null;return}y0=null;const fast=dy/(Date.now()-t0)>.6;sh.style.transition='transform .2s ease';if(dy>110||fast&&dy>40){sc.dispatchEvent(new MouseEvent('click',{bubbles:false}))}else{sh.style.transform='';sc.style.background=''}});
+  /* a line under the title once the sheet is scrolled, so content slides under it instead of looking cut off */
+  sh.addEventListener('scroll',()=>sh.classList.toggle('scrolled',sh.scrollTop>2),{passive:true});
   let ct=null;
   return {open(html){clearTimeout(ct);if(!sc.classList.contains('show')||sc.classList.contains('out'))histPush();sh.style.transition='';sh.style.transform='';sh.style.opacity='';sc.style.background='';/* redrawing the same sheet (e.g. after adding a step) keeps its scroll position and the field you were typing in,
        instead of jumping back to the top and the title */
     const h3=t=>(t.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)||[])[1]||'';const live=sc.classList.contains('show')&&!sc.classList.contains('out');
     const redraw=live&&h3(html)!==''&&h3(html)===h3(sh.innerHTML),top=sh.scrollTop,fid=redraw&&sh.contains(document.activeElement)?document.activeElement.id:'';
-    sh.classList.remove('full');sh.innerHTML='<div class="bar"></div>'+html;sc.classList.remove('out');const was=sc.classList.contains('show');sc.classList.add('show');if(!was){sh.classList.remove('up');void sh.offsetWidth;sh.classList.add('up')}
+    sh.classList.remove('full');sh.innerHTML='<div class="bar"></div>'+html;if(!redraw)sh.classList.remove('scrolled');sc.classList.remove('out');const was=sc.classList.contains('show');sc.classList.add('show');if(!was){sh.classList.remove('up');void sh.offsetWidth;sh.classList.add('up')}
     if(redraw){sh.scrollTop=top;const el=fid&&sh.querySelector('#'+CSS.escape(fid));if(el)el.focus({preventScroll:true});return}
     const f=sh.querySelector('input[data-focus]');if(f)setTimeout(()=>f.focus(),60)},
     close(){if(!sc.classList.contains('show')||sc.classList.contains('out'))return;if(!backing)histPop();const desk=matchMedia('(min-width:1024px)').matches;/* a phone sheet slides down; a desktop dialog shrinks and fades */sh.style.transition=desk?'transform .2s cubic-bezier(.4,0,1,1),opacity .2s cubic-bezier(.4,0,1,1)':'transform .24s cubic-bezier(.4,0,1,1)';sh.style.transform=desk?'translateY(8px) scale(.97)':'translateY(100%)';if(desk)sh.style.opacity='0';sc.classList.add('out');clearTimeout(ct);ct=setTimeout(()=>{sc.classList.remove('show','out');sh.style.transition='';sh.style.transform='';sh.style.opacity='';sc.style.background=''},desk?200:240)}}};
@@ -167,7 +169,11 @@ scrim2.addEventListener('click',e=>{if(e.target===scrim2){SH2.close();try{heroDr
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(scrim2.classList.contains('show'))SH2.close();else closeSheet()}});
 
 /* ---------- drag to reorder (Todoist-style: floating card + faded placeholder) ---------- */
-function flipMove(list,sel,row,fn){const els=[...document.querySelectorAll(sel)].filter(e=>e!==row&&e.offsetParent);const m=new Map(els.map(e=>[e,e.getBoundingClientRect().top]));fn();els.forEach(e=>{const d=m.get(e)-e.getBoundingClientRect().top;if(!d)return;e.style.transition='none';e.style.transform=`translateY(${d}px)`;requestAnimationFrame(()=>{e.style.transition='transform .18s cubic-bezier(.2,.8,.2,1)';e.style.transform=''})})}
+/* the other rows glide to their new place, sideways too (note columns), and a glide that's still running continues smoothly from where it is */
+function flipMove(list,sel,row,fn){const els=[...document.querySelectorAll(sel)].filter(e=>e!==row&&e.offsetParent);const was=new Map(els.map(e=>[e,e.getBoundingClientRect()]));fn();
+  els.forEach(e=>{e.style.transition='none';e.style.transform=''});const now=els.map(e=>e.getBoundingClientRect());
+  const moved=els.filter((e,i)=>{const b=was.get(e),a=now[i],dx=b.left-a.left,dy=b.top-a.top;if(Math.abs(dx)<.5&&Math.abs(dy)<.5)return false;e.style.transform=`translate(${dx}px,${dy}px)`;return true});
+  if(!moved.length)return;list.offsetWidth;requestAnimationFrame(()=>moved.forEach(e=>{e.style.transition='transform .26s cubic-bezier(.2,.8,.2,1)';e.style.transform='';setTimeout(()=>{if(!e.style.transform)e.style.transition=''},300)}))}
 /* while dragging on a touch screen the page must not scroll: block touchmove (needs a non-passive listener) */
 let dragActive=false;
 document.addEventListener('touchmove',e=>{if(dragActive)e.preventDefault()},{passive:false});
@@ -176,7 +182,7 @@ function nearestEl(els,x,y){let best=null,bd=Infinity;for(const e of els){const 
 function dragSort(root,o){let suppress=false;const noDrag='input,select,textarea,.ck,a,label,button:not(.grip):not(.tb):not([data-dragok])';
   root.addEventListener('pointerdown',e=>{if(e.button>0||(o.canStart&&!o.canStart()))return;if(o.skip&&e.target.closest(o.skip))return;const row=e.target.closest(o.rowSel);if(!row||!root.contains(row))return;
     const onGrip=!!e.target.closest('.grip');if(!onGrip&&e.target.closest(noDrag))return;if(onGrip)e.preventDefault();
-    const sx=e.clientX,sy=e.clientY,touch=e.pointerType!=='mouse';let hold=null,ghost=null,ox=0,oy=0,active=false,lx=sx,ly=sy,gk=1,g0={x:0,y:0};
+    const sx=e.clientX,sy=e.clientY,touch=e.pointerType!=='mouse';let hold=null,ghost=null,ox=0,oy=0,active=false,lx=sx,ly=sy,gk=1,g0={x:0,y:0},lastFlip=0;/* lastFlip: a short pause after each move, so rows don't swap back and forth */
     const scroller=root.closest('.sheet,.ned-body');
     /* the floating copy sits in the same place in the page as the row, so it looks exactly like it (same styles, size and zoom), just lifted */
     const place=(x,y)=>{ghost.style.left=(x-g0.x)/gk+'px';ghost.style.top=(y-g0.y)/gk+'px'};
@@ -197,10 +203,13 @@ function dragSort(root,o){let suppress=false;const noDrag='input,select,textarea
         /* rows may sit in more than one column box: insert into the box of the row we're next to */
         /* past the last row: go right after it (not to the end of the box, where other things like "Activities" may sit) */
         const need=after?row.nextElementSibling!==after:tgt?row.previousElementSibling!==tgt:row.parentNode!==list;
-        if(need)flipMove(list,o.rowSel,row,()=>{if(after)after.parentNode.insertBefore(row,after);else if(tgt)tgt.after(row);else list.appendChild(row)})}
+        if(need&&performance.now()-lastFlip>140){lastFlip=performance.now();flipMove(list,o.rowSel,row,()=>{if(after)after.parentNode.insertBefore(row,after);else if(tgt)tgt.after(row);else list.appendChild(row)})}}
       const sc=scroller||null,lim=sc?sc.getBoundingClientRect():{top:0,bottom:innerHeight-80};if(ly>lim.bottom-50)(sc||window).scrollBy(0,14);else if(ly<lim.top+50)(sc||window).scrollBy(0,-14)};
     const end=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);clearTimeout(hold);
-      dragActive=false;if(!active)return;ghost.remove();row.classList.remove('ph');document.body.classList.remove('dragging');suppress=true;setTimeout(()=>suppress=false,60);o.onDrop()};
+      dragActive=false;if(!active)return;const gr=ghost.getBoundingClientRect();ghost.remove();row.classList.remove('ph');document.body.classList.remove('dragging');suppress=true;setTimeout(()=>suppress=false,60);o.onDrop(row,gr);
+      /* the dropped row glides from where you let go into its place */
+      if(row.isConnected){const r=row.getBoundingClientRect(),dx=gr.left-r.left,dy=gr.top-r.top;if(Math.abs(dx)>1||Math.abs(dy)>1){row.style.transition='none';row.style.transform=`translate(${dx}px,${dy}px)`;row.offsetWidth;
+        requestAnimationFrame(()=>{row.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';row.style.transform='';setTimeout(()=>row.style.transition='',260)})}}};
       /* (o.before runs when a drag starts, o.onDrop when it ends) */
     window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end)});
   root.addEventListener('click',e=>{if(suppress){e.stopPropagation();e.preventDefault()}},true)}
@@ -278,8 +287,10 @@ function applyTabs(){const hide=S.ui.hideTabs||[];const box=document.querySelect
   document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.hidden=hide.includes(b.dataset.tab));
   const vis=shownTabs().map(([k])=>k);if(S.ui.start&&!vis.includes(S.ui.start)&&!(S.ui.start==='focusmode'&&vis.includes('focus')))S.ui.start=vis[0];if(!vis.includes(S.tab))setTab(vis[0]);try{navH()}catch(e){}}
 /* ---------- settings: groups you can open and close ---------- */
-function openSettings(){const u=S.ui;const tg=(id,opts,val)=>`<div class="tog" id="${id}">${opts.map(([k,l])=>`<button data-k="${k}" class="${String(val)===String(k)?'on':''}">${l}</button>`).join('')}</div>`;
-  const grp=(key,title,body)=>`<details class="sgrp" data-g="${key}" ${(u.openGroups||['start']).includes(key)?'open':''}><summary>${title}</summary><div class="sgb">${body}</div></details>`;
+/* Settings opens with every group folded; a link from elsewhere (Progress › rest days) can open just its own group */
+function openSettings(focus){const u=S.ui;const tg=(id,opts,val)=>`<div class="tog" id="${id}">${opts.map(([k,l])=>`<button data-k="${k}" class="${String(val)===String(k)?'on':''}">${l}</button>`).join('')}</div>`;
+  const shown=new Set(focus?[focus]:[]);
+  const grp=(key,title,body)=>`<details class="sgrp" data-g="${key}" ${shown.has(key)?'open':''}><summary>${title}</summary><div class="sgb">${body}</div></details>`;
   const draw=()=>{openSheet(`<h3>Settings</h3>
   ${grp('start','Start and bottom bar',`<div class="k2" style="margin-top:0">Open app on</div>${tg('uStart',[...shownTabs(),...(shownTabs().some(([k])=>k==='focus')?[['focusmode','Focus mode']]:[])],u.start||'routines')}
     <div class="k2">Tabs</div><p class="note" style="margin:0 2px 6px">The bottom bar on a phone, the sidebar on a computer. Drag ⠿ to change the order. Switch a tab off to hide it; at least one stays on.</p><ul class="tabl" id="uTabs">${orderedTabs().map(([k,l])=>`<li class="tabr" data-k="${k}"><span class="grip" aria-hidden="true">${IC.grip}</span><span class="tabn">${l}${DESK_ONLY.includes(k)?'<small> · computer only</small>':''}</span><input type="checkbox" class="swi" data-k="${k}" aria-label="Show ${l}" ${(u.hideTabs||[]).includes(k)?'':'checked'}></li>`).join('')}</ul>`)}
@@ -287,6 +298,9 @@ function openSettings(){const u=S.ui;const tg=(id,opts,val)=>`<div class="tog" i
     <div class="k2">Accent colour</div><div style="display:flex;gap:10px;flex-wrap:wrap" id="uAcc">${ACC.map(([n,c])=>`<button class="swatch ${c===u.accent?'on':''}" data-c="${c}" title="${n}" aria-label="${n}" style="background:${accShown(c)}"></button>`).join('')}<button type="button" class="swatch cust ${ACC.some(([,c])=>c===u.accent)?'':'on'}" id="uAccC" title="Your own colour" aria-label="Pick your own colour" style="${ACC.some(([,c])=>c===u.accent)?'':`--cc:${accShown(u.accent)}`}"></button></div><p class="acc-note" id="uAccN" ${ACC.some(([,c])=>c===u.accent)?'':'hidden'}>The last one picks your own colour.</p>
     <div class="k2">Font</div>${tg('uFont',[['jakarta','Jakarta'],['inter','Inter'],['nunito','Nunito'],['dm','DM Sans']],u.font)}
     <div class="k2">Text and layout size</div><div class="zrow"><span class="sub" style="margin:0">A</span><input type="range" id="uSize" min="75" max="125" step="5" value="${Math.round((u.size||0.9)/0.9*100)}" aria-label="Text and layout size"><span style="font-size:20px;font-weight:700">A</span><b id="uSizeV">${Math.round((u.size||0.9)/0.9*100)}%</b></div>`)}
+  ${grp('streak','Streak',`<div class="k2" style="margin-top:0">Rest days</div><p class="note" style="margin:0 2px 8px">Your streak pauses on these days instead of breaking. Up to ${REST_MAX} a week.</p><div class="dayp" id="uRest">${[[1,'M'],[2,'T'],[3,'W'],[4,'T'],[5,'F'],[6,'S'],[0,'S']].map(([i,l])=>`<button type="button" data-d="${i}" class="${restNow().includes(i)?'on':''}" aria-label="${DAYS[i]}">${l}</button>`).join('')}</div>
+    <div class="k2">Just once</div><div class="restone"><input type="date" id="uRestD" min="${today()}" value="${today()}" aria-label="Rest day date"><button class="ghost" id="uRestAdd">Add</button></div><div class="restl" id="uRestL"></div>
+    <div class="k2">Break</div><div id="uBreak"></div>`)}
   ${grp('help','Help and feedback',`<p class="sub" style="margin:0 0 8px">Found a bug or have an idea? Send it by email, a screenshot helps.</p><a class="ghost" id="uFb" href="mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(FEEDBACK_SUBJECT)}">Send feedback</a>`)}
   ${grp('data','Data',`<div class="act" style="margin-top:0"><button class="ghost" id="uExp">Download backup</button><button class="ghost" id="uImp">Restore</button></div>`)}
   <div class="act"><span class="grow"></span><button class="yb" id="uOk">Done</button></div>`);
@@ -297,7 +311,16 @@ function openSettings(){const u=S.ui;const tg=(id,opts,val)=>`<div class="tog" i
     const b=e.target.closest('[data-c]');if(!b)return;u.accent=b.dataset.c;markOwn(false);applyUI();save()};
   $('#uTabs').onchange=e=>{const b=e.target.closest('input[data-k]');if(!b)return;const h=new Set(u.hideTabs||[]),k=b.dataset.k;if(h.has(k))h.delete(k);else{if(!DESK_ONLY.includes(k)&&TAB_LIST.filter(([x])=>!DESK_ONLY.includes(x)&&!h.has(x)).length<=1){b.checked=true;toast('Keep at least one tab in the bottom bar.');return}h.add(k)}u.hideTabs=[...h];save();applyTabs();draw()};
   dragSort($('#uTabs'),{rowSel:'.tabr',findList:()=>$('#uTabs'),onDrop:()=>{u.tabOrder=[...$('#uTabs').querySelectorAll('.tabr')].map(r=>r.dataset.k);save();applyTabs();draw()}});
-  sheet.querySelectorAll('details.sgrp').forEach(d=>d.addEventListener('toggle',()=>{const g=new Set(u.openGroups||['start']);d.open?g.add(d.dataset.g):g.delete(d.dataset.g);u.openGroups=[...g];save()}));
+  sheet.querySelectorAll('details.sgrp').forEach(d=>d.addEventListener('toggle',()=>{d.open?shown.add(d.dataset.g):shown.delete(d.dataset.g)}));
+  const paintRestL=()=>{const ds=(S.rest?.dates||[]).filter(d=>d>=today());$('#uRestL').innerHTML=ds.map(d=>`<span class="restc">${esc(dLabel(d))}<button aria-label="Remove ${esc(dLabel(d))}" data-rmrest="${d}">${IC.x}</button></span>`).join('')};paintRestL();
+  const paintBreak=()=>{const x=breakNow(),y=today().slice(0,4),el=$('#uBreak');
+    if(x){el.innerHTML=`<div class="brk"><span>${x.a<=today()?'On a break':'Break planned'} · ${esc(dLabel(x.a))} – ${esc(dLabel(x.b))}</span><button class="ghost" id="uBrkEnd">${x.a<=today()?'End break':'Cancel'}</button></div>`;$('#uBrkEnd').onclick=()=>{const was=x.a<=today();endBreak();toast(was?'Break ended. Welcome back.':'Break cancelled.');paintBreak()};return}
+    el.innerHTML=`<p class="note" style="margin:0 2px 8px">For a holiday: your streak pauses and Today stays calm. Up to ${BREAK_MAX_DAYS} days at a time, ${Math.max(0,breakLeft(y))} of ${BREAK_YEAR_DAYS} days left this year.</p>
+      <div class="restone"><input type="date" id="uBrkA" min="${today()}" value="${today()}" aria-label="Break starts"><span class="sub" style="margin:0">to</span><input type="date" id="uBrkB" min="${today()}" value="${addDays(today(),6)}" aria-label="Break ends"><button class="ghost" id="uBrkGo">Plan</button></div>`;
+    $('#uBrkGo').onclick=()=>{const a=$('#uBrkA').value,b=$('#uBrkB').value,err=planBreak(a,b);toast(err||`Break planned · ${dLabel(a)} – ${dLabel(b)}`);paintBreak()}};paintBreak();
+  $('#uRestAdd').onclick=()=>{const d=$('#uRestD').value;if(!d||d<today())return;const err=addRestDate(d);toast(err||`${dLabel(d)} is a rest day`);paintRestL()};
+  $('#uRestL').onclick=e=>{const b=e.target.closest('[data-rmrest]');if(!b)return;removeRestDate(b.dataset.rmrest);toast(`${dLabel(b.dataset.rmrest)} is a regular day again`);paintRestL()};
+  $('#uRest').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=+b.dataset.d,set=new Set(restNow());if(set.has(k))set.delete(k);else{if(set.size>=REST_MAX){toast(`Up to ${REST_MAX} rest days a week.`);return}set.add(k)}setRest([...set]);b.classList.toggle('on',set.has(k));const nm=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][k];toast(set.has(k)?`${nm}s are rest days now`:`${nm}s are regular days again`)};
   $('#uExp').onclick=doExport;$('#uImp').onclick=doImport;$('#uOk').onclick=closeSheet};draw()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-settings]'))openSettings();else if(e.target.closest('[data-account]'))openAccount()});
 function openAccount(){openSheet(`<h3>Account</h3><div id="syncBox" class="setc" style="padding:10px 14px"></div>

@@ -15,7 +15,7 @@ function renderTodo(){paintTodoHead();$('#todoList').dataset.v=S.todoView;if(S.t
   const open=S.todos.filter(x=>liveT(x)&&!x.done&&!x.hideTodo),late=open.filter(x=>x.date&&x.date<t).length;
   /* what each group shows: open tasks, plus completed ones in their place unless hidden */
   const shown=S.todos.filter(x=>liveT(x)&&!x.hideTodo&&(!x.done||!S.hideDone));
-  $('#tSub').textContent=`${open.length} open${late?` · ${late} overdue`:''}`;
+  $('#tSub').textContent=`${open.length} open${late?` · ${late} need attention`:''}`;
   const chips=$('#catChips');
   if(V==='sections'){chips.style.display='none'}else{chips.style.display='flex';const f=S.filter;
     chips.innerHTML=[`<button class="pill ${f==='all'?'on':''}" data-f="all">All</button>`,...liveCats().map(c=>`<button class="pill ${f===c.id?'on':''}" data-f="${c.id}"><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`)].join('')}
@@ -33,11 +33,11 @@ function renderTodo(){paintTodoHead();$('#todoList').dataset.v=S.todoView;if(S.t
     /* a completed task with a past date shows under Today if it was done today, otherwise only in Sections and By priority */
     const list=shown.filter(x=>(S.filter==='all'||x.cat===S.filter)&&!(V==='timeline'&&x.done&&x.date&&x.date<t&&x.doneAt!==t));
     const when=x=>x.done&&x.date&&x.date<t?t:x.date;
-    const G=V==='timeline'?[['Overdue',list.filter(x=>when(x)&&when(x)<t),1],['Today',list.filter(x=>when(x)===t)],['Upcoming',list.filter(x=>when(x)>t)],['No date',list.filter(x=>!x.date)]]
+    const G=V==='timeline'?[['Needs attention',list.filter(x=>when(x)&&when(x)<t),1],['Today',list.filter(x=>when(x)===t)],['Upcoming',list.filter(x=>when(x)>t)],['No date',list.filter(x=>!x.date)]]
       :[['High',list.filter(x=>x.prio==='asap')],['Medium',list.filter(x=>x.prio==='soon')],['Low',list.filter(x=>x.prio==='chill')],['No priority',list.filter(x=>!PRIO[x.prio])]];
     const srt=V==='timeline'?(a,b)=>(a.date||'9').localeCompare(b.date||'9')||(a.time||'99').localeCompare(b.time||'99')||prank(a.prio)-prank(b.prio):tSort;
-    if(board)h=`<div class="board">${G.map(([n,arr,o],gi)=>`<div class="bcol" data-g="${gi}"><div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.filter(x=>!x.done).length}</span></div><div class="tlist" data-g="${gi}">${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}</div>${arr.length?'':'<p class="bempty">Nothing here</p>'}${(V==='timeline'&&gi===0)?'':`<button class="badt" data-addg="${gi}">${PLUS_C}<span>Add task</span></button>`}</div>`).join('')}</div>`;
-    else h=G.filter(g=>g[1].length).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.filter(x=>!x.done).length}</span></div>${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}`).join('')||'<div class="empty">All clear here.</div>';
+    if(board)h=`<div class="board">${G.map(([n,arr,o],gi)=>`<div class="bcol" data-g="${gi}"><div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.filter(x=>!x.done).length}</span>${o&&arr.some(x=>!x.done)?'<button class="lk mvtoday" data-mvtoday>Move to today</button>':''}</div><div class="tlist" data-g="${gi}">${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}</div>${arr.length?'':'<p class="bempty">Nothing here</p>'}${(V==='timeline'&&gi===0)?'':`<button class="badt" data-addg="${gi}">${PLUS_C}<span>Add task</span></button>`}</div>`).join('')}</div>`;
+    else h=G.filter(g=>g[1].length).map(([n,arr,o])=>`<div class="grp ${o?'over':''}"><h2>${n}</h2><span class="c">${arr.filter(x=>!x.done).length}</span>${o&&arr.some(x=>!x.done)?'<button class="lk mvtoday" data-mvtoday>Move to today</button>':''}</div>${arr.sort(srt).map(x=>taskRow(x,S.filter==='all',V==='priority')).join('')}`).join('')||'<div class="empty">All clear here.</div>';
   }
   $('#todoList').innerHTML=h;fitBoard();
 }

@@ -229,13 +229,11 @@ async function photoToJpeg(file){const MAX=1400;
 /* choosing only previews; Save keeps it, Cancel (or closing) goes back to what it was */
 let bgOrig=null;
 function bgSheet(keep,key){if(key)BGK=key;const T=BG_T[BGK];if(!S[BGK]&&T.empty)S[BGK]={...T.empty};const f=S[BGK]||{type:'none'};if(!keep)bgOrig=JSON.stringify(S[BGK]??null);const cu={c1:f.c1||'#7048e8',c2:f.c2||'#f06595',a:f.a??160};
-  openSheet(`<h3>${T.title}</h3>
+  openSheet(`<div class="sthead"><h3>${T.title}</h3><button class="yb" id="bgOk">Save</button></div>
   <div class="k2" style="margin-top:0">Gradients</div><div class="bgp" id="bgPre">${BGK==='pbg'?`<button data-i="none" class="${f.type==='none'?'on':''} lt plain">Plain</button>`:''}${FBG.map(([n,a,b],i)=>`<button data-i="${i}" class="${f.type==='preset'&&(f.i||0)===i?'on':''} ${isLightBg(a,b)?'lt':''}" style="background-image:linear-gradient(160deg,${a},${b})">${n}</button>`).join('')}</div>
   <div class="k2">Wallpapers</div><div class="bgp" id="bgWal">${WALLS.map(([id,n])=>`<button data-w="${id}" class="${f.type==='wall'&&f.id===id?'on':''}" style="background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.35)),url('wallpapers/${id}.jpg')">${n}</button>`).join('')}</div>
   <div class="k2">Your own gradient</div><div class="cg2"><input type="color" id="bgC1" value="${cu.c1}" aria-label="First colour"><input type="color" id="bgC2" value="${cu.c2}" aria-label="Second colour"><input type="range" id="bgA" min="0" max="360" value="${cu.a}" aria-label="Angle"><button class="ghost" id="bgUse">Use</button></div>
-  <div class="k2">Photo</div><div class="act" style="margin-top:0"><label class="ghost" style="cursor:pointer">Upload photo<input type="file" id="bgFile" accept="image/*" hidden></label>${f.type==='photo'?'<button class="ghost" id="bgAdj">Adjust photo</button><button class="ghost danger" id="bgRm">Remove</button>':''}</div><p class="sub danger" id="bgErr"></p>
-
-  <div class="act"><span class="grow"></span><button class="ghost" id="bgNo">Cancel</button><button class="yb" id="bgOk">Save</button></div>`);
+  <div class="k2">Photo</div><div class="act" style="margin-top:0"><label class="ghost" style="cursor:pointer">Upload photo<input type="file" id="bgFile" accept="image/*" hidden></label>${f.type==='photo'?'<button class="ghost" id="bgAdj">Adjust photo</button><button class="ghost danger" id="bgRm">Remove</button>':''}</div><p class="sub danger" id="bgErr"></p>`);
   const prev=()=>{const el=T.el();if(BGK==='pbg')el.classList.add('hasbg');el.style.backgroundPosition='';el.style.backgroundSize='';el.style.backgroundImage=`linear-gradient(${$('#bgA').value}deg,${$('#bgC1').value},${$('#bgC2').value})`;el.classList.toggle('lightbg',isLightBg($('#bgC1').value,$('#bgC2').value))};
   ['bgC1','bgC2','bgA'].forEach(id=>$('#'+id).oninput=prev);
   $('#bgUse').onclick=()=>{S[BGK]={type:'custom',c1:$('#bgC1').value,c2:$('#bgC2').value,a:+$('#bgA').value};applyFbg();sheet.querySelectorAll('#bgPre button,#bgWal button').forEach(b=>b.classList.remove('on'))};
@@ -249,7 +247,6 @@ function bgSheet(keep,key){if(key)BGK=key;const T=BG_T[BGK];if(!S[BGK]&&T.empty)
     applyFbg();bgSheet(true)};
   const adj=$('#bgAdj');if(adj)adj.onclick=()=>{bgOrig=null;save();closeSheet();setTimeout(bgAdjust,220)};
   const rm=$('#bgRm');if(rm)rm.onclick=()=>{S[BGK]=T.empty?{...T.empty}:null;applyFbg();bgSheet(true)};
-  $('#bgNo').onclick=()=>{bgRevert();closeSheet()};
   $('#bgOk').onclick=()=>{bgOrig=null;save();applyFbg();closeSheet()}}
 function bgRevert(){if(bgOrig==null)return;S[BGK]=JSON.parse(bgOrig);bgOrig=null;save();applyFbg()}
 $('#fBg').onclick=()=>bgSheet(false,'fbg');$('#fFull').onclick=()=>openFM();

@@ -12,6 +12,29 @@ const AKEY={task:'t',step:'r',focus:'f',routine:'c'};/* c = whole routines finis
 function actDay(day){S.activity=S.activity||{};const a=S.activity[day]||(S.activity[day]={t:0,r:0,f:0,c:0});a.c=a.c||0;return a}
 const isActive=day=>{const a=S.activity?.[day];return !!a&&(a.t>0||a.r>0||a.f>=PROG.MIN_FOCUS_MS)};
 const counts=day=>!!S.activity?.[day]?.o||isActive(day)||(S.streakFix||[]).includes(day);
+/* rest days: chosen weekdays (up to REST_MAX) where the streak pauses instead of breaking. They don't add to the count,
+   and a change only applies from the day it's made: old gaps stay gaps, and turning a rest day off doesn't break a streak you already have */
+const REST_MAX=2;
+const restNow=()=>(S.rest?.hist||[]).slice(-1)[0]?.days||[];
+/* breaks (vacation): a stretch of days where the streak pauses and Today stays calm.
+   Up to BREAK_MAX_DAYS at a time and BREAK_YEAR_DAYS a year, planned from today on (never backwards); ending early gives the unused days back */
+const BREAK_MAX_DAYS=14,BREAK_YEAR_DAYS=30;
+const onBreak=day=>(S.breaks||[]).some(x=>day>=x.a&&day<=x.b);
+const breakNow=()=>(S.breaks||[]).find(x=>x.b>=today());
+const breakDays=(x,y)=>{let n=0;for(let d=x.a;d<=x.b;d=addDays(d,1))if(d.startsWith(y))n++;return n};
+const breakLeft=y=>BREAK_YEAR_DAYS-(S.breaks||[]).reduce((s,x)=>s+breakDays(x,y),0);
+function planBreak(a,b){const t=today();if(!a||!b)return 'Pick both dates.';if(a<t)return 'A break starts today or later.';if(b<a)return 'The end is before the start.';
+  if(daysBetween(a,b).length>BREAK_MAX_DAYS)return `Up to ${BREAK_MAX_DAYS} days at a time.`;if(breakNow())return 'You already have a break planned.';
+  for(const y of new Set([a.slice(0,4),b.slice(0,4)]))if(breakDays({a,b},y)>breakLeft(y))return `Only ${Math.max(0,breakLeft(y))} break days left in ${y}.`;
+  (S.breaks=S.breaks||[]).push({a,b});save();try{renderStreak();render()}catch(e){}return ''}
+function endBreak(){const x=breakNow();if(!x)return;const t=today();if(x.a>=t)S.breaks=S.breaks.filter(y=>y!==x);else x.b=addDays(t,-1);save();try{renderStreak();render()}catch(e){}}
+const isRest=day=>{if(onBreak(day)||S.rest?.dates?.includes(day))return true;const h=(S.rest?.hist||[]).filter(e=>e.since<=day).pop();return !!h&&h.days.includes(pd(day).getDay())};
+/* one-off rest days (just that date). A week holds at most REST_MAX rest days, weekly ones included */
+const restInWeek=day=>{const a=weekStart(day);let n=0;for(let i=0;i<7;i++)if(isRest(addDays(a,i)))n++;return n};
+function addRestDate(d){S.rest=S.rest||{hist:[]};const ds=S.rest.dates||(S.rest.dates=[]);if(ds.includes(d)||isRest(d))return 'Already a rest day.';if(restInWeek(d)>=REST_MAX)return `Up to ${REST_MAX} rest days a week.`;ds.push(d);ds.sort();save();try{renderStreak()}catch(e){}return ''}
+function removeRestDate(d){if(!S.rest?.dates)return;S.rest.dates=S.rest.dates.filter(x=>x!==d);save();try{renderStreak()}catch(e){}}
+function setRest(days){S.rest=S.rest||{hist:[]};const t=today(),h=S.rest.hist,last=h[h.length-1];if(last&&last.since===t)last.days=days;else h.push({since:t,days});save();try{renderStreak()}catch(e){}}
+const keeps=day=>counts(day)||isRest(day);
 
 /* record something done; celebrates the first thing done each day */
 function logActivity(kind,amount=1,day=today()){if(kind==='task'&&amount>0)track('task');const was=isActive(day),a=actDay(day),k=AKEY[kind];a[k]=Math.max(0,(a[k]||0)+amount);
@@ -24,10 +47,10 @@ function backfillActivity(){if(S.activityV)return;S.activityV=1;
   S.todos.forEach(t=>{if(t.done&&t.doneAt)actDay(t.doneAt).t++});
   Object.values(S.rdone||{}).forEach(x=>{if(x?.d&&x.ids?.length)actDay(x.d).r+=x.ids.length});save()}
 
-function streak(){const t=today();let d=counts(t)?t:addDays(t,-1),n=0;while(counts(d)){n++;d=addDays(d,-1)}
+function streak(){const t=today();let d=keeps(t)?t:addDays(t,-1),n=0;while(keeps(d)){if(counts(d))n++;d=addDays(d,-1)}
   /* d is now the most recent missed day; can it be restored? */
   const missed=d,before=addDays(missed,-1),lastFix=(S.streakFix||[]).slice().sort().pop()||'';
-  let prev=0,x=before;while(counts(x)){prev++;x=addDays(x,-1)}
+  let prev=0,x=before;while(keeps(x)){if(counts(x))prev++;x=addDays(x,-1)}
   const inWindow=missed>=addDays(t,-PROG.RESTORE_WINDOW_DAYS)&&missed<t,weekly=!lastFix||lastFix<addDays(t,-PROG.RESTORE_EVERY_DAYS);
   return {n,today:counts(t),restore:inWindow&&weekly&&prev>0?{day:missed,gain:prev+1}:null}}
 /* daily history older than KEEP_DAYS goes; the days of the current streak always stay,
@@ -36,26 +59,34 @@ function pruneActivity(){let start=today();if(!counts(start))start=addDays(start
   const cut=[addDays(today(),-PROG.KEEP_DAYS),start].sort()[0];
   Object.keys(S.activity||{}).forEach(d=>{if(d>=cut)return;const a=S.activity[d];if(counts(d)&&typeof recKeepDay==='function')recKeepDay(d,a);delete S.activity[d]})}
 function longest(){const days=Object.keys(S.activity||{}).concat(S.streakFix||[]).filter(counts).sort();let best=0,run=0,last='';
-  days.forEach(d=>{if(d===last)return;run=last&&addDays(last,1)===d?run+1:1;best=Math.max(best,run);last=d});if(best>(S.bestStreak||0)){S.bestStreak=best;save()}return S.bestStreak||best}
+  /* two active days still join up when only rest days sit between them */
+  const joins=(a,b)=>{let x=addDays(a,1);while(x<b){if(!isRest(x))return false;x=addDays(x,1)}return true};
+  days.forEach(d=>{if(d===last)return;run=last&&joins(last,d)?run+1:1;best=Math.max(best,run);last=d});if(best>(S.bestStreak||0)){S.bestStreak=best;save()}return S.bestStreak||best}
 function restoreStreak(){const s=streak();if(!s.restore)return;S.streakFix=[...(S.streakFix||[]),s.restore.day];save();renderStreak();toast(`Streak restored · <b>${streak().n} days</b>`,{icon:IC.flame});if(scrim.classList.contains('show')&&$('#prgSheet'))openProgress()}
 
 /* the small flame chip in every page header */
+const IC_MOON='<svg class="ico" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+/* a short line for Progress: which rest days and break are set */
+function restSummary(){const w=restNow(),order=[1,2,3,4,5,6,0].filter(d=>w.includes(d)).map(d=>DAYS[d]),up=(S.rest?.dates||[]).filter(d=>d>=today()).map(dLabel),b=breakNow(),parts=[];
+  if(order.length)parts.push(`Rest days: ${order.join(', ')}`);if(up.length)parts.push(`Also ${up.join(', ')}`);if(b)parts.push(`Break: ${dLabel(b.a)} – ${dLabel(b.b)}`);return parts.join(' · ')}
 function renderStreak(){const s=streak();document.querySelectorAll('.hact').forEach(h=>{let b=h.querySelector('[data-streak]');if(!b){b=document.createElement('button');b.className='stk';b.dataset.streak='';h.prepend(b)}
-  b.classList.toggle('on',s.today);b.classList.toggle('warn',!!s.restore&&!s.today);b.innerHTML=`${IC.flame}<b>${s.n}</b>`;b.setAttribute('aria-label',`${s.n}-day streak. Open progress`)})}
+  b.classList.toggle('on',s.today);b.classList.toggle('warn',!!s.restore&&!s.today);const rest=isRest(today());b.classList.toggle('rest',rest);b.innerHTML=`${rest?IC_MOON:IC.flame}<b>${s.n}</b>`;b.setAttribute('aria-label',`${s.n}-day streak${rest?(onBreak(today())?', on a break':', rest day'):''}. Open progress`)})}
 document.addEventListener('click',e=>{if(e.target.closest('[data-streak]'))openProgress()});
 
 /* opening the app counts the day. The first open of a new day shows the streak going up (4 → 5) in a small pop-up at the top */
 function markOpen(){const t=today();if(S.activity?.[t]?.o)return;const before=streak().n;actDay(t).o=1;save();const s=streak();renderStreak();
   if(s.n>before)setTimeout(()=>streakPop(before,s.n),700);
-  if(s.restore)setTimeout(()=>toast(`You missed ${esc(dLabel(s.restore.day))}. Restore it to keep your ${s.restore.gain-1}-day streak.`,{icon:IC.flame,action:'Restore',onAction:restoreStreak,ms:7000}),s.n>before?3200:900)}
-function streakPop(from,to){document.querySelector('.stkpop')?.remove();const el=document.createElement('div');el.className='stkpop';el.setAttribute('role','status');
-  el.innerHTML=`<span class="sfl">${IC.flame}</span><span class="num"><b class="old">${from}</b><b class="new">${to}</b></span><small>day${to===1?'':'s'} in a row</small>`;
-  document.body.appendChild(el);try{navigator.vibrate?.(15)}catch(e){}
-  const still=reduceMotion();setTimeout(()=>el.classList.add('flip'),still?0:650);
-  /* then it shrinks into the flame chip in the header */
-  setTimeout(()=>{const chip=[...document.querySelectorAll('[data-streak]')].find(b=>b.offsetParent);el.classList.add('out');
-    if(chip&&!still){const a=el.getBoundingClientRect(),b=chip.getBoundingClientRect();el.style.transform=`translate(${b.left+b.width/2-(a.left+a.width/2)}px,${b.top+b.height/2-(a.top+a.height/2)}px) scale(.2)`;chip.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:420,delay:380,easing:'cubic-bezier(.34,1.45,.64,1)'})}
-    setTimeout(()=>el.remove(),600)},still?1800:2400)}
+  if(s.restore)setTimeout(()=>toast(`${esc(dLabel(s.restore.day))} slipped by. Bring it back to keep your ${s.restore.gain-1}-day streak.`,{icon:IC.flame,action:'Restore',onAction:restoreStreak,ms:7000}),s.n>before?3200:900)}
+/* the streak going up happens in the flame chip itself: it opens to show "days in a row", the number rolls up (4 → 5),
+   the flame flickers once, then the chip closes back to its normal size */
+function streakPop(from,to){const chip=[...document.querySelectorAll('[data-streak]')].find(b=>b.offsetParent);if(!chip||reduceMotion()){renderStreak();return}
+  clearTimeout(chip._cel);const label=to===1&&from===0&&longest()>1?'fresh start':`day${to===1?'':'s'} in a row`;
+  chip.classList.remove('open','roll');chip.classList.add('cel');
+  chip.innerHTML=`${IC.flame}<span class="cn"><b class="o">${from}</b><b class="n">${to}</b></span><small class="cl">${label}</small>`;chip.setAttribute('aria-label',`${to}-day streak`);
+  try{navigator.vibrate?.(12)}catch(e){}
+  requestAnimationFrame(()=>chip.classList.add('open'));
+  setTimeout(()=>chip.classList.add('roll'),450);
+  chip._cel=setTimeout(()=>{chip.classList.remove('open');chip._cel=setTimeout(()=>{chip.classList.remove('cel','roll');renderStreak()},380)},2600)}
 
 /* ---------- progress sheet ----------
    One view at a time: Week (bars per day), Month (calendar heatmap) or Year (GitHub-style heatmap).
@@ -99,8 +130,9 @@ function openProgress(){const s=streak(),t=today(),[,label,get,fmt]=METRICS.find
   const table=PV==='year'?[...Array(12)].map((_,m)=>{const md=days.filter(d=>pd(d).getMonth()===m);return [MONL[m],md.reduce((a,d)=>a+get(actOn(d)),0),md[0]>t]}):days.map(d=>[dLabel(d),get(actOn(d)),d>t]);
   openSheet(`<div id="prgSheet"><h3>Progress</h3>
   <div class="pstat"><div class="stile ${s.today?'on':''}"><span class="sfl">${IC.flame}</span><b>${s.n}</b><small>day${s.n===1?'':'s'} in a row</small></div><div class="stile"><b>${longest()}</b><small>longest streak</small></div></div>
-  ${s.restore&&s.n<s.restore.gain?`<div class="rbanner"><span>You missed ${esc(dLabel(s.restore.day))}. Restore it to keep your ${s.restore.gain-1}-day streak. One restore a week, within 48 hours.</span><button class="yb" id="prRestore">Restore</button></div>`:''}
-  <p class="sub" style="margin:8px 0 0">${s.today?'Today counts. Nice.':'Open the app on a day and it counts.'}</p>
+  ${s.restore&&s.n<s.restore.gain?`<div class="rbanner"><span>${esc(dLabel(s.restore.day))} slipped by. Bring it back to keep your ${s.restore.gain-1}-day streak. One a week, within 48 hours.</span><button class="yb" id="prRestore">Restore</button></div>`:''}
+  <p class="sub" style="margin:8px 0 0">${onBreak(today())?'On a break. Your streak waits for you.':isRest(today())?'Rest day. Your streak is safe.':s.n===1&&longest()>1?`Fresh start today. Your best is still ${longest()} days.`:s.today?'Today counts. Nice.':'Open the app on a day and it counts.'}</p>
+  <p class="sub rsum" style="margin:2px 0 0">${restSummary()?esc(restSummary())+' · ':''}<button class="lk" id="prRest">${restSummary()?'Change':'Set rest days or a break'}</button></p>
   ${typeof recapCard==='function'?recapCard():''}
   <div class="seg pview" id="prV" style="margin-top:16px">${PVIEWS.map(([k,l])=>`<button data-v="${k}" class="${k===PV?'on':''}">${l}</button>`).join('')}</div>
   <div class="pnav"><button class="ib" id="prPrev" aria-label="Previous">${IC.chevL}</button><b>${esc(P.label)}</b><button class="ib" id="prNext" aria-label="Next" ${PO>=0?'disabled':''}>${IC.chevR}</button></div>
@@ -122,7 +154,8 @@ function openProgress(){const s=streak(),t=today(),[,label,get,fmt]=METRICS.find
   $('#prM').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;PM=b.dataset.m;openProgress()};
   $('#prPrev').onclick=()=>{PO--;openProgress()};$('#prNext').onclick=()=>{if(PO<0){PO++;openProgress()}};
   const nw=$('#prNow');if(nw)nw.onclick=()=>{PO=0;openProgress()};
-  const r=$('#prRestore');if(r)r.onclick=restoreStreak;$('#prOk').onclick=()=>{PO=0;closeSheet()}}
+  const r=$('#prRestore');if(r)r.onclick=restoreStreak;
+  $('#prRest').onclick=()=>{closeSheet();setTimeout(()=>{openSettings('streak');setTimeout(()=>sheet.querySelector('details[data-g=streak]')?.scrollIntoView({block:'start',behavior:'smooth'}),80)},260)};$('#prOk').onclick=()=>{PO=0;closeSheet()}}
 
 backfillActivity();renderStreak();setTimeout(markOpen,900);
 /* still open past midnight, or back to the app on a new day */

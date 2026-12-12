@@ -15,7 +15,7 @@ If you want it on your home screen, desktop or taskbar like a normal app, follow
 ### Today
 - Everything for the day in one place: routines, activities, tasks, events and focus subtasks due that day
 - **By time** (Morning, Afternoon, Evening, Anytime) or **By type** (Routines, Activities, To-do, Focus, Events)
-- Overdue tasks at the top
+- Tasks from earlier days sit at the top under **Needs attention**. **Move to today** brings them all to today in one tap, with Undo
 - Arrows or swipe to see yesterday, tomorrow or any other day, and "Back to today"
 - Repeating tasks and events show on every day they happen
 
@@ -97,8 +97,10 @@ Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a lapto
 - Show focus sessions on the calendar
 
 ### Progress
-- **Streak** in the top bar: a day counts when you open the app. On the first open of a new day a small pop-up shows it going up (4 → 5) and then flies into the flame
-- A missed day can be restored within 48 hours, once a week
+- **Streak** in the top bar: a day counts when you open the app. On the first open of a new day the flame chip opens to show the number rolling up (4 → 5)
+- A missed day can be brought back within 48 hours, once a week
+- **Rest days** (Settings > Streak): weekdays, or just one date ("Just once"), when the streak pauses instead of breaking. Up to 2 a week
+- **Break** (Settings > Streak), for a holiday: pick the dates and the streak pauses while Today stays calm, with no "Needs attention". Up to 14 days at a time and 30 days a year, planned from today on. End it early and the unused days come back
 - Daily activity is kept for 10 years, single focus sessions for 3 months. Your current streak, your longest streak and every recap are kept for good
 - **Recap**: a short story of your month, ready on its last day (and your year on 31 December). Swipe or tap through slides with your focus time, top subjects, Pomodoro vs Stopwatch, best day and focus hours, tasks and routines, the features you used most, and your longest streak, each compared with the month (or year) before. Every slide has a **Share** button that saves it as a story-sized picture (1080×1920) or opens the phone's share sheet; the last slide shares a summary card
   - Unlocks once you've used the app on 7 days in that month (30 days for a year); Progress shows how close you are
@@ -127,6 +129,7 @@ Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a lapto
 - Theme (system, light, dark), font and text size
 - Accent colour: presets (Cream too) or your own from a colour picker with a colour code. A very light or very dark colour gets a slightly adjusted shade so buttons stay visible
 - Which tab the app opens on (or straight into Focus mode)
+- Rest days for the streak
 - Which tabs show and in what order (drag to reorder). The tabs that show spread evenly
 - Send feedback by email
 - Backup to a file and restore
