@@ -149,7 +149,7 @@ async function slideImage(sl){await loadH2C();const sc=RCP.D.sc,label=sc.year?sc
   const fr=document.createElement('section');fr.className=`rc-slide on rc-story ${[...sl.classList].filter(c=>/^g\d$/.test(c)).join(' ')}`;
   const inner=sl.querySelector('.rc-in').cloneNode(true);inner.querySelectorAll('.rc-acts,.rc-note,button').forEach(x=>x.remove());
   inner.querySelectorAll('[data-count]').forEach(n=>{const to=+n.dataset.count;n.textContent=n.dataset.fmt==='h'?fmtH(to):to.toLocaleString()});
-  fr.innerHTML=`<div class="rs-top"><img src="icon-192.png?v=20261212zj" alt=""><b>Kickease</b><span>${esc(label)}</span></div>`;fr.appendChild(inner);
+  fr.innerHTML=`<div class="rs-top"><img src="icon-192.png?v=20261212zn" alt=""><b>Kickease</b><span>${esc(label)}</span></div>`;fr.appendChild(inner);
   fr.insertAdjacentHTML('beforeend',`<div class="rs-foot">my ${esc(sc.year?'year':'month')} in focus · Kickease</div>`);wrap.appendChild(fr);document.body.appendChild(wrap);
   try{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     const shot=await html2canvas(fr,{scale:STORY.W/fr.offsetWidth,backgroundColor:null,logging:false,
