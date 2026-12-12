@@ -31,6 +31,10 @@ function renderLists(){const L=$('#todoList');$('#catChips').style.display='none
   $('#tSub').textContent=KARCH?`${na} archived`:n?`${n} note${n>1?'s':''} and list${n>1?'s':''}`:'Notes and lists';
   if(!n&&!na){L.innerHTML=`<div class="empty lempty2"><b>Notes and lists</b><span>Books to read, anime to watch, ideas. No dates, so they never crowd your to-do.</span><div class="act" style="margin:4px 0 0"><button class="yb" data-knew="note">+ Note</button><button class="ghost" data-knew="list">+ List</button></div></div>`;return}
   const sort=K_SORTS.find(x=>x[0]===(S.ui.kSort||'custom'));
+  /* the search box stays as it is when the notes redraw (a sync, a new day…), so typing and the keyboard aren't interrupted */
+  const sb=$('#kSortBtn');if(sb&&$('#kQ')&&$('#kWrap')&&L.dataset.karch===String(KARCH)){sb.setAttribute('aria-label','Sort: '+sort[1]);sb.title='Sort: '+sort[1];
+    const ah=L.querySelector('.kah small');if(ah)ah.textContent=`${na} note${na===1?'':'s'}`;paintK();return}
+  L.dataset.karch=String(KARCH);
   L.innerHTML=`<div class="kbar"><label class="ksearch"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="kQ" type="search" placeholder="Search notes" value="${esc(KQ)}" autocomplete="off" aria-label="Search notes"></label><button class="ksort" id="kSortBtn" aria-label="Sort: ${sort[1]}" title="Sort: ${sort[1]}">${IC.sort}</button></div>${KARCH?`<div class="karch-h"><button class="ib" id="kArcBack" aria-label="Back to notes">${IC.chevL}</button><div class="kah"><b>Archive</b><small>${na} note${na===1?'':'s'}</small></div></div>`:''}<div id="kWrap"></div>`;
   $('#kQ').oninput=e=>{KQ=e.target.value;paintK()};$('#kSortBtn').onclick=sortSheetK;
   const bk=$('#kArcBack');if(bk)bk.onclick=()=>{KARCH=false;KSEL.clear();renderLists()};paintK()}

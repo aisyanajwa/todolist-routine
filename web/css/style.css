@@ -9806,3 +9806,49 @@ body:has(#todoList[data-v=lists]) #todoMenu #tmArc {
   width: 34px;
   margin-left: -8px
 }
+
+/* week chart: each number sits just above its own bar, one baseline under all days */
+.wkc {
+  gap: 0;
+  grid-template-rows: 160px
+}
+
+.wkd {
+  grid-template-rows: 1fr auto
+}
+
+.wkb {
+  width: 100%;
+  padding-top: 22px;
+  justify-content: center
+}
+
+.wkb i {
+  position: relative;
+  width: min(28px, 64%);
+  border-radius: 6px 6px 2px 2px
+}
+
+.wkv {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: 4px;
+  white-space: nowrap;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mut);
+  line-height: 1
+}
+
+.wkd.td .wkv {
+  color: var(--ink);
+  font-weight: 800
+}
+
+.wkd.sel .wkv {
+  color: var(--b);
+  font-weight: 800
+}
