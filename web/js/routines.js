@@ -46,7 +46,7 @@ $('#routineList').addEventListener('click',e=>{const rc=e.target.closest('[data-
   const ao=e.target.closest('[data-aopen]');if(ao){editActivity(ao.dataset.aopen);return}
   const ua=e.target.closest('[data-unarc]');if(ua){S.routines.find(x=>x.id===ua.dataset.unarc).archived=false;save();renderRoutines();return}
   const o=e.target.closest('[data-ropen]');if(o)routineDetail(o.dataset.ropen)});
-dragSort($('#routineList'),{rowSel:'.rcard',skip:'.arow',findList:()=>$('#routineList'),onDrop:()=>{const cols=[...document.querySelectorAll('#routineList .rcol')].map(c=>[...c.querySelectorAll(':scope>.rcard')]);
+dragSort($('#routineList'),{rowSel:'.rcard',skip:'.arow',findList:()=>$('#routineList'),before:row=>{if(rmPtr!=='mouse')routineMenu(row.dataset.ropen,row,true)},onDrop:()=>{if(rmMoved===false&&document.querySelector('.rmenu'))return;/* held without moving: keep the menu, no reorder */const cols=[...document.querySelectorAll('#routineList .rcol')].map(c=>[...c.querySelectorAll(':scope>.rcard')]);
   const ids=(cols.length?Array.from({length:Math.max(0,...cols.map(c=>c.length))},(_,i)=>cols.map(c=>c[i])).flat().filter(Boolean):[...document.querySelectorAll('#routineList .rcard')]).map(e=>e.dataset.ropen);const vis=S.routines.filter(r=>ids.includes(r.id));const slots=S.routines.map((r,i)=>ids.includes(r.id)?i:-1).filter(i=>i>=0);const sorted=ids.map(id=>vis.find(r=>r.id===id));const out=S.routines.slice();slots.forEach((s,k)=>out[s]=sorted[k]);S.routines=out;save();renderRoutines()}});
 function toggleStep(b){const[rid,sid]=b.dataset.sck.split('|');const on=!b.classList.contains('on');setDone(rid,sid,on);b.classList.toggle('on',on);b.innerHTML=on?IC.check:'';b.closest('li').classList.toggle('sdone',on);renderRoutines();if(S.tab==='today')renderToday()}
 function routineDetail(id){const r=S.routines.find(x=>x.id===id);if(!r)return;const tot=rTotal(r),st=r.time?toMin(r.time):null;
@@ -59,7 +59,7 @@ function routineDetail(id){const r=S.routines.find(x=>x.id===id);if(!r)return;co
   menu.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
     if(m==='edit')editRoutine(r.id);
     if(m==='share'){shareRoutine(r);return}
-    if(m==='dup'){const c=JSON.parse(JSON.stringify(r));c.id=nid();delete c.share;c.name=r.name+' (copy)';c.steps.forEach(s=>{const old=s.id;s.id=nid();(c.short||[]).forEach(x=>{if(x.id===old)x.id=s.id})});S.routines.splice(S.routines.indexOf(r)+1,0,c);save();closeSheet();render()}
+    if(m==='dup'){dupRoutine(r);closeSheet();render()}
     if(m==='arc'){r.archived=true;save();closeSheet();render()}
     if(m==='del'){if(b.dataset.sure){S.routines=S.routines.filter(x=>x!==r);save();closeSheet();render()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}}};
   $('#rdSteps').onclick=e=>{const sc=e.target.closest('[data-sck]');if(sc)toggleStep(sc)};
@@ -120,7 +120,7 @@ function editRoutine(id,preset){
 const libFind=n=>S.stepLib.find(x=>x.name.toLowerCase()===n.trim().toLowerCase());
 function drawRoutineSheet(){
   const d=draft;
-  openSheet(`<h3>${d._exists?'Edit routine':'New routine'}</h3>
+  openSheet(`<div class="fullhead"><button class="ib" id="rX" aria-label="Close without saving">${IC.x}</button><h3>${d._exists?'Edit routine':'New routine'}</h3><button class="yb" id="rSaveTop">Save</button></div>
   <div class="two"><label class="fld">Name<input id="rName" value="${esc(d.name)}" placeholder="Morning routine" ${d._exists?'':'data-focus'}></label><label class="fld">Start time<input id="rTime" type="time" value="${esc(d.time)}"></label></div>
   <div class="fld" style="margin-top:2px">Repeat on<div class="dayp" id="rDays">${WD.map(([i,l])=>`<button type="button" data-d="${i}" class="${rDays(d).includes(i)?'on':''}" aria-label="${WDN[i]}">${l}</button>`).join('')}</div><small class="sub" id="rDaysHint" style="margin:4px 0 0"></small></div>
   ${catField(d)}
@@ -136,6 +136,8 @@ function drawRoutineSheet(){
    <div class="srx"><span>Music</span><button class="edb" id="rMusic">${d.music?esc(mName(d.music)):'Choose'}</button></div>
   </div>
   <div class="act">${d._exists?'<button class="ghost danger" id="rDel">Delete</button>':''}<span class="grow"></span><button class="ghost" id="rCancel">Cancel</button><button class="yb" id="rSave">Save</button></div>`);
+  /* on a phone the routine editor fills the screen, with Close and Save always at the top; on a computer it stays a window */
+  sheet.classList.toggle('full',!isDesk());$('#rX').onclick=()=>$('#rCancel').click();$('#rSaveTop').onclick=()=>$('#rSave').click();
   const dHint=()=>{const a=rDays(d);$('#rDaysHint').textContent=!a.length?'Not shown in Today or Calendar':a.length===7?'Shows in Today every day':'Shows in Today on '+daysLabel(d)};
   const dPaint=()=>{const a=rDays(d);sheet.querySelectorAll('#rDays [data-d]').forEach(b=>b.classList.toggle('on',a.includes(+b.dataset.d)));dHint()};dHint();
   $('#rDays').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const k=+b.dataset.d,a=new Set(rDays(d));a.has(k)?a.delete(k):a.add(k);d.days=[...a];dPaint()};
@@ -178,6 +180,22 @@ function drawRoutineSheet(){
 
 /* ---------- audio + voice ---------- */
 let AC=null;
+/* the end of a Pomodoro focus or break: a soft countdown, one gentle beep each second for the last 3 seconds, then a longer, higher note at zero */
+const CD={SECS:3,HZ:1047,END_HZ:1319,END_HZ2:1760,BEEP:.22,END:1.1,VOL:.24,END_VOL:.3};/* soft but clear: a bit of upper harmonic so it cuts through music */
+const COUNTDOWN_MS=CD.SECS*1000;
+let cdNodes=[],cdKey='';
+function cdTone(t,hz,dur,vol=CD.VOL){[[hz,1],[hz*2,.28]].forEach(([f,m])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*m,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.05);cdNodes.push(o)})}
+/* the note at zero: a two-note chime (ding-ding), easy to notice */
+function cdEnd(t){cdTone(t,CD.END_HZ,CD.END,CD.END_VOL);cdTone(t+.22,CD.END_HZ2,CD.END,CD.END_VOL)}
+/* schedule once per phase (key), exactly on the seconds left */
+function countdownBeeps(remainMs,key){if(cdKey===key)return;stopCountdown();cdKey=key;duckFor(remainMs+CD.END*1000+500);
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume?.();const now=AC.currentTime,end=now+remainMs/1000;
+    for(let k=CD.SECS;k>=1;k--){const t=end-k;if(t>=now-.02)cdTone(Math.max(t,now),CD.HZ,CD.BEEP)}cdEnd(end)}catch(e){}}
+function stopCountdown(){cdNodes.forEach(o=>{try{o.stop()}catch(e){}});cdNodes=[];cdKey=''}
+/* if the countdown never got scheduled (the app was in the background), at least play the final note */
+function endTone(){duckFor(CD.END*1000+500);try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();cdEnd(AC.currentTime+.02)}catch(e){}}
 const chime=(f=880)=>{duckFor(CHIME_MS);try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;[f,f*1.5].forEach((fr,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=fr;o.type='sine';g.gain.setValueAtTime(0,t+k*.18);g.gain.linearRampToValueAtTime(.25,t+k*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+k*.18+.9);o.connect(g).connect(AC.destination);o.start(t+k*.18);o.stop(t+k*.18+1)})}catch(e){}};
 let VOICE=null;const pickVoice=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const pref=['Google US English','Samantha','Microsoft Aria','Microsoft Jenny','Microsoft Zira','Karen','Victoria','Susan','Hazel','Google UK English Female','Female'];for(const p of pref){const v=vs.find(x=>x.name.includes(p));if(v){VOICE=v;return}}VOICE=vs[0]||null}catch(e){}};
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
@@ -192,7 +210,7 @@ let P=null;const C=2*Math.PI*44;$('#pArc').style.strokeDasharray=C;
 const liveR=id=>S.routines.find(x=>x.id===id)||S.acts.find(x=>x.id===id);
 /* an activity plays like a one-step routine */
 const actAsRoutine=a=>({...a,steps:[{id:a.id,name:a.name,sec:a.sec,auto:false}]});
-function startRoutine(id,short){const a=S.acts.find(x=>x.id===id);const r=a?actAsRoutine(a):S.routines.find(x=>x.id===id);if(!r||!r.steps.length)return;let list=short&&r.short?.length?shortSteps(r):r.steps;const dn=rDone(r),left=list.filter(s=>!dn.has(s.id));if(left.length)list=left;
+function startRoutine(id,short){track('routine');const a=S.acts.find(x=>x.id===id);const r=a?actAsRoutine(a):S.routines.find(x=>x.id===id);if(!r||!r.steps.length)return;let list=short&&r.short?.length?shortSteps(r):r.steps;const dn=rDone(r),left=list.filter(s=>!dn.has(s.id));if(left.length)list=left;
   chime(660);
   P={r,steps:list.map(s=>({...s,ms:s.sec*1000})),i:0,doneN:0,t0:Date.now(),paused:0,pauseAt:0,flags:{},started:Date.now(),log:[],pausedMs:0};
   $('#pFin').style.display='none';$('#pMain').style.display='contents';if(!$('#player').classList.contains('show'))histPush();clearTimeout(pOutT);$('#player').classList.remove('closing');$('#player').classList.add('show');paintPbg();keepAwake(true);beginStep();drawPlayer()}
@@ -355,12 +373,12 @@ const urlFor=(kind,v)=>`${location.origin}${location.pathname}#${kind}=${v}`;
 async function shareRoutine(r){let id=null;try{id=await shortLink(r)}catch(e){id=null}
   const url=id?urlFor(SHARE_SHORT,id):await shareLink(r);const canShare=!!navigator.share;
   SH2.open(`<h3>Share “${esc(r.name)}”</h3>
-  <p class="sub" style="margin:-4px 0 12px">Anyone with this link can add a copy of this routine to their own MyRoutine. Your progress and history aren't included, and changes you make later don't reach the link or their copy. To share a newer version, tap Share again.${id?'':(sbUser?'':' Sign in to get a short link.')}</p>
+  <p class="sub" style="margin:-4px 0 12px">Anyone with this link can add a copy of this routine to their own Kickease. Your progress and history aren't included, and changes you make later don't reach the link or their copy. To share a newer version, tap Share again.${id?'':(sbUser?'':' Sign in to get a short link.')}</p>
   <label class="fld">Link<input id="shUrl" readonly value="${esc(url)}"></label>
   <div class="act">${id?'<button class="ghost danger" id="shStop">Stop sharing</button>':''}<span class="grow"></span>${canShare?'<button class="ghost" id="shMore">Share…</button>':''}<button class="yb" id="shCopy">Copy link</button></div>`);
   const inp=$('#shUrl');inp.onfocus=()=>inp.select();
   $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(url);SH2.close();toast('Link copied',{icon:IC.check})}catch(e){inp.focus();inp.select();toast('Press Ctrl+C or Copy to copy the link')}};
-  const m=$('#shMore');if(m)m.onclick=async()=>{try{await navigator.share({title:r.name,text:`My routine “${r.name}” on MyRoutine`,url});SH2.close()}catch(e){}};
+  const m=$('#shMore');if(m)m.onclick=async()=>{try{await navigator.share({title:r.name,text:`My routine “${r.name}” on Kickease`,url});SH2.close()}catch(e){}};
   const st=$('#shStop');if(st)st.onclick=async()=>{const {error}=await sb.from('shared_routines').delete().eq('id',id);if(error){toast('Could not stop sharing. Check your internet.');return}
     delete r.share;save();SH2.close();toast('This link no longer works')}}
 /* opening a shared link: show what's in it first, then add it only if they want */
@@ -386,3 +404,31 @@ async function openSharedRoutine(){const h=location.hash,k='#'+SHARE_KEY+'=',ks=
   $('#shAdd').onclick=()=>{S.routines.push(r);save();closeSheet();render();toast(`Added <b>${esc(r.name)}</b> to your routines`,{icon:IC.check})}}
 addEventListener('load',()=>setTimeout(openSharedRoutine,300));
 addEventListener('hashchange',openSharedRoutine);
+
+/* ---------- press and hold a routine (or right-click on a computer): a small menu next to it.
+   Moving the finger turns it into a drag instead, and the menu goes away. ---------- */
+function dupRoutine(r){const c=JSON.parse(JSON.stringify(r));c.id=nid();delete c.share;c.name=r.name+' (copy)';c.steps.forEach(s=>{const old=s.id;s.id=nid();(c.short||[]).forEach(x=>{if(x.id===old)x.id=s.id})});S.routines.splice(S.routines.indexOf(r)+1,0,c);save();return c}
+let rmPtr='mouse',rmMoved=null,rmStart=null;
+$('#routineList').addEventListener('pointerdown',e=>{rmPtr=e.pointerType;rmMoved=null;rmStart={x:e.clientX,y:e.clientY}},true);
+addEventListener('pointermove',e=>{if(!rmStart||rmMoved)return;if(Math.hypot(e.clientX-rmStart.x,e.clientY-rmStart.y)>10){if(document.querySelector('.rmenu')){rmMoved=true;closeRoutineMenu()}}},{passive:true});
+addEventListener('pointerup',()=>{if(rmMoved===null&&document.querySelector('.rmenu'))rmMoved=false;rmStart=null},true);
+$('#routineList').addEventListener('contextmenu',e=>{const c=e.target.closest('.rcard');if(!c)return;e.preventDefault();if(e.pointerType==='touch'||rmPtr!=='mouse')return;routineMenu(c.dataset.ropen,c,false,e.clientX,e.clientY)});
+function closeRoutineMenu(){const m=document.querySelector('.rmenu');if(!m)return;m.classList.add('out');setTimeout(()=>m.remove(),150)}
+function routineMenu(id,card,held,mx,my){closeRoutineMenu();const r=S.routines.find(x=>x.id===id);if(!r)return;
+  const m=document.createElement('div');m.className='menu rmenu';m.setAttribute('role','menu');
+  m.innerHTML=`<button data-rm="go"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg>Start</button><button data-rm="edit"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit routine</button><button data-rm="share"><svg class="ico" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Share</button><button data-rm="dup"><svg class="ico" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Duplicate</button><button data-rm="arc"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>Archive</button><hr><button data-rm="del" class="danger"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>Delete</button>`;
+  document.body.appendChild(m);
+  /* next to the card: below it if there's room, otherwise above; on a computer, where you right-clicked */
+  const b=card.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight,pad=10;
+  let x=mx!=null?mx:b.right-w,y=my!=null?my:b.bottom+6;if(y+h>innerHeight-pad)y=(my!=null?my:b.top-6)-h;if(y<pad)y=pad;x=Math.max(pad,Math.min(x,innerWidth-w-pad));
+  m.style.left=x+'px';m.style.top=y+'px';
+  m.onclick=e=>{const a=e.target.closest('[data-rm]')?.dataset.rm;if(!a)return;closeRoutineMenu();
+    if(a==='go')startRoutine(r.id);
+    if(a==='edit')editRoutine(r.id);
+    if(a==='share')shareRoutine(r);
+    if(a==='dup'){dupRoutine(r);render();toast(`Duplicated <b>${esc(r.name)}</b>`,{icon:IC.check})}
+    if(a==='arc'){r.archived=true;save();render();toast(`Archived <b>${esc(r.name)}</b>`,{action:'Undo',onAction:()=>{r.archived=false;save();render()}})}
+    if(a==='del'){const at=S.routines.indexOf(r);S.routines=S.routines.filter(x=>x!==r);save();render();toast(`Deleted <b>${esc(r.name)}</b>`,{action:'Undo',onAction:()=>{S.routines.splice(Math.min(at,S.routines.length),0,r);save();render()}})}};
+  setTimeout(()=>{const off=e=>{if(e.target.closest('.rmenu'))return;closeRoutineMenu();removeEventListener('pointerdown',off,true)};addEventListener('pointerdown',off,true)},0)}
+addEventListener('keydown',e=>{if(e.key==='Escape')closeRoutineMenu()});
+addEventListener('scroll',()=>closeRoutineMenu(),{passive:true,capture:true});

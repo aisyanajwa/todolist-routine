@@ -1,11 +1,11 @@
 /* ---------- backup ---------- */
-function doExport(){const name=`MyRoutine-backup-${today()}.json`;
+function doExport(){const name=`Kickease-backup-${today()}.json`;
   try{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
     openSheet(`<h3>Backup downloaded</h3><p class="sub">Saved as <b>${name}</b> in your Downloads. Use "Restore" in Settings to bring it back.</p><div class="act"><span class="grow"></span><button class="yb" id="bOk2">Done</button></div>`);$('#bOk2').onclick=closeSheet}
   catch(e){openSheet(`<h3>Backup</h3><p class="sub">Download didn't work here, so copy this text and keep it somewhere safe.</p><textarea readonly id="bx">${esc(JSON.stringify(S))}</textarea><div class="act"><span class="grow"></span><button class="yb" id="bCopy">Copy</button></div>`);
     $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#bx').value);$('#bCopy').textContent='Copied'}catch(e){$('#bx').select()}}}}
 function doImport(){openSheet(`<h3>Restore</h3><p class="sub">Choose a backup file. Your current data will be replaced.</p><div class="act" style="margin-top:0"><label class="ghost" style="cursor:pointer">Choose backup file<input type="file" id="bFile" accept=".json,application/json,text/plain" hidden></label></div><p class="sub danger" id="bErr"></p><div class="act"><span class="grow"></span><button class="ghost" id="bNo">Cancel</button></div>`);
-  const apply=txt=>{try{const o=migrate(JSON.parse(txt));if(!o||!Array.isArray(o.todos))throw 0;S=o;save();closeSheet();applyUI();applyFbg();setTab(S.tab)}catch(e){$('#bErr').textContent='That file is not a MyRoutine backup.'}};
+  const apply=txt=>{try{const o=migrate(JSON.parse(txt));if(!o||!Array.isArray(o.todos))throw 0;S=o;save();closeSheet();applyUI();applyFbg();setTab(S.tab)}catch(e){$('#bErr').textContent='That file is not a Kickease backup.'}};
   $('#bNo').onclick=closeSheet;$('#bFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>apply(r.result);r.onerror=()=>{$('#bErr').textContent='Could not read that file.'};r.readAsText(f)}}
 
 /* ---------- loop ---------- */
@@ -63,7 +63,7 @@ function sndStopOne(kind){const v=SND.voices[kind];if(!v)return;v.dead=true;dele
   setTimeout(()=>v.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}),400);sndBalance();renderSnd()}
 function sndStop(){sndOn().forEach(k=>{const v=SND.voices[k];v.dead=true;v.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}})});SND.voices={};renderSnd()}
 /* add one sound to the mix (the mix itself isn't remembered) */
-async function sndAdd(kind){try{SND.ctx=SND.ctx||new (window.AudioContext||window.webkitAudioContext)();SND.ctx.resume()}catch(e){return}
+async function sndAdd(kind){track('sound');try{SND.ctx=SND.ctx||new (window.AudioContext||window.webkitAudioContext)();SND.ctx.resume()}catch(e){return}
   if(!SND.master){SND.master=SND.ctx.createGain();SND.master.gain.value=(S.soundVol??SND_CFG.VOL_DEFAULT)/100;SND.master.connect(SND.ctx.destination)}
   const v={nodes:[],out:SND.ctx.createGain(),dead:false},t=SND.ctx.currentTime;SND.voices[kind]=v;v.nodes.push(v.out);v.out.connect(SND.master);
   v.out.gain.setValueAtTime(0,t);v.out.gain.linearRampToValueAtTime(mixLevel(sndOn().length),t+SND_CFG.FADE_IN_S);sndBalance();renderSnd();
@@ -128,11 +128,16 @@ function hideDetails(){const h=S.tdHide||(S.tdHide={});
 $('#todoMore').onclick=e=>{e.stopPropagation();const m=$('#todoMenu');m.hidden=!m.hidden};
 document.addEventListener('click',e=>{if(!e.target.closest('#todoMenu,#todoMore'))$('#todoMenu').hidden=true});
 /* completed tasks stay where they were, ticked; this switch hides them instead (shown by default) */
-const paintDoneMenu=()=>{$('#tmDone').textContent=S.hideDone?'Show completed':'Hide completed';$('#tmClear').hidden=!S.todos.some(x=>x.done&&!x.hideTodo)};
+/* the ⋮ menu fits the view: task settings for Sections / By date / By priority, and one Archive entry that opens
+   the archived sections there, or the archived notes in Notes */
+const paintDoneMenu=()=>{const notes=S.todoView==='lists';$('#tmDone').textContent=S.hideDone?'Show completed':'Hide completed';
+  ['[data-tm=sec]','#tmLite','#tmDone'].forEach(q=>$('#todoMenu').querySelector(q).hidden=notes);$('#tmClear').hidden=notes||!S.todos.some(x=>x.done&&!x.hideTodo);
+  const tA=$('#tmArc');if(notes){const n=S.lists.filter(k=>k.archived).length;tA.hidden=false;tA.textContent=KARCH?'Back to notes':n?`Archived notes (${n})`:'Archived notes'}else{const n=arcCount();tA.hidden=!n;tA.textContent=`Archived sections (${n})`}};
 $('#todoMore').addEventListener('click',paintDoneMenu);
 $('#todoMenu').onclick=e=>{const b=e.target.closest('[data-tm]');if(!b)return;$('#todoMenu').hidden=true;const k=b.dataset.tm;
   if(k==='sec')sectionMenu(null);else if(k==='done'){S.hideDone=!S.hideDone;save();renderTodo();toast(S.hideDone?'Completed tasks hidden.':'Completed tasks show again.')}
   else if(k==='clear'){const n=S.todos.filter(x=>x.done&&!x.hideTodo).length;if(!n)return;const keep=S.todos.slice();S.todos=S.todos.filter(x=>!(x.done&&!x.hideTodo));save();renderTodo();toast(`Cleared ${n} completed task${n>1?'s':''}`,{action:'Undo',onAction:()=>{S.todos=keep;save();renderTodo()}})}
+  else if(k==='arc'){if(S.todoView==='lists'){KARCH=!KARCH;KSEL.clear();renderLists()}else archivedSecs()}
   else hideDetails()};
 applyLite();
 setTimeout(()=>(S.musicLib||[]).forEach(m=>fillMeta(m)),1500);

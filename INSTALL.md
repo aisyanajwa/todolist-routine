@@ -1,4 +1,4 @@
-# Install MyRoutine as an app
+# Install Kickease as an app
 
 Installed, it opens in its own window like a normal app, without the browser bar, and gets an icon on your home screen, desktop or taskbar. Open https://todolist-routine-web.vercel.app/ first.
 

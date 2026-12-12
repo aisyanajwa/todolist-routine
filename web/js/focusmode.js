@@ -99,7 +99,7 @@ async function fmKeepAwake(on){if(on&&S.ui.fmSleep)on=false;try{if(on&&'wakeLock
 document.addEventListener('visibilitychange',()=>{if(fmOpen()&&document.visibilityState==='visible')fmKeepAwake(true)});
 /* full screen hides the phone's top and bottom bars; needs a tap, so it also tries again on the first tap inside */
 const fmFull=()=>{const d=document.documentElement;if(document.fullscreenElement||!d.requestFullscreen)return;d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})};
-function openFM(){const e=fmBuild();if(fmOpen())return;if(S.tab!=='focus')setTab('focus');fmBgSync();fmFull();fmPaintAwake();
+function openFM(){track('fmode');const e=fmBuild();if(fmOpen())return;if(S.tab!=='focus')setTab('focus');fmBgSync();fmFull();fmPaintAwake();
   histPush();e.classList.add('show');document.body.classList.add('noscroll');fmPaint();fmWake();clearInterval(fmT);fmT=setInterval(fmPaint,1000);fmKeepAwake(true);
   setTimeout(()=>$('#fmHint')?.classList.add('gone'),FM_IDLE_MS)}
 function closeFM(){const e=fmEl();if(!fmOpen())return;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});setBarColour('');fmMusicHomeIfClosed(true);e.classList.remove('show','ui');document.body.classList.remove('noscroll');clearInterval(fmT);clearTimeout(fmIdle);fmKeepAwake(false);

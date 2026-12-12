@@ -3,7 +3,7 @@ const monday=s=>{const d=pd(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k)
 const H=48;
 function itemsOn(day){const out=[],gids=new Set([...S.events,...S.todos].map(x=>x.gid).filter(Boolean));
   S.events.filter(e=>occursOn(e,day)).forEach(e=>out.push({k:'ev',id:e.rep?e.id+'~'+day:e.id,rep:!!e.rep,title:e.title,allDay:e.allDay,start:e.allDay?0:toMin(e.start),end:e.allDay?0:toMin(e.end),color:e.color||'#3b74f0'}));
-  S.todos.filter(t=>t.date===day||t.rep&&!t.done&&occursOn(t,day)).forEach(t=>{const c=cat(t.cat).color;if(t.time){const s=toMin(t.time);out.push({k:'task',id:t.id,title:t.title,start:s,end:Math.min(1440,s+(t.dur||30)),color:c,done:t.done})}else out.push({k:'task',id:t.id,title:t.title,allDay:true,color:c,done:t.done})});
+  S.todos.filter(t=>liveT(t)&&(t.date===day||t.rep&&!t.done&&occursOn(t,day))).forEach(t=>{const c=cat(t.cat).color;if(t.time){const s=toMin(t.time);out.push({k:'task',id:t.id,title:t.title,start:s,end:Math.min(1440,s+(t.dur||30)),color:c,done:t.done})}else out.push({k:'task',id:t.id,title:t.title,allDay:true,color:c,done:t.done})});
   S.routines.filter(r=>r.time&&routineOn(r,day)).forEach(r=>{const s=toMin(r.time);out.push({k:'rt',id:r.id,title:r.name,start:s,end:Math.min(1440,s+Math.max(15,Math.ceil(rTotal(r)/60))),color:'var(--y)'})});
   S.acts.filter(a=>a.time&&routineOn(a,day)).forEach(a=>{const s=toMin(a.time);out.push({k:'act',id:a.id,title:a.name,start:s,end:Math.min(1440,s+Math.max(15,Math.ceil(a.sec/60))),color:'var(--y)'})});
   if(S.showFocus)S.logs.filter(l=>l.day===day).forEach(l=>{const s=new Date(l.start),e=new Date(l.end);const st=s.getHours()*60+s.getMinutes();out.push({k:'fx',id:l.id,title:l.title,sub:l.subj,start:st,end:Math.max(st+10,ymd(e)===day?e.getHours()*60+e.getMinutes():1440),color:l.color})});
@@ -171,7 +171,7 @@ function editEvent(ev,g,preset,occ){
   $('#eOk').onclick=()=>{d.title=$('#eTitle').value.trim();if(!d.title){$('#eTitle').focus();return}d.date=$('#eDate').value||today();d.allDay=$('#eAll').checked;d.start=$('#eStart').value||'09:00';d.end=$('#eEnd').value||'10:00';if(!d.allDay&&toMin(d.end)<=toMin(d.start))d.end=fromMin(Math.min(1439,toMin(d.start)+60));
     if(g){const gi=gEvents.find(x=>x.gid===g.gid);if(gi)Object.assign(gi,{title:d.title,date:d.date,allDay:d.allDay,start:toMin(d.start),end:toMin(d.end)});closeSheet();render();gPushEvent(d);return}
     const all=()=>{if(ev&&ev.rep&&occ&&d.date===occ)d.date=ev.date;/* keep the series start when only the times changed */
-      let obj;const i=S.events.findIndex(x=>x.id===d.id);if(i<0){obj=d;S.events.push(obj)}else{Object.assign(S.events[i],d);obj=S.events[i]}save();closeSheet();render();gPushEvent(obj)};
+      let obj;const i=S.events.findIndex(x=>x.id===d.id);if(i<0){obj=d;S.events.push(obj);track('event')}else{Object.assign(S.events[i],d);obj=S.events[i]}save();closeSheet();render();gPushEvent(obj)};
     const one=()=>{const o=S.events.find(x=>x.id===ev.id);(o.skip=o.skip||[]).push(occ);const solo={...d,id:nid(),gid:'',rep:null,skip:[]};S.events.push(solo);save();closeSheet();render();gPushEvent(o);gPushEvent(solo)};
     askScope('Save',one,all)}}
 

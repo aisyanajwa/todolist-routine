@@ -13,30 +13,32 @@ const nowRef=r=>r.paused?r.pausedAt:Date.now();
 /* time on the current session's clock: stopwatch time (all parts before pauses) or pomodoro time left */
 const sessEl=r=>(r.acc||0)+runEl();
 const sessClock=r=>F().mode==='pomo'?clock((r.phase==='break'?brkMs():pomoMs())-(nowRef(r)-r.phaseAt)):clock(sessEl(r));
+const FOCUS_LOG_DAYS=90;/* single focus sessions are kept this long; totals stay in Progress and the recap */
 function logSeg(end){const r=F().run;if(!r||r.phase==='break'||r.paused)return;const[s,it]=findItem(r.sid,r.iid);const ms=end-r.seg;if(ms<5000)return;logActivity('focus',ms);
-  S.logs.push({id:nid(),sid:r.sid,iid:r.iid,title:it?.title||s?.name||'',subj:s?.name||'',color:s?.color||'#3b74f0',start:r.seg,end,day:ymd(new Date(r.seg))});if(it)it.spent=(it.spent||0)+ms;
-  const cut=Date.now()-60*864e5;S.logs=S.logs.filter(l=>l.end>cut)}
+  const lg={id:nid(),sid:r.sid,iid:r.iid,title:it?.title||s?.name||'',subj:s?.name||'',color:s?.color||'#3b74f0',start:r.seg,end,day:ymd(new Date(r.seg)),mode:F().mode==='pomo'?'pomo':'stop'};S.logs.push(lg);if(typeof recAdd==='function')recAdd(lg);if(it)it.spent=(it.spent||0)+ms;
+  const cut=Date.now()-FOCUS_LOG_DAYS*864e5;S.logs=S.logs.filter(l=>l.end>cut)}
 function startItem(sid,iid){const r=F().run;if(r&&r.sid===sid&&r.iid===iid&&r.paused){resumeFocus();return}if(r&&r.sid===sid&&r.iid===iid&&r.phase!=='break'){stopFocus();return}
   if(r)stopFocus(true);const[,it]=findItem(sid,iid);if(iid&&!it)return;if(it&&(it.state==='done'||it.state==='todo'))it.state='prog';
-  F().run={sid,iid,seg:Date.now(),phase:F().mode==='pomo'?'focus':'free',phaseAt:Date.now()};chime(660);save();render()}
+  F().run={sid,iid,seg:Date.now(),phase:F().mode==='pomo'?'focus':'free',phaseAt:Date.now()};track('focus');track(F().mode==='pomo'?'pomo':'stop');if(F().mode==='pomo')track('pl'+pomoCfg().focus);/* which Pomodoro length, for the recap */chime(660);save();render()}
 /* pause: the time so far is saved, and nothing counts (subject or total) until you resume */
 function pauseFocus(){const r=F().run;if(!r||r.paused)return;const now=Date.now();if(r.phase!=='break')r.acc=(r.acc||0)+(now-r.seg);logSeg(now);r.paused=true;r.pausedAt=now;chime(520);save();render()}
 function resumeFocus(){const r=F().run;if(!r||!r.paused)return;const now=Date.now();r.phaseAt+=now-r.pausedAt;r.seg=now;r.paused=false;delete r.pausedAt;chime(660);save();render()}
 const togglePause=()=>{const r=F().run;if(!r)return;r.paused?resumeFocus():pauseFocus()};
 function stopFocus(quiet){const r=F().run;if(!r)return;logSeg(Date.now());F().run=null;if(!quiet)chime(520);save();render()}
 function focusTick(){const r=F().run;if(r?.paused&&Date.now()-r.pausedAt>PAUSE_LIMIT_MS){stopFocus(true);toast('Your paused focus session ended after an hour. The time before the pause is saved.');return}
-  if(!r||r.paused||F().mode!=='pomo')return;const el=Date.now()-r.phaseAt;
-  if(r.phase==='focus'&&el>=pomoMs()){logSeg(r.phaseAt+pomoMs());r.phase='break';r.phaseAt=r.phaseAt+pomoMs();chime(880);say(`Time for a ${pomoCfg().brk} minute break`);save();render()}
-  else if(r.phase==='break'&&el>=brkMs()){r.phase='focus';r.phaseAt=r.phaseAt+brkMs();r.seg=r.phaseAt;chime(660);say('Break is over. Back to it');save();render()}}
+  if(!r||r.paused||F().mode!=='pomo'){if(typeof cdKey!=='undefined'&&cdKey)stopCountdown();return}const el=Date.now()-r.phaseAt;
+  const left=(r.phase==='focus'?pomoMs():brkMs())-el,key=r.phase+r.phaseAt;if(left>0&&left<=COUNTDOWN_MS+300)countdownBeeps(left,key);
+  if(r.phase==='focus'&&el>=pomoMs()){logSeg(r.phaseAt+pomoMs());r.phase='break';r.phaseAt=r.phaseAt+pomoMs();if(cdKey!==key)endTone();cdKey='';setTimeout(()=>say(`Time for a ${pomoCfg().brk} minute break`),CD.END*1000);save();render()}
+  else if(r.phase==='break'&&el>=brkMs()){r.phase='focus';r.phaseAt=r.phaseAt+brkMs();r.seg=r.phaseAt;if(cdKey!==key)endTone();cdKey='';setTimeout(()=>say('Break is over. Back to it'),CD.END*1000);save();render()}}
 const dayTotal=day=>S.logs.filter(l=>l.day===day).reduce((a,l)=>a+l.end-l.start,0)+(day===today()?runEl():0);
 const stTxt=sid=>hms(subjTotal(sid));
 const subjTotal=sid=>S.logs.filter(l=>l.day===today()&&l.sid===sid).reduce((a,l)=>a+l.end-l.start,0)+(F().run?.sid===sid?runEl():0);
 function focusItemLi(s,i,r,inToday){const run=r&&r.sid===s.id&&r.iid===i.id&&r.phase!=='break';const cls=run?'run':i.state==='done'?'dn':i.state==='half'?'half':i.state==='prog'||i.spent?'prog':'';
-    return `<li data-id="${i.id}" class="${run?'running':''} ${i.state==='done'?'dn':''}"><button class="sq ${cls}" data-go="${s.id}|${i.id}" aria-label="${run?'Stop':'Start'} ${esc(i.title)}"></button><button class="it" data-dragok data-go="${s.id}|${i.id}"><span class="nm">${esc(i.title)}</span>${(()=>{const sp=i.spent||run?`<span class="sp" ${run?'data-live="1"':''}>${mss((i.spent||0)+(run?runEl():0))}</span>`:'';const es=i.est?`<span class="es">${sp?'/ ':'Est '}${short(i.est*60000)}</span>`:'';const tt=today();const du=i.due&&!(inToday&&i.due===tt)?`<span class="du ${i.due<tt&&i.state!=='done'?'late':i.due===tt?'tod':''}">${dLabel(i.due)}</span>`:'';return sp||es||du?`<span class="im">${sp}${es}${du}</span>`:''})()}</button><button class="more" data-imore="${s.id}|${i.id}" aria-label="Status">${IC.more}</button></li>`}
-function renderFocus(){const t=today(),r=F().run;$('#fSub').textContent=r?`${S.subjects.length} subjects · ${short(dayTotal(t))} today`:`${short(dayTotal(t))} today · Tap a subject or subtask to start`;
+    return `<li data-id="${i.id}" class="${run?'running':''} ${i.state==='done'?'dn':''}"><button class="sq ${cls}" data-idone="${s.id}|${i.id}" aria-label="${i.state==='done'?'Mark not done':'Mark done'}: ${esc(i.title)}">${i.state==='done'?IC.check:''}</button><button class="it" data-dragok data-go="${s.id}|${i.id}"><span class="nm">${esc(i.title)}</span>${(()=>{const sp=i.spent||run?`<span class="sp" ${run?'data-live="1"':''}>${mss((i.spent||0)+(run?runEl():0))}</span>`:'';const es=i.est?`<span class="es">${sp?'/ ':'Est '}${short(i.est*60000)}</span>`:'';const tt=today();const du=i.due&&!(inToday&&i.due===tt)?`<span class="du ${i.due<tt&&i.state!=='done'?'late':i.due===tt?'tod':''}">${dLabel(i.due)}</span>`:'';return sp||es||du?`<span class="im">${sp}${es}${du}</span>`:''})()}</button><button class="more" data-imore="${s.id}|${i.id}" aria-label="Status">${IC.more}</button></li>`}
+function renderFocus(){const t=today(),r=F().run;$('#fSub').textContent=r?`${S.subjects.length} subjects · ${short(dayTotal(t))} today`:`${short(dayTotal(t))} today · Tap ▶ or a subtask to start`;
   document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===F().mode));paintPomoBtn();
   S.subjects.forEach(s=>s.items.forEach(i=>{if(i.state==='done'&&i.doneDay&&i.doneDay<t)i.hidden=true}));
-  const cards=S.subjects.map(s=>{const items=s.items.filter(i=>!i.hidden);return `<div class="subj ${r&&r.sid===s.id&&!r.iid&&r.phase!=='break'?'srun':''}" data-sid="${s.id}"><div class="shead"><button class="sbtn" data-dragok data-go="${s.id}|" aria-label="Start ${esc(s.name)}"><span class="sicon" style="background:${esc(s.color)}"></span><h3>${esc(s.name)}</h3></button><span class="st" data-st="${s.id}">${stTxt(s.id)}</span><button class="tg ${S.fcol?.[s.id]?'shut':''}" data-fcol="${s.id}" aria-label="${S.fcol?.[s.id]?'Show subtasks':'Hide subtasks'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-smore="${s.id}" aria-label="Subject options">${IC.more}</button></div>
+  const cards=S.subjects.map(s=>{const items=s.items.filter(i=>!i.hidden);return `<div class="subj ${r&&r.sid===s.id&&!r.iid&&r.phase!=='break'?'srun':''}" data-sid="${s.id}"><div class="shead"><button class="sbtn" data-dragok data-fcol="${s.id}" aria-label="${S.fcol?.[s.id]?'Show':'Hide'} subtasks of ${esc(s.name)}"><span class="sicon" style="background:${esc(s.color)}"></span><h3>${esc(s.name)}</h3></button>${(()=>{const on=r&&r.sid===s.id&&!r.iid&&r.phase!=='break'&&!r.paused;/* the time and ▶ are one button: tapping either starts or stops; tapping the name folds */return `<button class="splay ${on?'on':''}" data-go="${s.id}|" aria-label="${on?'Stop':'Start'} ${esc(s.name)}"><span class="st" data-st="${s.id}">${stTxt(s.id)}</span><span class="pi">${on?'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24"><path d="M9 7v10l8-5z" fill="currentColor"/></svg>'}</span></button>`})()}<button class="tg ${S.fcol?.[s.id]?'shut':''}" data-fcol="${s.id}" aria-label="${S.fcol?.[s.id]?'Show subtasks':'Hide subtasks'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-smore="${s.id}" aria-label="Subject options">${IC.more}</button></div>
   ${S.fcol?.[s.id]?(items.some(i=>r&&r.iid===i.id)?`<p class="sub" style="padding:0 0 8px 22px;margin:0">Running: ${esc(items.find(i=>r&&r.iid===i.id).title)}</p>`:''):`<ul class="items">${items.map(i=>focusItemLi(s,i,r)).join('')}</ul>
   <div class="additem"><input placeholder="+ New subtask" data-add="${s.id}" aria-label="New subtask for ${esc(s.name)}" autocomplete="off"><div class="qchips" data-qc="${s.id}"></div></div>`}</div>`});
   /* on a computer: two columns that stack on their own, so there are no empty gaps and a card only moves its own column */
@@ -75,7 +77,7 @@ $('#logPrev').onclick=()=>logGo(-1);$('#logNext').onclick=()=>logGo(1);
   L.addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null;y0=e.touches[0]?.clientY||0},{passive:true});
   L.addEventListener('touchend',e=>{if(x0===null)return;const c=e.changedTouches[0],dx=c.clientX-x0,dy=c.clientY-y0;x0=null;if(Math.abs(dx)>SWIPE_MIN&&Math.abs(dx)>Math.abs(dy)*SWIPE_RATIO)logGo(dx<0?1:-1)},{passive:true})}
 function logHistory(){const by=new Map();S.logs.forEach(l=>{const x=by.get(l.day)||{n:0,ms:0};x.n++;x.ms+=l.end-l.start;by.set(l.day,x)});const days=[...by.keys()].sort().reverse();
-  openSheet(`<h3>Focus history</h3><p class="sub shint">Logs are kept for 60 days. Tap a day to see its sessions.</p>${days.length?`<ul class="log hist">${days.map(d=>`<li><button class="hrow" data-hday="${d}"><span class="h">${esc(dLabel(d))}</span><span class="sub">${by.get(d).n} session${by.get(d).n>1?'s':''}</span><span class="d">${short(by.get(d).ms)}</span></button></li>`).join('')}</ul>`:'<p class="note">No focus sessions yet.</p>'}<div class="act"><span class="grow"></span><button class="yb" id="lhOk">Done</button></div>`);
+  openSheet(`<h3>Focus history</h3><p class="sub shint">Logs are kept for 3 months. Tap a day to see its sessions.</p>${days.length?`<ul class="log hist">${days.map(d=>`<li><button class="hrow" data-hday="${d}"><span class="h">${esc(dLabel(d))}</span><span class="sub">${by.get(d).n} session${by.get(d).n>1?'s':''}</span><span class="d">${short(by.get(d).ms)}</span></button></li>`).join('')}</ul>`:'<p class="note">No focus sessions yet.</p>'}<div class="act"><span class="grow"></span><button class="yb" id="lhOk">Done</button></div>`);
   sheet.querySelectorAll('[data-hday]').forEach(b=>b.onclick=()=>{LD=b.dataset.hday;closeSheet();renderLog();$('#logTitle').scrollIntoView({block:'center',behavior:'smooth'})});$('#lhOk').onclick=closeSheet}
 $('#logHist').onclick=logHistory;
 function tickFocus(){const r=F().run,tot=hms(dayTotal(today())),showT=F().show==='timer',pomo=F().mode==='pomo';
@@ -118,6 +120,7 @@ function pomoSheet(){const c=pomoCfg();const st=(id,lab,v,[lo,hi])=>`<div class=
   $('#pOk').onclick=()=>{S.pomo={focus:clamp('pFoc',$('#pFoc').value),brk:clamp('pBrk',$('#pBrk').value)};save();closeSheet();render();if(typeof fmPaint==='function'&&fmOpen())fmPaint()}}
 $('#subjList').addEventListener('click',e=>{if(e.target.closest('[data-snew]')){subjMenu(null);return}const fc=e.target.closest('[data-fcol]');if(fc){foldSubj(fc.dataset.fcol);return}const g=e.target.closest('[data-go]'),im=e.target.closest('[data-imore]'),sm=e.target.closest('[data-smore]');
   if(g){const[s,i]=g.dataset.go.split('|');startItem(s,i)}
+  const dn=e.target.closest('[data-idone]');if(dn){const[sid,iid]=dn.dataset.idone.split('|');toggleDoneItem(sid,iid)}
   if(im){const[sid,iid]=im.dataset.imore.split('|');itemMenu(sid,iid)}
   if(sm)subjMenu(sm.dataset.smore)});
 const QD={};const qd=sid=>QD[sid]||(QD[sid]={due:today(),est:0});
@@ -253,3 +256,9 @@ $('#fBg').onclick=()=>bgSheet(false,'fbg');$('#fFull').onclick=()=>openFM();
 
 /* switching between phone and computer width redraws the subject columns */
 matchMedia('(min-width:1024px)').addEventListener?.('change',()=>{if(S.tab==='focus')renderFocus()});
+
+/* the box in front of a subtask ticks it done (or back); tapping its name starts or stops its timer */
+function toggleDoneItem(sid,iid){const[s,it]=findItem(sid,iid);if(!it)return;const done=it.state!=='done',r=F().run;
+  if(done&&r&&r.sid===sid&&r.iid===iid)stopFocus(true);
+  it.state=done?'done':it.spent?'prog':'';it.doneDay=done?today():'';it.hidden=false;if(done)chime(990);logActivity('task',done?1:-1);save();render();
+  if(done)toast(`Done: <b>${esc(it.title)}</b>`,{icon:IC.check,action:'Undo',onAction:()=>toggleDoneItem(sid,iid)})}

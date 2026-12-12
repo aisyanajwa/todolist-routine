@@ -1,14 +1,14 @@
-# MyRoutine
+# Kickease
 
 Routines, to-do, focus timer and calendar in one app. Built this for my AuDHD.
 
-Still under development, a project for my personal use. If you want to try it, email your Gmail address to najwa2484@gmail.com and I'll add you as a tester (login only works for added accounts). You can also use it without an account, your data then stays on that device.
+Still under development, a project for my personal use. If you want to try it, email your Gmail address to najwa2484@gmail.com and I'll add you as a tester (login only works for added accounts). You can also use it without an account; your data then stays on that device.
 
 **Link:** https://todolist-routine-web.vercel.app/
 
 ## Install it as an app
 
-If you want it on your home screen, desktop or taskbar like a normal app, Follow [how to install it](INSTALL.md) for iPhone, Android and laptop or desktop.
+If you want it on your home screen, desktop or taskbar like a normal app, follow [how to install it](INSTALL.md) for iPhone, Android and laptop or desktop.
 
 ## Features
 
@@ -32,6 +32,8 @@ If you want it on your home screen, desktop or taskbar like a normal app, Follow
 - **Activities**: one timed step (like laundry) to play alone, schedule, or add to a routine
 - **Categories** (self-care, exercise, ...) to filter routines and activities
 - Saved steps, drag to reorder, duplicate and archive
+- On a phone, editing a routine opens full screen with **✕** and **Save** always at the top; on a computer it's a window
+- **Press and hold a routine** (right-click on a computer) for a menu: Start, Edit, Share, Duplicate, Archive, Delete (with Undo). Keep holding and move your finger to drag it to a new place instead
 - **Share a routine** (⋮ > Share): get a short link to send to anyone (signed in; otherwise a longer link that works the same). Opening it shows the routine's steps first, then **Add to my routines** adds their own copy. They don't need an account. The link holds the routine as it was when you shared it; share again for a newer version, or **Stop sharing** to turn the link off. Your progress and history stay private
 
 ### To-do
@@ -41,23 +43,29 @@ If you want it on your home screen, desktop or taskbar like a normal app, Follow
 - Tasks made from the calendar stay calendar-only unless you turn on "Show in To-do list"
 - **Hide details**: choose what shows under each task (date, priority, section, duration, Google Calendar mark)
 - Completed tasks stay where they were, ticked and crossed out. **Hide completed** in the ⋮ menu hides them; **Clear completed** removes them (with Undo)
+- **Archive a section** (its ⋮ menu) when a project is over, like Magang after the internship. The section and its tasks disappear from To-do, Today and Calendar without being deleted; **Archived sections** (under the list, or in ⋮) brings them back or deletes them for good
 
 ### Notes
 Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a laptop it has its own item in the sidebar.
 - Two kinds: free-text **notes**, and **lists** you tick off (books to read, anime to watch). Turn a note into a list or back
-- Coloured cards in a two-column grid, opened full screen with a big title
+- Cards in a two-column grid (more on a wide screen). On a phone a note opens full screen; on a computer it opens as a window over the page (click outside or **Close**)
 - Ticked items move to a folded "ticked items" part
-- Pin and colour each note
+- Pin each note, and give it a background in Google Keep's colours (each has a light and a dark shade for the theme)
+- **Search** your notes, and **sort** by your own order (default), date modified or date created
+- **Press and hold a note** to select it (tap others to add more; on a computer use the tick in its corner). A bar at the top lets you pin, change the colour, make a copy or delete (with Undo)
+- Hold a note and drag it to move it (in your own order)
+- **Archive** notes you don't need now (from the selection bar or the note's ⋮), with Undo. They wait in **⋮ > Archived notes** until you unarchive them, and search looks through them too
 - Reorder items with the reorder button, and delete an item from its ⋮ menu (with Undo)
 - No dates, so they stay out of Today, Calendar and Progress
 
 ### Focus
 - Subjects split into subtasks with estimated time, deadline and status (not done, half-done, done)
-- Tap a subject or subtask to start. **Stopwatch** or **Pomodoro** (25/5 to start; tap Pomodoro again to set your own focus and break lengths, or pick 50/10 or 90/15)
+- Start a subject with the small ▶ next to its time, or tap a subtask's name to time that subtask. Tapping a subject's name folds or opens its subtasks. Tick the box in front of a subtask to mark it done (with Undo). **Stopwatch** or **Pomodoro** (25/5 to start; tap Pomodoro again to set your own focus and break lengths, or pick 50/10 or 90/15)
+- Before a Pomodoro focus or break ends: a soft beep each second for the last 3 seconds, then a longer note at zero. Music gets quieter for a moment, then the voice says what's next
 - **Pause** a session: subject time and the day's total stop until you resume (a forgotten pause ends by itself after an hour)
 - Show the day's total or the current timer as the big number, with today's total above it
 - Time spent on each subtask in minutes and seconds (for example 7m 12s)
-- Focus log for any day (arrows, swipe, or History for the last 60 days). Folded by default, tap to show it
+- Focus log for any day (arrows, swipe, or History for the last 3 months). Folded by default, tap to show it
 - Timer background (pick, preview, then Save or Cancel):
   - Gradients: Dusk by default, plus Sunset, Berry, Forest, Night, Peach, Teal, Graphite, Cream, Ivory, Sage, Lagoon and Ocean
   - 12 wallpaper photos (rain window, forest light, night sky, aurora, calm lake, Fuji sunrise and more)
@@ -89,8 +97,13 @@ Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a lapto
 - Show focus sessions on the calendar
 
 ### Progress
-- **Streak** in the top bar: a day counts when you finish a task, a routine step or a minute of focus. A small note shows on the first open of the day
+- **Streak** in the top bar: a day counts when you open the app. On the first open of a new day a small pop-up shows it going up (4 → 5) and then flies into the flame
 - A missed day can be restored within 48 hours, once a week
+- Daily activity is kept for 10 years, single focus sessions for 3 months. Your current streak, your longest streak and every recap are kept for good
+- **Recap**: a short story of your month, ready on its last day (and your year on 31 December). Swipe or tap through slides with your focus time, top subjects, Pomodoro vs Stopwatch, best day and focus hours, tasks and routines, the features you used most, and your longest streak, each compared with the month (or year) before. Every slide has a **Share** button that saves it as a story-sized picture (1080×1920) or opens the phone's share sheet; the last slide shares a summary card
+  - Unlocks once you've used the app on 7 days in that month (30 days for a year); Progress shows how close you are
+  - A new recap is highlighted at the top of Progress until the 14th of the next month (a year recap until 14 January), then it moves to **Past recaps** (a small link on the Recaps card), grouped by year
+  - A one-time intro explains it, and a small note says when a new recap is ready
 - **Week**, **Month** and **Year** views (things done or focus time), with arrows to go back to earlier weeks, months or years:
   - Week: a bar for each day
   - Month: a calendar where darker days mean more done
@@ -101,7 +114,6 @@ Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a lapto
 
 ### On a laptop or desktop
 - The tabs move to a sidebar on the left, every page uses the full width with its title in the same place, and pop-ups open as centred windows
-- Notes (free-text notes and tick-off lists) has its own item in the sidebar. On a phone, Notes stays inside To-do
 - Account and Settings sit at the bottom of the sidebar, below a line
 - Press Enter in a form (a task, subject, event, …) to save it, like a normal website. Shift+Enter or a field that already uses Enter (like adding a step) works as before
 - To-do as a board, like Todoist:
@@ -144,4 +156,4 @@ Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a lapto
 - **YouTube IFrame API and Spotify iFrame API**: music player
 - **Vercel**: web hosting
 
-Sounds are from Pixabay (see `web/sounds/README.md`) and wallpaper photos from Unsplash. App inspired by Routinery, Todoist and YPT.
+Sounds are from Pixabay (see `web/sounds/README.md`) and wallpaper photos from Unsplash. Recap pictures use html2canvas (MIT, in `web/js/vendor`). App inspired by Routinery, Todoist and YPT.

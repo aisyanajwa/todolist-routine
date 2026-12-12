@@ -69,7 +69,7 @@ const DECKS=new Set();
 class MusicDeck{
   /* el: {now, frame, ctl} containers; get/set: read and store the current link for this place */
   constructor(el,{get,set}){this.el=el;this.get=get;this.set=set;this.url='';this.yt=null;this.sp=null;this.duck=1;this.token=0;this.spPos=0;this.spDur=0;DECKS.add(this)}
-  load(url,{autoplay=false}={}){if(url===this.url){this.paint();return}
+  load(url,{autoplay=false}={}){if(autoplay&&url&&url!==this.url)track('music');if(url===this.url){this.paint();return}
     this.teardown();this.url=url;this.failed=false;const src=url&&mSource(url),tok=++this.token,frame=this.el.frame;
     if(!url){frame.innerHTML='';this.paint();return}
     if(!src||!playsHere(url)){frame.innerHTML=`<div class="mout"><a class="yb" href="${esc(url)}" target="_blank" rel="noopener">${openLabel(url)}</a>${infoBtn('moutInfo'+tok,'Why it opens outside')}<p class="note infot" id="moutInfo${tok}" hidden>${src?.type==='sp'?'On phones Spotify only plays 30-second previews inside other apps.':'This kind of link can\'t play inside the app.'}</p></div>`;this.paint();return}

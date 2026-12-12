@@ -8,27 +8,27 @@ function taskRow(x,showSec,noPrio,o={}){const t=today(),c=cat(x.cat),late=x.date
 function paintTodoHead(){const page=S.todoView==='lists'&&isDesk(),v=$('#v-todo');v.classList.toggle('listpage',page);
   v.querySelector('header h1').textContent=page?'Notes':'To-do';$('#addTodo').lastChild.textContent=page?'New':'Task';$('#addTodo').setAttribute('aria-label',page?'New note or list':'New task')}
 matchMedia('(min-width:1024px)').addEventListener?.('change',()=>{if(S.tab==='todo')renderTodo()});
-function renderTodo(){paintTodoHead();$('#todoList').dataset.v=S.todoView;
+function renderTodo(){paintTodoHead();$('#todoList').dataset.v=S.todoView;if(S.todoView!=='lists'&&typeof paintSelK==='function'&&document.getElementById('kSelBar')){KSEL.clear();paintSelK()}
   const t=today(),V=S.todoView;
   document.querySelectorAll('#todoView button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));
   if(V==='lists'){renderLists();return}
-  const open=S.todos.filter(x=>!x.done&&!x.hideTodo),late=open.filter(x=>x.date&&x.date<t).length;
+  const open=S.todos.filter(x=>liveT(x)&&!x.done&&!x.hideTodo),late=open.filter(x=>x.date&&x.date<t).length;
   /* what each group shows: open tasks, plus completed ones in their place unless hidden */
-  const shown=S.todos.filter(x=>!x.hideTodo&&(!x.done||!S.hideDone));
+  const shown=S.todos.filter(x=>liveT(x)&&!x.hideTodo&&(!x.done||!S.hideDone));
   $('#tSub').textContent=`${open.length} open${late?` · ${late} overdue`:''}`;
   const chips=$('#catChips');
   if(V==='sections'){chips.style.display='none'}else{chips.style.display='flex';const f=S.filter;
-    chips.innerHTML=[`<button class="pill ${f==='all'?'on':''}" data-f="all">All</button>`,...S.cats.map(c=>`<button class="pill ${f===c.id?'on':''}" data-f="${c.id}"><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`)].join('')}
+    chips.innerHTML=[`<button class="pill ${f==='all'?'on':''}" data-f="all">All</button>`,...liveCats().map(c=>`<button class="pill ${f===c.id?'on':''}" data-f="${c.id}"><span class="cdot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`)].join('')}
   /* on a computer every group is a column of a board you can scroll sideways, like Todoist */
   const board=isDesk();$('#todoList').dataset.board=board?'1':'';
   let h='';
   if(V==='sections'){
-    const secHtml=S.cats.map(c=>{const items=shown.filter(x=>x.cat===c.id),nOpen=items.filter(x=>!x.done).length;const col=S.collapsed[c.id];
+    const live=liveCats(),secHtml=live.map(c=>{const items=shown.filter(x=>x.cat===c.id),nOpen=items.filter(x=>!x.done).length;const col=S.collapsed[c.id];
       return `<div class="secw" data-cat="${c.id}"><div class="grp"><span class="sdot" style="background:${esc(c.color)}"></span><h2>${esc(c.name)}</h2><span class="c">${nOpen}</span><span class="sp"></span><button class="tg" data-addsec="${c.id}" aria-label="Add task to ${esc(c.name)}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M12 5v14M5 12h14"/></svg></button><button class="tg ${col?'shut':''}" data-col="${c.id}" aria-label="${col?'Expand':'Collapse'}"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.4"><path d="M6 9l6 6 6-6"/></svg></button><button class="more" data-sec="${c.id}" aria-label="Section options">${IC.more}</button></div>
       ${col?'':`<div class="tlist" data-cat="${c.id}">${items.map(x=>taskRow(x,false)).join('')}</div>${board?`<button class="badt" data-addsec="${c.id}">${PLUS_C}<span>Add task</span></button>`:items.length?'':`<button class="empty2" data-addsec="${c.id}">No tasks yet · tap + to add</button>`}`}</div>`});
     /* between two columns: hover shows a line with "Add section", click names a new section right there (like Todoist) */
     const gap=i=>`<button class="badd" data-addat="${i}" aria-label="Add a section here"><span>Add section</span></button>`;
-    h=board?`<div class="board">${secHtml.map((x,i)=>(i?gap(i):'')+x).join('')}<button class="bnew" id="newSec">+ New section</button></div>`:secHtml.join('')+`<div style="margin-top:14px"><button class="ghost" id="newSec">+ New section</button></div>`;
+    h=board?`<div class="board">${secHtml.map((x,i)=>(i?gap(S.cats.indexOf(live[i])):'')+x).join('')}<button class="bnew" id="newSec">+ New section</button>${arcCount()?`<button class="bnew" id="arcSecs">Archived (${arcCount()})</button>`:''}</div>`:secHtml.join('')+`<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="newSec">+ New section</button>${arcCount()?`<button class="ghost" id="arcSecs">Archived sections (${arcCount()})</button>`:''}</div>`;
   }else{
     /* a completed task with a past date shows under Today if it was done today, otherwise only in Sections and By priority */
     const list=shown.filter(x=>(S.filter==='all'||x.cat===S.filter)&&!(V==='timeline'&&x.done&&x.date&&x.date<t&&x.doneAt!==t));
@@ -65,17 +65,17 @@ function sectionMenu(id,after){const s=S.cats.find(x=>x.id===id);const isNew=!s;
   const target=after?SH2:SH;
   target.open(`<h3>${isNew?'New section':'Edit section'}</h3><label class="fld">Name<input id="cName" value="${esc(d.name)}" placeholder="e.g. Side project" data-focus></label>
   <div class="fld">Colour<div style="display:flex;gap:8px;flex-wrap:wrap">${PAL.map(c=>`<button data-c="${c}" aria-label="Colour ${c}" style="width:40px;height:40px;border-radius:12px;background:${c};outline:${c===d.color?'3px solid var(--ink)':'0'};outline-offset:2px"></button>`).join('')}</div></div>
-  ${isNew?'':`<div class="act"><button class="ghost" id="cUp">Move up</button><button class="ghost" id="cDown">Move down</button></div>`}
+  ${isNew?'':`<div class="act secacts"><button class="ghost" id="cUp">Move up</button><button class="ghost" id="cDown">Move down</button><button class="ghost" id="cArc">Archive</button></div>`}
   <div class="act">${isNew?'':`<button class="ghost danger" id="cDel">Delete${n?` (+${n} tasks)`:''}</button>`}<span class="grow"></span><button class="yb" id="cOk">Save</button></div>`);
   const root=after?sheet2:sheet;
   root.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{d.color=b.dataset.c;root.querySelectorAll('[data-c]').forEach(x=>x.style.outline=x===b?'3px solid var(--ink)':'0')});
   const mv=k=>{const i=S.cats.findIndex(x=>x.id===id),j=i+k;if(j<0||j>=S.cats.length)return;[S.cats[i],S.cats[j]]=[S.cats[j],S.cats[i]];save();render()};
-  if(!isNew){$('#cUp').onclick=()=>mv(-1);$('#cDown').onclick=()=>mv(1);
+  if(!isNew){$('#cUp').onclick=()=>mv(-1);$('#cDown').onclick=()=>mv(1);root.querySelector('#cArc').onclick=()=>{target.close();archiveSec(id,true)};
     $('#cDel').onclick=e=>{if(e.currentTarget.dataset.sure){S.cats=S.cats.filter(x=>x.id!==id);S.todos=S.todos.filter(x=>x.cat!==id);save();target.close();render()}else{e.currentTarget.dataset.sure=1;e.currentTarget.textContent='Tap again to delete'}}}
   root.querySelector('#cOk').onclick=()=>{d.name=root.querySelector('#cName').value.trim();if(!d.name)return;if(isNew)S.cats.push(d);else Object.assign(s,d);save();target.close();render();after&&after(d)}}
 function editTodo(id,preset){const x=S.todos.find(y=>y.id===id);const d=x?{...x}:{id:nid(),title:'',cat:S.todoView!=='sections'&&S.filter!=='all'?S.filter:S.cats[0]?.id||'',prio:'',date:'',time:'',dur:0,done:false,doneAt:'',gid:'',...(preset||{})};
   const draw=()=>{openSheet(`<h3>${x?'Edit task':'New task'}</h3><label class="fld">Title<input id="tTitle" value="${esc(d.title)}" placeholder="e.g. Revise chapter 4" ${x?'':'data-focus'}></label>
-  <label class="fld">Section<select id="tCat">${S.cats.map(c=>`<option value="${c.id}" ${c.id===d.cat?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="__new">+ New section…</option></select></label>
+  <label class="fld">Section<select id="tCat">${S.cats.filter(c=>!c.archived||c.id===d.cat).map(c=>`<option value="${c.id}" ${c.id===d.cat?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="__new">+ New section…</option></select></label>
   <div class="fld">Priority<div class="tog" id="tPrio">${[['','None'],['chill','Low'],['soon','Medium'],['asap','High']].map(([k,l])=>`<button data-p="${k}" class="${d.prio===k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="two"><label class="fld">Due date<input id="tDate" type="date" value="${esc(d.date)}"></label><label class="fld">Time (optional)<input id="tTime" type="time" value="${esc(d.time)}"></label></div>
   ${repField(d.rep,d.date||today())}
@@ -117,3 +117,16 @@ function inlineSection(at,idx){document.querySelector('#todoList .bform')?.remov
 function fitBoard(){const b=document.querySelector('#todoList .board');if(!b)return;const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z'))||1;
   const top=b.getBoundingClientRect().top+scrollY;b.style.minHeight=Math.max(200,(innerHeight-top)/z)+'px'}
 addEventListener('resize',()=>{if(S.tab==='todo')fitBoard()});
+
+/* ---------- archived sections: hidden with their tasks everywhere, kept until unarchived ---------- */
+function liveCats(){return S.cats.filter(c=>!c.archived)}
+function arcCount(){return S.cats.filter(c=>c.archived).length}
+function archiveSec(id,on){const c=S.cats.find(x=>x.id===id);if(!c)return;c.archived=on;if(on&&S.filter===id)S.filter='all';save();render();
+  toast(`${on?'Archived':'Restored'} <b>${esc(c.name)}</b>`,{action:'Undo',onAction:()=>{c.archived=!on;save();render()}})}
+function archivedSecs(){const arc=S.cats.filter(c=>c.archived);if(!arc.length){closeSheet();return}
+  openSheet(`<h3>Archived sections</h3><p class="sub" style="margin:-4px 0 10px">Their tasks are hidden from To-do, Today and Calendar until you unarchive them.</p>
+  <div class="arcs">${arc.map(c=>{const n=S.todos.filter(t=>t.cat===c.id).length;return `<div class="arcrow"><span class="sdot" style="background:${esc(c.color)}"></span><span class="nm"><b>${esc(c.name)}</b><small>${n} task${n===1?'':'s'}</small></span><button class="ghost" data-unarc="${c.id}">Unarchive</button><button class="ghost danger" data-delarc="${c.id}">Delete</button></div>`}).join('')}</div>`);
+  sheet.querySelector('.arcs').onclick=e=>{const u=e.target.closest('[data-unarc]'),d=e.target.closest('[data-delarc]');
+    if(u){archiveSec(u.dataset.unarc,false);archivedSecs()}
+    if(d){if(!d.dataset.sure){d.dataset.sure=1;d.textContent='Tap again';return}const id=d.dataset.delarc;S.cats=S.cats.filter(x=>x.id!==id);S.todos=S.todos.filter(t=>t.cat!==id);save();render();archivedSecs()}}}
+document.addEventListener('click',e=>{if(e.target.closest('#arcSecs'))archivedSecs()});
