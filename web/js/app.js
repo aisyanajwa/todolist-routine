@@ -93,7 +93,8 @@ renderSnd();
 
 
 /* smooth segmented controls */
-function segPos(sg){const on=sg.querySelector('button.on');let i=sg.querySelector(':scope>.segi');if(!i){i=document.createElement('span');i.className='segi';sg.prepend(i)}if(!on||!sg.offsetWidth){i.style.opacity=0;return}const first=!i.dataset.ok;if(first)i.style.transition='none';i.style.opacity=1;i.style.left=on.offsetLeft+'px';i.style.top=on.offsetTop+'px';i.style.width=on.offsetWidth+'px';i.style.height=on.offsetHeight+'px';if(first){void i.offsetWidth;i.style.transition='';i.dataset.ok=1}}
+/* only the segmented controls set up for the sliding pill (.segx) get one; others (like those in pop-ups) keep their own white button */
+function segPos(sg){if(!sg.classList.contains('segx')){sg.querySelector(':scope>.segi')?.remove();return}const on=sg.querySelector('button.on');let i=sg.querySelector(':scope>.segi');if(!i){i=document.createElement('span');i.className='segi';sg.prepend(i)}if(!on||!sg.offsetWidth){i.style.opacity=0;return}const first=!i.dataset.ok;if(first)i.style.transition='none';i.style.opacity=1;i.style.left=on.offsetLeft+'px';i.style.top=on.offsetTop+'px';i.style.width=on.offsetWidth+'px';i.style.height=on.offsetHeight+'px';if(first){void i.offsetWidth;i.style.transition='';i.dataset.ok=1}}
 const segAll=()=>document.querySelectorAll('.seg').forEach(segPos);
 const segObs=new MutationObserver(ms=>{const set=new Set();ms.forEach(m=>{const sg=m.target.closest?.('.seg');if(sg)set.add(sg)});set.forEach(segPos)});
 document.querySelectorAll('.seg').forEach(sg=>{sg.classList.add('segx');segObs.observe(sg,{subtree:true,attributes:true,attributeFilter:['class'],childList:true})});
