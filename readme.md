@@ -25,6 +25,7 @@ If you want it on your home screen, desktop or taskbar like a normal app, follow
 - Optional **pause between steps** (3 to 15 seconds) with an "Up next" countdown
 - Voice for each step, at halftime and at 30 seconds left. Music gets quieter while the voice talks
 - **Player background** (the picture button at the top of the player), separate from the Focus timer so the two can differ: plain (default), the same gradients, wallpapers, your own gradient or a photo. Text turns light or dark to suit it, and photos get a slightly darker layer so the steps stay readable
+- **Edit while playing** (the pencil at the top of the player): the player pauses, and after Save it keeps going with your changes. Done steps stay done, the current step keeps its time, new steps join the rest
 - **Short** version of a routine for busy days
 - Daily checklist: steps get checked as you go and reset the next day. Play starts from the first unchecked step
 - Start time and repeat days (scheduled routines show in Today and Calendar), or no time for flexible ones

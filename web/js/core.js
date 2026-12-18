@@ -134,7 +134,7 @@ const mkSheet=(sc,sh)=>{
        instead of jumping back to the top and the title */
     const h3=t=>(t.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)||[])[1]||'';const live=sc.classList.contains('show')&&!sc.classList.contains('out');
     const redraw=live&&h3(html)!==''&&h3(html)===h3(sh.innerHTML),top=sh.scrollTop,fid=redraw&&sh.contains(document.activeElement)?document.activeElement.id:'';
-    sh.classList.remove('full');sh.innerHTML='<div class="bar"></div>'+html;if(!redraw)sh.classList.remove('scrolled');sc.classList.remove('out');const was=sc.classList.contains('show');sc.classList.add('show');if(!was){sh.classList.remove('up');void sh.offsetWidth;sh.classList.add('up')}
+    sh.classList.remove('full');sh.innerHTML='<div class="bar"></div>'+html;hoistSave(sh);if(!redraw)sh.classList.remove('scrolled');sc.classList.remove('out');const was=sc.classList.contains('show');sc.classList.add('show');if(!was){sh.classList.remove('up');void sh.offsetWidth;sh.classList.add('up')}
     if(redraw){sh.scrollTop=top;const el=fid&&sh.querySelector('#'+CSS.escape(fid));if(el)el.focus({preventScroll:true});return}
     const f=sh.querySelector('input[data-focus]');if(f)setTimeout(()=>f.focus(),60)},
     close(){if(!sc.classList.contains('show')||sc.classList.contains('out'))return;if(!backing)histPop();const desk=matchMedia('(min-width:1024px)').matches;/* a phone sheet slides down; a desktop dialog shrinks and fades */sh.style.transition=desk?'transform .2s cubic-bezier(.4,0,1,1),opacity .2s cubic-bezier(.4,0,1,1)':'transform .24s cubic-bezier(.4,0,1,1)';sh.style.transform=desk?'translateY(8px) scale(.97)':'translateY(100%)';if(desk)sh.style.opacity='0';sc.classList.add('out');clearTimeout(ct);ct=setTimeout(()=>{sc.classList.remove('show','out');sh.style.transition='';sh.style.transform='';sh.style.opacity='';sc.style.background=''},desk?200:240)}}};
@@ -336,4 +336,12 @@ function paintNav(){const cur=S.tab==='todo'&&S.todoView==='lists'&&isDesk()?'li
 matchMedia('(min-width:1024px)').addEventListener?.('change',()=>paintNav());
 function setTab(t){if(t==='lists'){S.todoView='lists';t='todo'}requestAnimationFrame(()=>{try{t==='focus'&&applyFbg()}catch(e){}document.querySelectorAll('.segi').forEach(i=>delete i.dataset.ok);typeof segAll==='function'&&segAll()});if(!TABS.includes(t))t='routines';S.tab=t;if(t!=='todo'&&typeof clearSelK==='function')clearSelK();try{sessionStorage.setItem(SESSION_TAB,t)}catch(e){}document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+t));paintNav();document.body.classList.toggle('wide',t==='calendar');render()}
 document.querySelectorAll('nav.tabs [data-tab]').forEach(b=>b.onclick=()=>{scrollTo(0,0);if(b.dataset.tab==='todo'&&S.todoView==='lists'&&isDesk())S.todoView=S.todoLast||'sections';calScrolled='';if(b.dataset.tab==='calendar'&&S.tab!=='calendar'){calNow=true;calJump=true;S.calSel=today()}setTab(b.dataset.tab);save()});
+/* phone: in a pop-up where you type (a task, an event, a subject…), its Save/Add button also sits next to the title at the top,
+   so you can save with the keyboard still open. It presses the real button, so everything works the same */
+function hoistSave(sh){if(isDesk())return;const act=[...sh.children].reverse().find(e=>e.classList?.contains('act'));if(!act)return;
+  const yb=[...act.querySelectorAll('button.yb')].pop(),h=sh.querySelector(':scope>.bar+h3'),dh=sh.querySelector(':scope>.bar+.dhead');if(!yb||(!h&&!dh))return;
+  if(!sh.querySelector('input:not([type]),input[type=text],input[type=url],input[type=number],input[type=search],textarea,[contenteditable=true]'))return;
+  let head=dh;if(!head){head=document.createElement('div');head.className='sthead';h.before(head);head.append(h)}
+  const b=document.createElement('button');b.type='button';b.className='yb';b.textContent=yb.textContent;b.disabled=yb.disabled;b.onclick=()=>yb.click();if(dh)b.style.marginLeft='auto';head.append(b);
+  yb.classList.add('hoisted');new MutationObserver(()=>{b.disabled=yb.disabled;b.textContent=yb.textContent}).observe(yb,{attributes:true,childList:true,characterData:true,subtree:true})}
 

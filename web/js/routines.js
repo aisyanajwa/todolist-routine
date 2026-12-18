@@ -175,7 +175,7 @@ function drawRoutineSheet(){
     d.name=d.name.trim()||'Routine';d.steps=d.steps.filter(s=>s.name.trim());if(!d.steps.length){q.focus();return}
     d.steps.slice().reverse().forEach(s=>{S.stepLib=S.stepLib.filter(x=>x.name.toLowerCase()!==s.name.trim().toLowerCase());S.stepLib.unshift({name:s.name.trim(),sec:s.sec})});S.stepLib=S.stepLib.slice(0,80);
     if(d.music)addMusic(d.music);const out={...d};delete out._exists;delete out._sync;
-    const i=S.routines.findIndex(x=>x.id===d.id);if(i<0)S.routines.push(out);else S.routines[i]=out;save();closeSheet();render()};
+    const i=S.routines.findIndex(x=>x.id===d.id);if(i<0)S.routines.push(out);else S.routines[i]=out;save();playerRefresh();closeSheet();render()};
 }
 
 /* ---------- audio + voice ---------- */
@@ -211,7 +211,7 @@ const liveR=id=>S.routines.find(x=>x.id===id)||S.acts.find(x=>x.id===id);
 /* an activity plays like a one-step routine */
 const actAsRoutine=a=>({...a,steps:[{id:a.id,name:a.name,sec:a.sec,auto:false}]});
 function startRoutine(id,short){track('routine');const a=S.acts.find(x=>x.id===id);const r=a?actAsRoutine(a):S.routines.find(x=>x.id===id);if(!r||!r.steps.length)return;let list=short&&r.short?.length?shortSteps(r):r.steps;const dn=rDone(r),left=list.filter(s=>!dn.has(s.id));if(left.length)list=left;
-  chime(660);
+  chime(660);$('#pEdit').hidden=!!a;
   P={r,steps:list.map(s=>({...s,ms:s.sec*1000})),i:0,doneN:0,t0:Date.now(),paused:0,pauseAt:0,flags:{},started:Date.now(),log:[],pausedMs:0};
   $('#pFin').style.display='none';$('#pMain').style.display='contents';if(!$('#player').classList.contains('show'))histPush();clearTimeout(pOutT);$('#player').classList.remove('closing');$('#player').classList.add('show');paintPbg();keepAwake(true);beginStep();drawPlayer()}
 const stepEl=()=>P.paused?P.pauseAt-P.t0:Date.now()-P.t0;
@@ -339,6 +339,19 @@ matchMedia('(min-width:1024px)').addEventListener?.('change',()=>{if(S.tab==='ro
 matchMedia('(min-width:1440px)').addEventListener?.('change',()=>{if(S.tab==='routines')renderRoutines()});
 
 $('#pBgBtn').onclick=()=>bgSheet(false,'pbg');
+/* edit the routine while it plays: the player pauses, and after Save it picks up the changes.
+   Steps you've done stay done, the current step keeps its time if it's still there, new steps join the rest */
+$('#pEdit').onclick=()=>{if(!P||!S.routines.some(x=>x.id===P.r.id))return;const was=!!P.paused;if(!was)$('#pPause').click();
+  P.edit={was,ids:new Set(S.routines.find(x=>x.id===P.r.id).steps.map(s=>s.id))};editRoutine(P.r.id);
+  const ob=new MutationObserver(()=>{if(scrim.classList.contains('show'))return;ob.disconnect();if(!P||!P.edit)return;const w=P.edit.was;P.edit=null;if(!w&&P.paused&&!P.over)$('#pPause').click()});ob.observe(scrim,{attributes:true,attributeFilter:['class']})};
+function playerRefresh(){if(!P||!P.edit)return;const r=S.routines.find(x=>x.id===P.r.id);if(!r)return;
+  const cur=P.steps[P.i],left=new Set(P.steps.slice(P.i).map(s=>s.id)),old=P.edit.ids;
+  const next=r.steps.filter(s=>left.has(s.id)||!old.has(s.id)).map(s=>({...s,ms:s.sec*1000}));
+  const ci=cur?next.findIndex(s=>s.id===cur.id):-1;if(ci>0)next.unshift(next.splice(ci,1)[0]);
+  P.r={...P.r,...r};P.steps=P.steps.slice(0,P.i).concat(next);
+  if(!next.length){finish();return}
+  if(ci<0){const was=P.paused;beginStep(true);if(was){P.paused=1;P.pauseAt=Date.now()}}else $('#pName').textContent=P.steps[P.i].name;
+  drawPlayer()}
 
 /* ---------- share a routine ----------
    The link carries a copy of the routine (name, time, days, steps, Short version and settings) packed into the address,

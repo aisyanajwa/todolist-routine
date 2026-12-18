@@ -9865,7 +9865,7 @@ body:has(#todoList[data-v=lists]) #todoMenu #tmArc {
   align-items: center;
   gap: 6px;
   margin: calc(-10px / var(--z, 1)) calc(-18px / var(--z, 1)) 12px;
-  padding: 10px calc(12px / var(--z, 1)) 10px calc(18px / var(--z, 1));
+  padding: 10px calc(18px / var(--z, 1));
   background: var(--bg);
   transition: box-shadow .15s
 }
@@ -10203,4 +10203,13 @@ input[type=search]::-webkit-search-results-decoration {
 
 .rsum .lk {
   font-size: 13px
+}
+
+/* phone: the Save/Add of a typing pop-up moved up next to the title; the bottom row keeps the rest (Cancel, Delete…) */
+.sheet .act .yb.hoisted {
+  display: none
+}
+
+.sheet .act:not(:has(button:not(.hoisted))) {
+  display: none
 }
