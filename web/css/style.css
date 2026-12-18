@@ -10213,3 +10213,16 @@ input[type=search]::-webkit-search-results-decoration {
 .sheet .act:not(:has(button:not(.hoisted))) {
   display: none
 }
+
+/* a routine's length stands out in its card */
+.rdur {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 6px 0 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--y) 32%, transparent);
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums
+}

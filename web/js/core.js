@@ -16,7 +16,9 @@ const hms=ms=>{const s=Math.max(0,Math.floor(ms/1000));return `${Math.floor(s/36
 const mss=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h ${m}m`:m?`${m}m ${x}s`:`${x}s`};
 const short=ms=>{const m=Math.round(ms/60000);return m<60?`${m}m`:`${Math.floor(m/60)}h${m%60?' '+m%60+'m':''}`};
 const hhmm=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
-const fm=s=>!s?'–':s<60?`${s}s`:`${Math.floor(s/60)}m${s%60?' '+s%60+'s':''}`;
+const fm=s=>!s?'–':s<60?`${s}s`:s<3600?`${Math.floor(s/60)}m${s%60?' '+s%60+'s':''}`:hm(Math.round(s/60));
+/* minutes as an easy-to-read length: 45m, 1h, 1h 50m */
+const hm=m=>m<60?`${m}m`:`${Math.floor(m/60)}h${m%60?' '+m%60+'m':''}`;
 const fsec=s=>!s?'No limit':s<60?`${s} sec`:s%60?`${Math.floor(s/60)} min ${s%60} sec`:`${s/60} min`;
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
