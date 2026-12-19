@@ -65,7 +65,7 @@ function sectionMenu(id,after){const s=S.cats.find(x=>x.id===id);const isNew=!s;
   const target=after?SH2:SH;
   target.open(`<h3>${isNew?'New section':'Edit section'}</h3><label class="fld">Name<input id="cName" value="${esc(d.name)}" placeholder="e.g. Side project" data-focus></label>
   <div class="fld">Colour<div style="display:flex;gap:8px;flex-wrap:wrap">${PAL.map(c=>`<button data-c="${c}" aria-label="Colour ${c}" style="width:40px;height:40px;border-radius:12px;background:${c};outline:${c===d.color?'3px solid var(--ink)':'0'};outline-offset:2px"></button>`).join('')}</div></div>
-  ${!isNew&&S.subjects.length?`<label class="fld">Move to Focus goes to<select id="cSubj"><option value="">Ask each time</option>${S.subjects.map(u=>`<option value="${u.id}" ${S.secSubj?.[id]===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label>`:''}
+  ${!isNew&&S.subjects.length?`<label class="fld">Add to Focus goes to<select id="cSubj"><option value="">Ask each time</option>${S.subjects.map(u=>`<option value="${u.id}" ${S.secSubj?.[id]===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label>`:''}
   ${isNew?'':`<div class="act secacts"><button class="ghost" id="cUp">Move up</button><button class="ghost" id="cDown">Move down</button><button class="ghost" id="cArc">Archive</button></div>`}
   <div class="act">${isNew?'':`<button class="ghost danger" id="cDel">Delete${n?` (+${n} tasks)`:''}</button>`}<span class="grow"></span><button class="yb" id="cOk">Save</button></div>`);
   const root=after?sheet2:sheet;
@@ -83,13 +83,13 @@ function editTodo(id,preset){const x=S.todos.find(y=>y.id===id);const d=x?{...x}
   <label class="fld">Duration on calendar (min)<input id="tDur" type="number" min="0" step="15" value="${d.dur||''}" placeholder="30"></label>
   <div class="setc" style="margin-top:4px"><label class="srx"><span>Show in To-do list<small>Turn off to keep it on the calendar only</small></span><input type="checkbox" class="swi" id="tShow" ${d.hideTodo?'':'checked'}></label></div>
   ${gCan()?'<p class="note" style="margin-top:0">Tasks with a date are synced to Google Calendar.</p>':''}
-  <div class="act">${x?'<button class="ghost danger" id="tDel">Delete</button>':''}${x&&!x.rep?'<button class="ghost" id="tFocus">Move to Focus</button>':''}<span class="grow"></span><button class="ghost" id="tNoDate">No date</button><button class="yb" id="tSave">Save</button></div>`);
+  <div class="act">${x?'<button class="ghost danger" id="tDel">Delete</button>':''}${x&&!x.rep?'<button class="ghost" id="tFocus">Add to Focus</button>':''}<span class="grow"></span><button class="ghost" id="tNoDate">No date</button><button class="yb" id="tSave">Save</button></div>`);
   const repPaint=bindRep(d,()=>$('#tDate').value||today());$('#tDate').addEventListener('change',()=>repPaint&&repPaint());
   const grab=()=>{d.title=$('#tTitle').value;d.date=$('#tDate').value;d.time=$('#tTime').value;d.dur=+$('#tDur').value||0;d.hideTodo=!$('#tShow').checked};
   $('#tCat').onchange=e=>{if(e.target.value==='__new'){grab();sectionMenu(null,c=>{d.cat=c.id;draw()});e.target.value=d.cat}else d.cat=e.target.value};
   $('#tPrio').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;d.prio=b.dataset.p;$('#tPrio').querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b))};
   $('#tNoDate').onclick=()=>{$('#tDate').value='';$('#tTime').value='';d.rep=null;repPaint&&repPaint()};
-  if(x&&!x.rep)$('#tFocus').onclick=()=>{grab();moveToFocus(x)};
+  if(x&&!x.rep)$('#tFocus').onclick=()=>addToFocus(x);
   if(x)$('#tDel').onclick=()=>{S.todos=S.todos.filter(y=>y.id!==x.id);save();closeSheet();render();if(x.gid)gDelete(x.gid)};
   $('#tSave').onclick=()=>{grab();d.title=d.title.trim();if(!d.title){$('#tTitle').focus();return}if(d.rep&&!d.date)d.date=today();if(!d.date)d.time='';
     const i=S.todos.findIndex(y=>y.id===d.id);let obj;if(i<0){obj={...d};S.todos.push(obj)}else{Object.assign(S.todos[i],d);obj=S.todos[i]}save();closeSheet();render();gPushTask(obj)}};
@@ -133,16 +133,43 @@ function archivedSecs(){const arc=S.cats.filter(c=>c.archived);if(!arc.length){c
     if(d){if(!d.dataset.sure){d.dataset.sure=1;d.textContent='Tap again';return}const id=d.dataset.delarc;S.cats=S.cats.filter(x=>x.id!==id);S.todos=S.todos.filter(t=>t.cat!==id);save();render();archivedSecs()}}}
 document.addEventListener('click',e=>{if(e.target.closest('#arcSecs'))archivedSecs()});
 
-/* a to-do becomes a subtask in a Focus subject (its title and due date go along; it leaves To-do and Google Calendar).
-   A section can remember its subject, so later tasks from it go straight there; Undo puts it back */
-function moveToFocus(t){const sec=S.cats.find(c=>c.id===t.cat),mapped=S.subjects.find(u=>u.id===S.secSubj?.[t.cat]);
+/* Add to Focus: a to-do also becomes a subtask in a Focus subject (title and due date). It stays in To-do, and the two stay linked:
+   ticking either one ticks the other. A section can remember its subject, so later tasks from it go straight there */
+const linkedItem=t=>{for(const u of S.subjects)for(const i of u.items)if(i.todo===t.id)return[u,i];return[]};
+function addToFocus(t){const[hu]=linkedItem(t);if(hu){toast(`Already in ${esc(hu.name)}`);return}
+  const sec=S.cats.find(c=>c.id===t.cat),mapped=S.subjects.find(u=>u.id===S.secSubj?.[t.cat]);
   if(!S.subjects.length){toast('Add a subject in Focus first');return}
-  if(mapped){doMoveToFocus(t,mapped);return}
-  SH2.open(`<h3>Move to Focus</h3><p class="sub" style="margin:-6px 0 12px">“${esc(t.title)}” becomes a subtask of the subject you pick.</p>
+  if(mapped){doAddToFocus(t,mapped);return}
+  SH2.open(`<h3>Add to Focus</h3><p class="sub" style="margin:-6px 0 12px">“${esc(t.title)}” also becomes a subtask of the subject you pick. Ticking one ticks the other.</p>
     <div class="mvsub">${S.subjects.map(u=>`<button data-mvs="${u.id}"><span class="dot" style="background:${esc(u.color)}"></span>${esc(u.name)}</button>`).join('')}</div>
     ${sec?`<label class="srx mvalways"><span>Always for “${esc(sec.name)}”<small>Next time, tasks from this section go straight to the subject you pick</small></span><input type="checkbox" class="swi" id="mvAlways"></label>`:''}`);
   sheet2.querySelector('.mvsub').onclick=e=>{const b=e.target.closest('[data-mvs]');if(!b)return;const u=S.subjects.find(x=>x.id===b.dataset.mvs);if(!u)return;
-    if(sec&&$('#mvAlways')?.checked){S.secSubj=S.secSubj||{};S.secSubj[sec.id]=u.id}SH2.close();doMoveToFocus(t,u)}}
-function doMoveToFocus(t,u){const it={id:nid(),title:t.title.trim(),state:'todo',spent:0,due:t.date||'',est:0},at=S.todos.indexOf(t),gid=t.gid;
-  u.items.push(it);S.todos=S.todos.filter(y=>y!==t);save();closeSheet();render();if(gid)try{gDelete(gid)}catch(e){}
-  toast(`Moved to ${esc(u.name)}`,{action:'Undo',onAction:()=>{u.items=u.items.filter(y=>y.id!==it.id);const back={...t,gid:''};S.todos.splice(Math.max(0,at),0,back);save();render();if(back.date)try{gPushTask(back)}catch(e){}}})}
+    if(sec&&$('#mvAlways')?.checked){S.secSubj=S.secSubj||{};S.secSubj[sec.id]=u.id}SH2.close();doAddToFocus(t,u)}}
+function doAddToFocus(t,u){const it={id:nid(),title:t.title.trim(),state:t.done?'done':'todo',doneDay:t.done?today():'',spent:0,due:t.date||'',est:0,todo:t.id,lk:!!t.done};
+  u.items.push(it);save();closeSheet();render();
+  toast(`Added to ${esc(u.name)}`,{action:'Undo',onAction:()=>{u.items=u.items.filter(y=>y.id!==it.id);save();render()}})}
+/* keeps linked pairs in step on every save: whichever side changed since last time wins */
+function linkSync(){for(const u of S.subjects||[])for(const i of u.items||[]){if(!i.todo)continue;const t=S.todos.find(x=>x.id===i.todo);if(!t){delete i.todo;delete i.lk;continue}
+  const id=i.state==='done',td=!!t.done;if(id!==td){if(id!==!!i.lk){t.done=id;t.doneAt=id?today():''}else{i.state=td?'done':i.spent?'prog':'todo';i.doneDay=td?today():'';i.hidden=false}}i.lk=!!t.done}}
+
+/* press and hold a task (right-click on a computer): Add to Focus, Edit, Delete */
+function closeTaskMenu(){const m=document.querySelector('.tmenu');if(!m)return;m.classList.add('out');setTimeout(()=>m.remove(),150)}
+function taskMenu(id,row,mx,my){closeTaskMenu();const t=S.todos.find(x=>x.id===id);if(!t)return;const[hu]=linkedItem(t);
+  const m=document.createElement('div');m.className='menu rmenu tmenu';m.setAttribute('role','menu');
+  m.innerHTML=`${t.rep?'':`<button data-tm="focus" ${hu?'disabled':''}><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>${hu?'In '+esc(hu.name):'Add to Focus'}</button>`}<button data-tm="edit"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit</button><button data-tm="del" class="danger"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete</button>`;
+  document.body.appendChild(m);const b=row.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight,pad=10;
+  let x=mx!=null?mx:b.right-w,y=my!=null?my:b.bottom+6;if(y+h>innerHeight-pad)y=(my!=null?my:b.top-6)-h;if(y<pad)y=pad;x=Math.max(pad,Math.min(x,innerWidth-w-pad));m.style.left=x+'px';m.style.top=y+'px';
+  m.onclick=e=>{const a=e.target.closest('[data-tm]')?.dataset.tm;if(!a)return;closeTaskMenu();
+    if(a==='focus')addToFocus(t);if(a==='edit')editTodo(t.id);
+    if(a==='del'){const at=S.todos.indexOf(t),gid=t.gid;S.todos=S.todos.filter(x=>x!==t);save();render();if(gid)try{gDelete(gid)}catch(e){}
+      toast(`Deleted <b>${esc(t.title)}</b>`,{action:'Undo',onAction:()=>{const back={...t,gid:''};S.todos.splice(Math.min(at,S.todos.length),0,back);save();render();if(back.date)try{gPushTask(back)}catch(e){}}})}};
+  setTimeout(()=>{const off=e=>{if(e.target.closest('.tmenu'))return;closeTaskMenu();removeEventListener('pointerdown',off,true)};addEventListener('pointerdown',off,true)},0)}
+{let hold=null,start=null,fired=false;
+  addEventListener('pointerdown',e=>{const r=e.target.closest('.task[data-id]');if(!r||e.target.closest('[data-ck]')||e.button>0||isDesk()&&e.pointerType==='mouse')return;fired=false;start={x:e.clientX,y:e.clientY};
+    clearTimeout(hold);hold=setTimeout(()=>{fired=true;try{navigator.vibrate?.(10)}catch(x){}taskMenu(r.dataset.id,r)},480)},true);
+  addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10){clearTimeout(hold);start=null}},{passive:true});
+  addEventListener('pointerup',()=>{clearTimeout(hold);start=null},true);addEventListener('pointercancel',()=>{clearTimeout(hold);start=null},true);
+  /* the tap that ends a hold doesn't also open the task */
+  addEventListener('click',e=>{if(fired&&e.target.closest('.task[data-id]')){e.stopPropagation();e.preventDefault();fired=false}},true);
+  addEventListener('contextmenu',e=>{const r=e.target.closest('.task[data-id]');if(!r)return;e.preventDefault();if(!isDesk())return;taskMenu(r.dataset.id,r,e.clientX,e.clientY)});
+  addEventListener('scroll',()=>closeTaskMenu(),{passive:true,capture:true});addEventListener('keydown',e=>{if(e.key==='Escape')closeTaskMenu()})}

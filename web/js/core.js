@@ -78,7 +78,7 @@ function withDefaults(o){
   o.acts=o.acts||[];o.lists=o.lists||[];o.rcats=o.rcats||[];o.activity=o.activity||{};o.streakFix=o.streakFix||[];
   return o}
 withDefaults(S);
-const save=()=>{S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof sbQueue==='function')sbQueue()};
+const save=()=>{if(typeof linkSync==='function')try{linkSync()}catch(e){}S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof sbQueue==='function')sbQueue()};
 /* recaps: count how often each feature is used, per month (S.usage['2026-12'].pomo = 12) */
 function track(k,n=1){try{const ym=today().slice(0,7);S.usage=S.usage||{};const u=S.usage[ym]||(S.usage[ym]={});u[k]=(u[k]||0)+n}catch(e){}}
 /* a task whose section is archived stays hidden everywhere */

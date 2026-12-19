@@ -45,7 +45,8 @@ If you want it on your home screen, desktop or taskbar like a normal app, follow
 - **Hide details**: choose what shows under each task (date, priority, section, duration, Google Calendar mark)
 - Completed tasks stay where they were, ticked and crossed out. **Hide completed** in the ⋮ menu hides them; **Clear completed** removes them (with Undo)
 - **Archive a section** (its ⋮ menu) when a project is over, like Magang after the internship. The section and its tasks disappear from To-do, Today and Calendar without being deleted; **Archived sections** (under the list, or in ⋮) brings them back or deletes them for good
-- **Move to Focus** (in a task): the task becomes a subtask of a Focus subject you pick, with its due date, and leaves To-do. Turn on "Always" and tasks from that section go straight to that subject next time (change it in the section's settings). Undo puts it back
+- **Add to Focus** (hold a task, or inside the task): the task also becomes a subtask of a Focus subject you pick, with its due date, and stays in To-do. The two are linked, so ticking either one ticks the other. Turn on "Always" and tasks from that section go straight to that subject next time (change it in the section's settings)
+- **Hold a task** for a small menu: Add to Focus, Edit, Delete (with Undo). Right-click on a computer
 
 ### Notes
 Like Google Keep. On a phone it sits inside To-do (the Notes switch); on a laptop it has its own item in the sidebar.
