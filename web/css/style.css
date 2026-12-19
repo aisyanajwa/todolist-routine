@@ -10226,3 +10226,33 @@ input[type=search]::-webkit-search-results-decoration {
   font-weight: 700;
   font-variant-numeric: tabular-nums
 }
+
+/* Move to Focus: pick a subject */
+.mvsub {
+  display: grid;
+  gap: 8px
+}
+
+.mvsub button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left
+}
+
+.mvsub .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  flex: none
+}
+
+.mvalways {
+  margin-top: 14px
+}
